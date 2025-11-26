@@ -8,6 +8,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@/components/ui/tooltip"
+import { Info } from "lucide-react"
 
 const GROK_MODELS = [
   { value: "grok-3", label: "grok-3" },
@@ -306,9 +312,19 @@ export function SettingsForm() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="grok-api-key" className="text-sm font-medium">
-                Grok API Key
-              </label>
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="grok-api-key" className="text-sm font-medium">
+                  Grok API Key
+                </label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-3.5 w-3.5 text-blue-500 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-xs">
+                    Your API key from xAI console. This key is used to authenticate requests to Grok models. Keep it secret!
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <input
                 id="grok-api-key"
                 type="password"
@@ -320,9 +336,19 @@ export function SettingsForm() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="grok-model" className="text-sm font-medium">
-                Grok Model
-              </label>
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="grok-model" className="text-sm font-medium">
+                  Grok Model
+                </label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-3.5 w-3.5 text-blue-500 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-xs">
+                    Choose your Grok model. grok-3 is balanced, grok-3-mini is faster/cheaper, grok-4-fast supports web search.
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <Select value={selectedModel} onValueChange={setSelectedModel}>
                 <SelectTrigger id="grok-model" className="w-full">
                   <SelectValue placeholder="Select a model" />
@@ -356,9 +382,19 @@ export function SettingsForm() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="deepseek-api-key" className="text-sm font-medium">
-                DeepSeek API Key
-              </label>
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="deepseek-api-key" className="text-sm font-medium">
+                  DeepSeek API Key
+                </label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-3.5 w-3.5 text-blue-500 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-xs">
+                    Your DeepSeek API key. DeepSeek offers cost-effective AI models with strong coding and reasoning capabilities.
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <input
                 id="deepseek-api-key"
                 type="password"
@@ -370,9 +406,19 @@ export function SettingsForm() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="deepseek-model" className="text-sm font-medium">
-                DeepSeek Model
-              </label>
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="deepseek-model" className="text-sm font-medium">
+                  DeepSeek Model
+                </label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-3.5 w-3.5 text-blue-500 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-xs">
+                    deepseek-chat is great for conversations, deepseek-reasoner excels at complex reasoning tasks.
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <Select value={deepseekModel} onValueChange={setDeepseekModel}>
                 <SelectTrigger id="deepseek-model" className="w-full">
                   <SelectValue placeholder="Select a model" />
@@ -407,9 +453,19 @@ export function SettingsForm() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="perplexity-api-key" className="text-sm font-medium">
-                Perplexity API Key
-              </label>
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="perplexity-api-key" className="text-sm font-medium">
+                  Perplexity API Key
+                </label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-3.5 w-3.5 text-blue-500 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-xs">
+                    Your Perplexity API key. Perplexity specializes in real-time web search and up-to-date information retrieval.
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <input
                 id="perplexity-api-key"
                 type="password"
@@ -421,9 +477,19 @@ export function SettingsForm() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="perplexity-model" className="text-sm font-medium">
-                Perplexity Model
-              </label>
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="perplexity-model" className="text-sm font-medium">
+                  Perplexity Model
+                </label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-3.5 w-3.5 text-blue-500 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-xs">
+                    Sonar models are optimized for search. Pro versions offer better quality, Deep models provide in-depth analysis.
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <Select value={perplexityModel} onValueChange={setPerplexityModel}>
                 <SelectTrigger id="perplexity-model" className="w-full">
                   <SelectValue placeholder="Select a model" />
@@ -449,9 +515,19 @@ export function SettingsForm() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="openai-api-key" className="text-sm font-medium">
-                API Key
-              </label>
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="openai-api-key" className="text-sm font-medium">
+                  API Key
+                </label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-3.5 w-3.5 text-blue-500 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-xs">
+                    Your OpenAI-compatible API key. Works with OpenAI, ChatAnywhere, and other compatible providers.
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <input
                 id="openai-api-key"
                 type="password"
@@ -463,9 +539,19 @@ export function SettingsForm() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="openai-model" className="text-sm font-medium">
-                Model
-              </label>
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="openai-model" className="text-sm font-medium">
+                  Model
+                </label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-3.5 w-3.5 text-blue-500 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-xs">
+                    GPT-5.1/Pro for best quality, GPT-4o for balanced speed/quality, o-series for reasoning tasks.
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <p className="text-sm text-muted-foreground mt-2 mb-2">
                 Depending on the Model, the Cost and Performance May Vary! <br/>You should based on your needs to choose.
               </p>
@@ -498,13 +584,31 @@ export function SettingsForm() {
                 >
                   Use Custom Base URL
                 </label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-3.5 w-3.5 text-blue-500 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-xs">
+                    Enable this to use alternative API endpoints like ChatAnywhere, local servers, or other OpenAI-compatible services.
+                  </TooltipContent>
+                </Tooltip>
               </div>
 
               {useCustomURL && (
                 <div className="space-y-2 pl-6">
-                  <label htmlFor="base-url" className="text-sm font-medium">
-                    Base URL
-                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <label htmlFor="base-url" className="text-sm font-medium">
+                      Base URL
+                    </label>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Info className="h-3.5 w-3.5 text-blue-500 cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent side="right" className="max-w-xs">
+                        The full API endpoint URL. Must include the complete path (e.g., /v1/chat/completions).
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
                   <input
                     id="base-url"
                     type="text"

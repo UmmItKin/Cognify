@@ -11,13 +11,24 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
+interface LoginFormProps extends React.ComponentProps<"div"> {
+  onLoginSuccess?: () => void
+}
+
 export function LoginForm({
   className,
+  onLoginSuccess,
   ...props
-}: React.ComponentProps<"div">) {
+}: LoginFormProps) {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    // Hardcoded: just go to OTP
+    onLoginSuccess?.()
+  }
+
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <form>
+      <form onSubmit={handleSubmit}>
         <FieldGroup>
           <div className="flex flex-col items-center gap-2 text-center">
             <a

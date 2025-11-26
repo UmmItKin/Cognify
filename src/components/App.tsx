@@ -10,8 +10,9 @@ import { RegexHelper } from "@/components/RegexHelper"
 import { LinuxCommandAgent } from "@/components/LinuxCommandAgent"
 import { ApaReferenceGenerator } from "@/components/ApaReferenceGenerator"
 import { LoginPage } from "@/components/LoginPage"
+import { OtpPage } from "@/components/OtpPage"
 
-type Section = "home" | "Humanizer" | "word-finder" | "translate" | "regex-helper" | "linux-command" | "apa-reference" | "history" | "settings" | "login"
+type Section = "home" | "Humanizer" | "word-finder" | "translate" | "regex-helper" | "linux-command" | "apa-reference" | "history" | "settings" | "login" | "otp"
 
 export function App() {
   const [currentSection, setCurrentSection] = useState<Section>("home")
@@ -37,7 +38,9 @@ export function App() {
       case "settings":
         return <SettingsForm />
       case "login":
-        return <LoginPage />
+        return <LoginPage onNavigate={(section) => setCurrentSection(section as Section)} />
+      case "otp":
+        return <OtpPage />
       default:
         return <HomePage />
     }
@@ -65,6 +68,8 @@ export function App() {
         return "Settings"
       case "login":
         return "Login"
+      case "otp":
+        return "Verify OTP"
       default:
         return "Getting Started"
     }

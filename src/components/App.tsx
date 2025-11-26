@@ -9,8 +9,9 @@ import { TranslateInterface } from "@/components/TranslateInterface"
 import { RegexHelper } from "@/components/RegexHelper"
 import { LinuxCommandAgent } from "@/components/LinuxCommandAgent"
 import { ApaReferenceGenerator } from "@/components/ApaReferenceGenerator"
+import { LoginPage } from "@/components/LoginPage"
 
-type Section = "home" | "Humanizer" | "word-finder" | "translate" | "regex-helper" | "linux-command" | "apa-reference" | "history" | "settings"
+type Section = "home" | "Humanizer" | "word-finder" | "translate" | "regex-helper" | "linux-command" | "apa-reference" | "history" | "settings" | "login"
 
 export function App() {
   const [currentSection, setCurrentSection] = useState<Section>("home")
@@ -35,6 +36,8 @@ export function App() {
         return <HistoryList />
       case "settings":
         return <SettingsForm />
+      case "login":
+        return <LoginPage />
       default:
         return <HomePage />
     }
@@ -60,6 +63,8 @@ export function App() {
         return "History"
       case "settings":
         return "Settings"
+      case "login":
+        return "Login"
       default:
         return "Getting Started"
     }

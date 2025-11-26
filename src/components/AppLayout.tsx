@@ -142,7 +142,11 @@ export function AppLayout({ children, title, currentSection, onSectionChange }: 
         <SidebarFooter>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Login">
+              <SidebarMenuButton 
+                tooltip="Login"
+                onClick={() => onSectionChange("login")}
+                isActive={currentSection === "login"}
+              >
                 <UserRound />
                 <span>Login</span>
               </SidebarMenuButton>

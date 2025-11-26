@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { AppLayout } from "@/components/AppLayout"
+import { HomePage } from "@/components/HomePage"
 import { HumanizerInterface } from "@/components/HumanizerInterface"
 import { HistoryList } from "@/components/HistoryList"
 import { SettingsForm } from "@/components/SettingsForm"
@@ -9,13 +10,15 @@ import { RegexHelper } from "@/components/RegexHelper"
 import { LinuxCommandAgent } from "@/components/LinuxCommandAgent"
 import { ApaReferenceGenerator } from "@/components/ApaReferenceGenerator"
 
-type Section = "Humanizer" | "word-finder" | "translate" | "regex-helper" | "linux-command" | "apa-reference" | "history" | "settings"
+type Section = "home" | "Humanizer" | "word-finder" | "translate" | "regex-helper" | "linux-command" | "apa-reference" | "history" | "settings"
 
 export function App() {
-  const [currentSection, setCurrentSection] = useState<Section>("Humanizer")
+  const [currentSection, setCurrentSection] = useState<Section>("home")
 
   const renderSection = () => {
     switch (currentSection) {
+      case "home":
+        return <HomePage />
       case "Humanizer":
         return <HumanizerInterface />
       case "word-finder":
@@ -33,12 +36,14 @@ export function App() {
       case "settings":
         return <SettingsForm />
       default:
-        return <HumanizerInterface />
+        return <HomePage />
     }
   }
 
   const getTitleForSection = (section: Section): string => {
     switch (section) {
+      case "home":
+        return "Humanizer AI"
       case "Humanizer":
         return "Humanizer AI"
       case "word-finder":

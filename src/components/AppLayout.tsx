@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Pencil, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap } from "lucide-react"
+import { Pencil, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, Home } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -26,6 +26,11 @@ interface AppLayoutProps {
 }
 
 const menuItems = [
+  {
+    id: "home",
+    title: "Home",
+    icon: Home,
+  },
   {
     id: "Humanizer",
     title: "Humanizer",

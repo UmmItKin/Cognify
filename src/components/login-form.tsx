@@ -13,11 +13,13 @@ import { Input } from "@/components/ui/input"
 
 interface LoginFormProps extends React.ComponentProps<"div"> {
   onLoginSuccess?: () => void
+  onNavigateSignup?: () => void
 }
 
 export function LoginForm({
   className,
   onLoginSuccess,
+  onNavigateSignup,
   ...props
 }: LoginFormProps) {
   const handleSubmit = (e: React.FormEvent) => {
@@ -38,11 +40,14 @@ export function LoginForm({
               <div className="flex size-8 items-center justify-center rounded-md">
                 <GalleryVerticalEnd className="size-6" />
               </div>
-              <span className="sr-only">Acme Inc.</span>
+              <span className="sr-only">LK AI</span>
             </a>
             <h1 className="text-xl font-bold">Welcome to LK AI!</h1>
             <FieldDescription>
-              Don&apos;t have an account? <a href="#">Sign up</a>
+              Don&apos;t have an account?{" "}
+              <a href="#" onClick={(e) => { e.preventDefault(); onNavigateSignup?.() }}>
+                Sign up
+              </a>
             </FieldDescription>
           </div>
           <Field>

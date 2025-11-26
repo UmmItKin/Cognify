@@ -40,7 +40,7 @@ function SidebarContentWrapper() {
             <h2 className="text-lg font-bold">LK AI</h2>
           </div>
         )}
-        <SidebarGroupLabel>Navigation</SidebarGroupLabel>
+        <SidebarGroupLabel>What do you want to do?</SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu>
             {menuItems.map((item) => (

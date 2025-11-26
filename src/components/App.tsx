@@ -43,7 +43,7 @@ export function App() {
   const getTitleForSection = (section: Section): string => {
     switch (section) {
       case "home":
-        return "Humanizer AI"
+        return "Getting Started"
       case "Humanizer":
         return "Humanizer AI"
       case "word-finder":
@@ -57,11 +57,11 @@ export function App() {
       case "apa-reference":
         return "APA 7th Reference Generator"
       case "history":
-        return "Humanizer AI - History"
+        return "History"
       case "settings":
-        return "Humanizer AI - Settings"
+        return "Settings"
       default:
-        return "Humanizer AI"
+        return "Getting Started"
     }
   }
 

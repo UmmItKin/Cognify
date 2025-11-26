@@ -37,7 +37,7 @@ function SidebarContentWrapper() {
       <SidebarGroup>
         {state === "expanded" && (
           <div className="px-4 py-4">
-            <h2 className="text-lg font-bold">Humanizer AI</h2>
+            <h2 className="text-lg font-bold">LK AI</h2>
           </div>
         )}
         <SidebarGroupLabel>Navigation</SidebarGroupLabel>

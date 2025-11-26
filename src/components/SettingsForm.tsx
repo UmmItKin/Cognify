@@ -273,7 +273,7 @@ export function SettingsForm() {
         <div className="space-y-3">
           <h2 className="text-xl font-semibold">API Priority</h2>
           <p className="text-sm text-muted-foreground">
-            Configure both APIs below, then select which one to use as priority
+            Configure both APIs below, then select which one to use as priority! You can only choose one at a time.
           </p>
           <Select value={apiPriority} onValueChange={(value: "grok" | "openai" | "deepseek" | "perplexity") => setApiPriority(value)}>
             <SelectTrigger className="w-full">
@@ -444,7 +444,7 @@ export function SettingsForm() {
             <div className="space-y-2">
               <h3 className="text-lg font-semibold">OpenAI Compatible API</h3>
               <p className="text-sm text-muted-foreground">
-                Works with OpenAI, ChatAnywhere, and other compatible APIs
+                Works with OpenAI, ChatAnywhere, Perplexity, Deepseek and other compatible API :)
               </p>
             </div>
 
@@ -522,7 +522,7 @@ export function SettingsForm() {
         </div>
 
         <div className="text-xs text-muted-foreground">
-          All API keys are stored locally in your browser
+          All API keys are stored locally in your browser, if you clear browser data, you will need to re-enter them!!
         </div>
 
         <div className="flex gap-3">

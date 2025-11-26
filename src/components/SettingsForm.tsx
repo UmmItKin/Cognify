@@ -446,7 +446,7 @@ export function SettingsForm() {
                   rel="noopener noreferrer"
                   className="underline hover:text-foreground"
                 >
-                  https://www.perplexity.ai/account/api/
+                  perplexity.ai/account/api/
                 </a>
               <p className="text-sm text-muted-foreground mt-2">Best for web search capabilities!</p>
               </p>

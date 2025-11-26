@@ -8,17 +8,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 
 const GROK_MODELS = [
   { value: "grok-3", label: "grok-3" },
-  { value: "grok-3-mini", label: "grok-3-mini (Recommended)" },
-  { value: "grok-4-fast", label: "grok-4-fast (Web Search)" },
+  { value: "grok-3-mini", label: "grok-3-mini" },
+  { value: "grok-4-fast", label: "grok-4-fast (Web Search Supported)" },
   { value: "grok-4-fast-reasoning", label: "grok-4-fast-reasoning" },
   { value: "grok-4-fast-non-reasoning", label: "grok-4-fast-non-reasoning" },
 ]
 
 const OPENAI_MODELS = [
+  { value: "gpt-5.1", label: "GPT-5.1" },
+  { value: "gpt-5.1-pro", label: "GPT-5.1 Pro" },
+  { value: "gpt-5", label: "GPT-5" },
+  { value: "o4-mini", label: "o4-mini" },
+  { value: "o3-mini", label: "o3-mini" },
+  { value: "gpt-4.1", label: "GPT-4.1" },
   { value: "gpt-4o", label: "GPT-4o" },
   { value: "gpt-4o-mini", label: "GPT-4o Mini" },
   { value: "gpt-4-turbo", label: "GPT-4 Turbo" },
@@ -461,6 +466,9 @@ export function SettingsForm() {
               <label htmlFor="openai-model" className="text-sm font-medium">
                 Model
               </label>
+              <p className="text-sm text-muted-foreground mt-2 mb-2">
+                Depending on the Model, the Cost and Performance May Vary! <br/>You should based on your needs to choose.
+              </p>
               <Select value={openaiModel} onValueChange={setOpenaiModel}>
                 <SelectTrigger id="openai-model" className="w-full">
                   <SelectValue placeholder="Select a model" />

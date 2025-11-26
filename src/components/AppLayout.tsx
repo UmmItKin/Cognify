@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Pencil, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, Home } from "lucide-react"
+import { Pencil, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, Home, UserRound } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -12,6 +12,7 @@ import {
   SidebarProvider,
   SidebarInset,
   SidebarTrigger,
+  SidebarFooter,
   useSidebar,
 } from "@/components/ui/sidebar"
 import { Footer } from "@/components/FooterReact"
@@ -138,6 +139,16 @@ export function AppLayout({ children, title, currentSection, onSectionChange }: 
           currentSection={currentSection} 
           onSectionChange={onSectionChange} 
         />
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Login">
+                <UserRound />
+                <span>Login</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
       </Sidebar>
       <SidebarInset className="flex flex-col min-h-screen">
         <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">

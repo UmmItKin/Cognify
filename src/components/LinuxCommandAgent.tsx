@@ -4,6 +4,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
+import { CommandChatDialog } from "@/components/CommandChatDialog"
+import { MessageCircleIcon } from "lucide-react"
 import linuxCommandPrompt from "@/prompts/linux-command-agent.md?raw"
 
 interface CommandOption {
@@ -22,6 +24,13 @@ export function LinuxCommandAgent() {
   const [purpose, setPurpose] = useState("")
   const [result, setResult] = useState<LinuxCommandResult | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [chatOpen, setChatOpen] = useState(false)
+  const [selectedCommand, setSelectedCommand] = useState<CommandOption | null>(null)
+
+  const openChat = (cmd: CommandOption) => {
+    setSelectedCommand(cmd)
+    setChatOpen(true)
+  }
 
   const handleGenerate = async () => {
     if (!purpose.trim()) {
@@ -175,16 +184,26 @@ export function LinuxCommandAgent() {
                       </div>
                       <p className="text-sm text-muted-foreground mb-2">{cmd.description}</p>
                     </div>
-                    <Button
-                      onClick={() => {
-                        navigator.clipboard.writeText(cmd.example)
-                        toast.success("Example copied!")
-                      }}
-                      variant="outline"
-                      size="sm"
-                    >
-                      Copy Example
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => openChat(cmd)}
+                        variant="outline"
+                        size="sm"
+                      >
+                        <MessageCircleIcon className="size-4 mr-1" />
+                        Ask More
+                      </Button>
+                      <Button
+                        onClick={() => {
+                          navigator.clipboard.writeText(cmd.example)
+                          toast.success("Example copied!")
+                        }}
+                        variant="outline"
+                        size="sm"
+                      >
+                        Copy Example
+                      </Button>
+                    </div>
                   </div>
 
                   <div className="space-y-2">
@@ -209,6 +228,16 @@ export function LinuxCommandAgent() {
             )}
           </div>
         </div>
+      )}
+
+      {/* Command Chat Dialog */}
+      {selectedCommand && (
+        <CommandChatDialog
+          open={chatOpen}
+          onOpenChange={setChatOpen}
+          command={selectedCommand.command}
+          description={selectedCommand.description}
+        />
       )}
     </div>
   )

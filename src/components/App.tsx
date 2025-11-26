@@ -45,7 +45,7 @@ export function App() {
       case "regex-helper":
         return "Regex Helper"
       case "linux-command":
-        return "GNU/Linux Command Agent"
+        return "GNU/Linux Command Helper"
       case "history":
         return "Humanizer AI - History"
       case "settings":

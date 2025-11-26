@@ -1,9 +1,18 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import apa7Prompt from "@/prompts/apa7-reference.md?raw"
+
+type WebSearchProvider = "grok" | "perplexity"
 
 interface ReferenceDetails {
   author: string
@@ -24,6 +33,21 @@ export function ApaReferenceGenerator() {
   const [url, setUrl] = useState("")
   const [result, setResult] = useState<ApaResult | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [provider, setProvider] = useState<WebSearchProvider>("grok")
+
+  // Load saved provider preference
+  useEffect(() => {
+    const saved = localStorage.getItem("apa-search-provider") as WebSearchProvider
+    if (saved && (saved === "grok" || saved === "perplexity")) {
+      setProvider(saved)
+    }
+  }, [])
+
+  // Save provider preference when changed
+  const handleProviderChange = (value: WebSearchProvider) => {
+    setProvider(value)
+    localStorage.setItem("apa-search-provider", value)
+  }
 
   const handleGenerate = async () => {
     if (!url.trim()) {
@@ -36,11 +60,13 @@ export function ApaReferenceGenerator() {
       return
     }
 
-    const apiKey = localStorage.getItem("grok-api-key")
-    const model = "grok-4-fast"
+    // Get API key based on selected provider
+    const apiKey = provider === "grok" 
+      ? localStorage.getItem("grok-api-key")
+      : localStorage.getItem("perplexity-api-key")
 
     if (!apiKey) {
-      toast.error("Please set your Grok API key in Settings (required for URL search)")
+      toast.error(`Please set your ${provider === "grok" ? "Grok" : "Perplexity"} API key in Settings`)
       return
     }
 
@@ -48,19 +74,41 @@ export function ApaReferenceGenerator() {
     setResult(null)
 
     try {
-      const response = await fetch("https://api.x.ai/v1/responses", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          instructions: apa7Prompt,
-          input: `Generate APA 7th reference for this URL: ${url}`,
-          tools: [{ type: "web_search" }],
-        }),
-      })
+      let response: Response
+      
+      if (provider === "grok") {
+        // Grok API with web search
+        response = await fetch("https://api.x.ai/v1/responses", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: "grok-4-fast",
+            instructions: apa7Prompt,
+            input: `Generate APA 7th reference for this URL: ${url}`,
+            tools: [{ type: "web_search" }],
+          }),
+        })
+      } else {
+        // Perplexity API with web search
+        const perplexityModel = localStorage.getItem("perplexity-model") || "sonar"
+        response = await fetch("https://api.perplexity.ai/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: perplexityModel,
+            messages: [
+              { role: "system", content: apa7Prompt },
+              { role: "user", content: `Generate APA 7th reference for this URL: ${url}` }
+            ],
+          }),
+        })
+      }
 
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}))
@@ -70,16 +118,21 @@ export function ApaReferenceGenerator() {
       const data = await response.json()
       
       let content = ""
-      if (data.output_text) {
-        content = data.output_text
-      } else if (data.output && Array.isArray(data.output)) {
-        const msgOutput = data.output.find((o: any) => o.type === "message")
-        if (msgOutput?.content) {
-          const textContent = msgOutput.content.find((c: any) => c.type === "output_text" || c.type === "text")
-          content = textContent?.text || ""
+      
+      if (provider === "grok") {
+        // Parse Grok response
+        if (data.output_text) {
+          content = data.output_text
+        } else if (data.output && Array.isArray(data.output)) {
+          const msgOutput = data.output.find((o: any) => o.type === "message")
+          if (msgOutput?.content) {
+            const textContent = msgOutput.content.find((c: any) => c.type === "output_text" || c.type === "text")
+            content = textContent?.text || ""
+          }
         }
-      } else if (data.choices?.[0]?.message?.content) {
-        content = data.choices[0].message.content
+      } else {
+        // Parse Perplexity response (OpenAI-compatible format)
+        content = data.choices?.[0]?.message?.content || ""
       }
       
       if (!content) {
@@ -132,6 +185,22 @@ export function ApaReferenceGenerator() {
       <div className="text-center space-y-2">
         <h1 className="text-3xl font-bold text-primary">APA 7th Reference Generator</h1>
         <p className="text-muted-foreground">Enter a URL to generate an APA 7th edition reference</p>
+      </div>
+
+      {/* Web Search Provider Selection */}
+      <div className="w-full max-w-2xl">
+        <div className="flex items-center gap-3 justify-center">
+          <span className="text-sm text-muted-foreground">Web Search Provider:</span>
+          <Select value={provider} onValueChange={handleProviderChange}>
+            <SelectTrigger className="w-[200px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="grok">Grok-4-fast (xAI)</SelectItem>
+              <SelectItem value="perplexity">Perplexity AI</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <div className="w-full max-w-2xl">

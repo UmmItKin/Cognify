@@ -30,6 +30,13 @@ const DEEPSEEK_MODELS = [
   { value: "deepseek-reasoner", label: "DeepSeek Reasoner" },
 ]
 
+const PERPLEXITY_MODELS = [
+  { value: "sonar", label: "Sonar (Recommended)" },
+  { value: "sonar-pro", label: "Sonar Pro" },
+  { value: "sonar-reasoning", label: "Sonar Reasoning" },
+  { value: "sonar-reasoning-pro", label: "Sonar Reasoning Pro" },
+]
+
 export function SettingsForm() {
   const [apiKey, setApiKey] = useState("")
   const [selectedModel, setSelectedModel] = useState("grok-3-mini")
@@ -45,19 +52,25 @@ export function SettingsForm() {
   const [deepseekKey, setDeepseekKey] = useState("")
   const [deepseekModel, setDeepseekModel] = useState("deepseek-chat")
   
+  // Perplexity settings
+  const [perplexityKey, setPerplexityKey] = useState("")
+  const [perplexityModel, setPerplexityModel] = useState("sonar")
+  
   // Priority setting
-  const [apiPriority, setApiPriority] = useState<"grok" | "openai" | "deepseek">("grok")
+  const [apiPriority, setApiPriority] = useState<"grok" | "openai" | "deepseek" | "perplexity">("grok")
 
   useEffect(() => {
     const savedKey = localStorage.getItem("grok-api-key")
     const savedModel = localStorage.getItem("grok-model")
-    const savedPriority = localStorage.getItem("api-priority") as "grok" | "openai" | "deepseek" | null
+    const savedPriority = localStorage.getItem("api-priority") as "grok" | "openai" | "deepseek" | "perplexity" | null
     const savedOpenAIKey = localStorage.getItem("openai-api-key")
     const savedOpenAIModel = localStorage.getItem("openai-model")
     const savedBaseURL = localStorage.getItem("openai-base-url")
     const savedUseCustomURL = localStorage.getItem("use-custom-url")
     const savedDeepSeekKey = localStorage.getItem("deepseek-api-key")
     const savedDeepSeekModel = localStorage.getItem("deepseek-model")
+    const savedPerplexityKey = localStorage.getItem("perplexity-api-key")
+    const savedPerplexityModel = localStorage.getItem("perplexity-model")
     
     if (savedKey) {
       setApiKey(savedKey)
@@ -86,6 +99,12 @@ export function SettingsForm() {
     if (savedDeepSeekModel) {
       setDeepseekModel(savedDeepSeekModel)
     }
+    if (savedPerplexityKey) {
+      setPerplexityKey(savedPerplexityKey)
+    }
+    if (savedPerplexityModel) {
+      setPerplexityModel(savedPerplexityModel)
+    }
   }, [])
 
   const handleSave = () => {
@@ -112,18 +131,23 @@ export function SettingsForm() {
       localStorage.setItem("deepseek-model", deepseekModel)
     }
     
+    if (perplexityKey.trim()) {
+      localStorage.setItem("perplexity-api-key", perplexityKey)
+      localStorage.setItem("perplexity-model", perplexityModel)
+    }
+    
     // Save priority setting
     localStorage.setItem("api-priority", apiPriority)
     
     // Check if at least one API is configured
-    if (!apiKey.trim() && !openaiKey.trim() && !deepseekKey.trim()) {
+    if (!apiKey.trim() && !openaiKey.trim() && !deepseekKey.trim() && !perplexityKey.trim()) {
       toast.warning("No API Key", {
         description: "Please enter at least one API key",
       })
       return
     }
     
-    const priorityName = apiPriority === "grok" ? "Grok AI" : apiPriority === "deepseek" ? "DeepSeek" : "OpenAI"
+    const priorityName = apiPriority === "grok" ? "Grok AI" : apiPriority === "deepseek" ? "DeepSeek" : apiPriority === "perplexity" ? "Perplexity AI" : "OpenAI"
     toast.success("Saved Successfully!", {
       description: `Your API settings have been saved. Priority: ${priorityName}`,
     })
@@ -133,9 +157,11 @@ export function SettingsForm() {
     setApiKey("")
     setOpenaiKey("")
     setDeepseekKey("")
+    setPerplexityKey("")
     localStorage.removeItem("grok-api-key")
     localStorage.removeItem("openai-api-key")
     localStorage.removeItem("deepseek-api-key")
+    localStorage.removeItem("perplexity-api-key")
     toast.success("All API Keys Cleared", {
       description: "All API keys have been removed from local storage",
     })
@@ -161,6 +187,11 @@ export function SettingsForm() {
       currentModel = deepseekModel
       apiName = "DeepSeek"
       baseURL = "https://api.deepseek.com/chat/completions"
+    } else if (apiPriority === "perplexity") {
+      currentKey = perplexityKey
+      currentModel = perplexityModel
+      apiName = "Perplexity AI"
+      baseURL = "https://api.perplexity.ai/chat/completions"
     }
 
     if (!currentKey.trim()) {
@@ -239,7 +270,7 @@ export function SettingsForm() {
           <p className="text-sm text-muted-foreground">
             Configure both APIs below, then select which one to use as priority
           </p>
-          <Select value={apiPriority} onValueChange={(value: "grok" | "openai" | "deepseek") => setApiPriority(value)}>
+          <Select value={apiPriority} onValueChange={(value: "grok" | "openai" | "deepseek" | "perplexity") => setApiPriority(value)}>
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Select priority API" />
             </SelectTrigger>
@@ -247,6 +278,7 @@ export function SettingsForm() {
               <SelectItem value="grok">Grok AI (xAI)</SelectItem>
               <SelectItem value="openai">OpenAI Compatible</SelectItem>
               <SelectItem value="deepseek">DeepSeek</SelectItem>
+              <SelectItem value="perplexity">Perplexity AI</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -342,6 +374,57 @@ export function SettingsForm() {
                 </SelectTrigger>
                 <SelectContent>
                   {DEEPSEEK_MODELS.map((model) => (
+                    <SelectItem key={model.value} value={model.value}>
+                      {model.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+        </div>
+
+        {/* Perplexity AI Setup */}
+        <div className="space-y-4 p-4 border border-border rounded-lg">
+            <div className="space-y-2">
+              <h3 className="text-lg font-semibold">Perplexity AI</h3>
+              <p className="text-sm text-muted-foreground">
+                Get your API key from{" "}
+                <a
+                  href="https://www.perplexity.ai/settings/api"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline hover:text-foreground"
+                >
+                  https://www.perplexity.ai/account/api/
+                </a>
+              <p className="text-sm text-muted-foreground mt-2">Best for web search capabilities!</p>
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="perplexity-api-key" className="text-sm font-medium">
+                Perplexity API Key
+              </label>
+              <input
+                id="perplexity-api-key"
+                type="password"
+                value={perplexityKey}
+                onChange={(e) => setPerplexityKey(e.target.value)}
+                placeholder="Enter your Perplexity API key..."
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="perplexity-model" className="text-sm font-medium">
+                Perplexity Model
+              </label>
+              <Select value={perplexityModel} onValueChange={setPerplexityModel}>
+                <SelectTrigger id="perplexity-model" className="w-full">
+                  <SelectValue placeholder="Select a model" />
+                </SelectTrigger>
+                <SelectContent>
+                  {PERPLEXITY_MODELS.map((model) => (
                     <SelectItem key={model.value} value={model.value}>
                       {model.label}
                     </SelectItem>
@@ -457,7 +540,7 @@ export function SettingsForm() {
           </button>
           <button
             onClick={handleClear}
-            disabled={!apiKey && !openaiKey}
+            disabled={!apiKey && !openaiKey && !deepseekKey && !perplexityKey}
             className="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-destructive hover:text-destructive-foreground h-10 px-4 py-2"
           >
             Clear All API Keys

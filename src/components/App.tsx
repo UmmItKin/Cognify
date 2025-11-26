@@ -7,8 +7,9 @@ import { WordFinder } from "@/components/WordFinder"
 import { TranslateInterface } from "@/components/TranslateInterface"
 import { RegexHelper } from "@/components/RegexHelper"
 import { LinuxCommandAgent } from "@/components/LinuxCommandAgent"
+import { ApaReferenceGenerator } from "@/components/ApaReferenceGenerator"
 
-type Section = "Humanizer" | "word-finder" | "translate" | "regex-helper" | "linux-command" | "history" | "settings"
+type Section = "Humanizer" | "word-finder" | "translate" | "regex-helper" | "linux-command" | "apa-reference" | "history" | "settings"
 
 export function App() {
   const [currentSection, setCurrentSection] = useState<Section>("Humanizer")
@@ -25,6 +26,8 @@ export function App() {
         return <RegexHelper />
       case "linux-command":
         return <LinuxCommandAgent />
+      case "apa-reference":
+        return <ApaReferenceGenerator />
       case "history":
         return <HistoryList />
       case "settings":
@@ -46,6 +49,8 @@ export function App() {
         return "Regex Helper"
       case "linux-command":
         return "GNU/Linux Command Helper"
+      case "apa-reference":
+        return "APA 7th Reference Generator"
       case "history":
         return "Humanizer AI - History"
       case "settings":

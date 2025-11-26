@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Pencil, Settings, History, BookOpen, Languages, Regex, Terminal } from "lucide-react"
+import { Pencil, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -50,6 +50,11 @@ const menuItems = [
     id: "linux-command",
     title: "Linux Command",
     icon: Terminal,
+  },
+  {
+    id: "apa-reference",
+    title: "APA Reference",
+    icon: GraduationCap,
   },
   {
     id: "history",

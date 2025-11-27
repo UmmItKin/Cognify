@@ -1,0 +1,241 @@
+import type { ReactNode } from "react"
+import { Pencil, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, Home, UserRound } from "lucide-react"
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarInset,
+  SidebarTrigger,
+  SidebarFooter,
+  useSidebar,
+} from "@/components/ui/sidebar"
+import { Footer } from "@/components/FooterReact"
+import { Toaster } from "sonner"
+import { useState } from "react"
+import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from "react-router-dom"
+
+// Import all section components
+import { HomePage } from "@/components/HomePage"
+import { HumanizerInterface } from "@/components/HumanizerInterface"
+import { HistoryList } from "@/components/HistoryList"
+import { SettingsForm } from "@/components/SettingsForm"
+import { WordFinder } from "@/components/WordFinder"
+import { TranslateInterface } from "@/components/TranslateInterface"
+import { RegexHelper } from "@/components/RegexHelper"
+import { LinuxCommandAgent } from "@/components/LinuxCommandAgent"
+import { ApaReferenceGenerator } from "@/components/ApaReferenceGenerator"
+import { LoginPage } from "@/components/LoginPage"
+import { SignupPage } from "@/components/SignupPage"
+import { OtpPage } from "@/components/OtpPage"
+
+const menuItems = [
+  {
+    id: "home",
+    title: "Home",
+    icon: Home,
+    href: "/",
+  },
+  {
+    id: "humanizer",
+    title: "Humanizer",
+    icon: Pencil,
+    href: "/humanizer",
+  },
+  {
+    id: "word-finder",
+    title: "Word Finder",
+    icon: BookOpen,
+    href: "/word-finder",
+  },
+  {
+    id: "translate",
+    title: "AI Translate",
+    icon: Languages,
+    href: "/translate",
+  },
+  {
+    id: "regex-helper",
+    title: "Regex Helper",
+    icon: Regex,
+    href: "/regex-helper",
+  },
+  {
+    id: "linux-command",
+    title: "Linux Command",
+    icon: Terminal,
+    href: "/linux-command",
+  },
+  {
+    id: "apa-reference",
+    title: "APA Reference",
+    icon: GraduationCap,
+    href: "/apa-reference",
+  },
+  {
+    id: "history",
+    title: "History",
+    icon: History,
+    href: "/history",
+  },
+  {
+    id: "settings",
+    title: "Settings",
+    icon: Settings,
+    href: "/settings",
+  },
+]
+
+const routeTitles: Record<string, string> = {
+  "/": "Getting Started",
+  "/humanizer": "Humanizer AI",
+  "/word-finder": "Word Alternatives Finder",
+  "/translate": "AI Translate (中文 → English)",
+  "/regex-helper": "Regex Helper",
+  "/linux-command": "GNU/Linux Command Helper",
+  "/apa-reference": "APA 7th Reference Generator",
+  "/history": "History",
+  "/settings": "Settings",
+  "/login": "Login",
+  "/signup": "Sign Up",
+  "/otp": "Verify OTP",
+}
+
+function SidebarContentWrapper() {
+  const { state } = useSidebar()
+  const location = useLocation()
+  
+  const currentPath = location.pathname
+  
+  return (
+    <SidebarContent>
+      <SidebarGroup>
+        {state === "expanded" && (
+          <div className="px-4 py-4">
+            <h2 className="text-lg font-bold">LK AI</h2>
+          </div>
+        )}
+        <SidebarGroupLabel>What do you want to do?</SidebarGroupLabel>
+        <SidebarGroupContent>
+          <SidebarMenu>
+            {menuItems.map((item) => (
+              <SidebarMenuItem key={item.id}>
+                <SidebarMenuButton
+                  asChild
+                  isActive={currentPath === item.href}
+                  tooltip={item.title}
+                >
+                  <Link to={item.href}>
+                    <item.icon />
+                    <span>{item.title}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+    </SidebarContent>
+  )
+}
+
+function LoginPageWrapper() {
+  const navigate = useNavigate()
+  return <LoginPage onNavigate={(section) => {
+    const path = menuItems.find(item => item.id === section)?.href || "/"
+    navigate(path)
+  }} />
+}
+
+function SignupPageWrapper() {
+  const navigate = useNavigate()
+  return <SignupPage onNavigate={(section) => {
+    const path = menuItems.find(item => item.id === section)?.href || "/"
+    navigate(path)
+  }} />
+}
+
+function AppContent() {
+  const location = useLocation()
+  const currentPath = location.pathname
+  const title = routeTitles[currentPath] || "LK AI"
+  
+  const [open, setOpen] = useState(() => {
+    if (typeof window !== "undefined") {
+      const savedState = localStorage.getItem("sidebar:state")
+      return savedState ? savedState === "true" : false
+    }
+    return false
+  })
+
+  const handleOpenChange = (newOpen: boolean) => {
+    setOpen(newOpen)
+    if (typeof window !== "undefined") {
+      localStorage.setItem("sidebar:state", String(newOpen))
+    }
+  }
+
+  return (
+    <SidebarProvider 
+      open={open}
+      onOpenChange={handleOpenChange}
+    >
+      <Sidebar collapsible="icon">
+        <SidebarContentWrapper />
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton 
+                asChild
+                tooltip="Login"
+                isActive={currentPath === "/login"}
+              >
+                <Link to="/login">
+                  <UserRound />
+                  <span>Login</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      </Sidebar>
+      <SidebarInset className="flex flex-col min-h-screen">
+        <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+          <SidebarTrigger />
+          <h1 className="text-lg font-semibold">{title}</h1>
+        </header>
+        <div className="flex flex-1 flex-col gap-4 p-4">
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/humanizer" element={<HumanizerInterface />} />
+            <Route path="/word-finder" element={<WordFinder />} />
+            <Route path="/translate" element={<TranslateInterface />} />
+            <Route path="/regex-helper" element={<RegexHelper />} />
+            <Route path="/linux-command" element={<LinuxCommandAgent />} />
+            <Route path="/apa-reference" element={<ApaReferenceGenerator />} />
+            <Route path="/history" element={<HistoryList />} />
+            <Route path="/settings" element={<SettingsForm />} />
+            <Route path="/login" element={<LoginPageWrapper />} />
+            <Route path="/signup" element={<SignupPageWrapper />} />
+            <Route path="/otp" element={<OtpPage />} />
+          </Routes>
+        </div>
+        <Footer />
+      </SidebarInset>
+      <Toaster position="bottom-right" richColors theme="dark" />
+    </SidebarProvider>
+  )
+}
+
+export function AppWrapper() {
+  return (
+    <BrowserRouter>
+      <AppContent />
+    </BrowserRouter>
+  )
+}

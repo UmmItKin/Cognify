@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { App } from "@/components/App";
+import { AppWrapper } from "@/components/AppWrapper";
 ---
 
 <html lang="en" class="dark">
@@ -13,6 +13,6 @@ import { App } from "@/components/App";
 	</head>
 
 	<body>
-		<App client:only="react" />
+		<AppWrapper client:only="react" />
 	</body>
 </html>

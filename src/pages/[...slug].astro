@@ -1,8 +1,8 @@
 ---
 import '../styles/global.css';
-import { Layout } from "@/components/Layout";
-import { SettingsForm } from "@/components/SettingsForm";
-import { ViewTransitions } from 'astro:transitions';
+import { AppWrapper } from "@/components/AppWrapper";
+
+// This catch-all route handles all client-side routes for the SPA
 ---
 
 <html lang="en" class="dark">
@@ -11,12 +11,10 @@ import { ViewTransitions } from 'astro:transitions';
 		<meta name="viewport" content="width=device-width" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<meta name="generator" content={Astro.generator} />
-		<title>Settings - LK AI</title>
+		<title>LK AI</title>
 	</head>
 
 	<body>
-		<Layout client:only="react" title="LK AI - Settings">
-			<SettingsForm client:only="react" />
-		</Layout>
+		<AppWrapper client:only="react" />
 	</body>
 </html>

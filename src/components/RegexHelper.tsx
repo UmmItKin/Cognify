@@ -383,30 +383,33 @@ ${fileContent.slice(0, 4000)}`
 
         {/* Task Description / CSV Format */}
         <div className="space-y-2">
-          <label className="text-sm font-medium">Task Description / Output Format</label>
+          <label className="text-sm font-medium">Task Description / CSV Format</label>
           <textarea
             value={requirement}
             onChange={(e) => setRequirement(e.target.value)}
-            placeholder={`Example:
-Extract staff directory and output as CSV
-Format: Full Name; Department; Email
-Use semicolon (;) as separator`}
-            className="w-full h-28 p-3 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:border-primary"
+            placeholder={`Example task:
+Extract data from HTML table and output as CSV
+
+CSV Format: Full Name; Department; Email
+Separator: semicolon (;)
+
+Question: How many unique email records are there?`}
+            className="w-full h-32 p-3 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:border-primary"
             disabled={isAnalyzing || !!fileAnalysis}
           />
         </div>
 
         {/* Expected value */}
         <div className="space-y-2">
-          <label className="text-sm font-medium">Sample Output Lines (Optional)</label>
+          <label className="text-sm font-medium">Sample Output (Optional)</label>
           <textarea
             value={expectedValue}
             onChange={(e) => setExpectedValue(e.target.value)}
-            placeholder={`e.g.\nJohn Doe; IT Department; john@example.com\nJane Smith; HR Department; jane@example.com`}
+            placeholder={`Example CSV output:\nJohn Doe; IT Department; john@example.com\nJane Smith; HR Department; jane@example.com\nBob Wilson; Finance; bob.wilson@example.com`}
             className="w-full h-24 p-3 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:border-primary"
             disabled={isAnalyzing || !!fileAnalysis}
           />
-          <p className="text-xs text-muted-foreground">Provide examples of what the output should look like (one per line)</p>
+          <p className="text-xs text-muted-foreground">Paste example lines from the expected output to help AI understand the format</p>
         </div>
 
         {/* Analyze Button */}

@@ -404,7 +404,7 @@ Be concise and practical.`
         </div>
 
         {/* Chat Input */}
-        <div className="p-3 border-t border-input">
+        <div className="p-3 border-t border-input shrink-0">
           <div className="flex gap-2">
             <Input
               value={chatInput}
@@ -412,10 +412,11 @@ Be concise and practical.`
               onKeyDown={handleKeyDown}
               placeholder="Ask about regex..."
               disabled={!fileAnalysis || isChatLoading}
-              className="flex-1"
+              className="flex-1 min-w-0"
             />
             <Button 
               size="icon" 
+              className="shrink-0"
               onClick={sendChatMessage}
               disabled={!fileAnalysis || !chatInput.trim() || isChatLoading}
             >

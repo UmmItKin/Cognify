@@ -15,13 +15,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import normalPrompt from "@/prompts/normal-prompt.md?raw"
-import chitChatPrompt from "@/prompts/chit-chat-prompt.md?raw"
-import academicPrompt from "@/prompts/academic-prompt.md?raw"
-import shortenPrompt from "@/prompts/shorten-prompt.md?raw"
-import enhancedHumanPrompt from "@/prompts/enhanced-human.md?raw"
-import grammarFixPrompt from "@/prompts/grammar-fix.md?raw"
-import humanizeWithDiffPrompt from "@/prompts/humanize-with-diff.md?raw"
+import normalPrompt from "@/prompts/humanizer/normal.md?raw"
+import chitChatPrompt from "@/prompts/humanizer/chit-chat.md?raw"
+import academicPrompt from "@/prompts/humanizer/academic.md?raw"
+import shortenPrompt from "@/prompts/humanizer/shorten.md?raw"
+import enhancedHumanPrompt from "@/prompts/humanizer/enhanced.md?raw"
+import grammarFixPrompt from "@/prompts/humanizer/grammar-fix.md?raw"
+import humanizeWithDiffPrompt from "@/prompts/humanizer/with-diff.md?raw"
 
 const modes = [
   "Normal",

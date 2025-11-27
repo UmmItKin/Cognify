@@ -191,44 +191,7 @@ export function RegexHelper() {
       const data = await response.json()
       const content = data.choices[0]?.message?.content || ""
       setFileAnalysis(content)
-      
-      // Generate initial chat message based on user's requirements
-      let initialMessage = ""
-      if (requirement.trim() || expectedValue.trim()) {
-        // AI suggests regex based on user input
-        const suggestionResponse = await fetch(baseURL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify({
-            messages: [
-              { 
-                role: "system", 
-                content: regexScriptPrompt
-              },
-              { 
-                role: "user", 
-                content: `HTML Analysis:\n${content}\n\nTask/CSV Format: ${requirement || "not specified"}\nExpected value example: ${expectedValue || "not specified"}\nSource URL: ${urlInput || "not specified"}\n\nGenerate a complete bash script to extract the data and output in the specified format.` 
-              },
-            ],
-            model,
-            stream: false,
-          }),
-        })
-        
-        if (suggestionResponse.ok) {
-          const suggestionData = await suggestionResponse.json()
-          initialMessage = suggestionData.choices[0]?.message?.content || ""
-        }
-      }
-      
-      if (!initialMessage) {
-        initialMessage = "I've analyzed your HTML file. What data would you like to extract? I can generate a complete bash script for you. For example:\n\n• Extract names and emails to CSV\n• Get all links with their text\n• Parse table data into structured format\n• Extract any repeating data patterns\n\nJust tell me the output format you need (e.g., CSV with semicolon separator) and I'll generate a ready-to-run script!"
-      }
-      
-      setChatMessages([{ role: "assistant", content: initialMessage }])
+      setChatMessages([])
       
       toast.success("File analyzed!")
     } catch (error) {
@@ -444,15 +407,15 @@ Question: How many unique email records are there?`}
       {/* Right Panel - Chat */}
       <div className="w-1/2 flex flex-col border border-input rounded-lg overflow-hidden">
         <div className="p-3 border-b border-input bg-muted/30">
-          <h3 className="text-sm font-medium">Regex Assistant</h3>
-          <p className="text-xs text-muted-foreground">Tell me what you want to extract</p>
+          <h3 className="text-sm font-medium">Script Assistant</h3>
+          <p className="text-xs text-muted-foreground">Ask anything about your task</p>
         </div>
 
         {/* Chat Messages */}
         <div className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
           {chatMessages.length === 0 ? (
             <div className="text-center text-sm text-muted-foreground py-8">
-              Upload and analyze an HTML file to start chatting
+              Fetch a URL or upload an HTML file, then click Analyze to start
             </div>
           ) : (
             chatMessages.map((msg, i) => (
@@ -479,23 +442,25 @@ Question: How many unique email records are there?`}
         {/* Chat Input */}
         <div className="p-3 border-t border-input shrink-0">
           <div className="flex gap-2">
-            <Input
+            <textarea
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask about regex..."
+              placeholder="Ask for script modifications, paste HTML samples, or request help..."
               disabled={!fileAnalysis || isChatLoading}
-              className="flex-1 min-w-0"
+              className="flex-1 min-w-0 min-h-[60px] max-h-[150px] p-3 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:border-primary"
+              rows={2}
             />
             <Button 
               size="icon" 
-              className="shrink-0"
+              className="shrink-0 self-end"
               onClick={sendChatMessage}
               disabled={!fileAnalysis || !chatInput.trim() || isChatLoading}
             >
               <Send className="w-4 h-4" />
             </Button>
           </div>
+          <p className="text-xs text-muted-foreground mt-1">Press Shift+Enter for new line, Enter to send</p>
         </div>
       </div>
     </div>

@@ -55,7 +55,7 @@ interface DiffSegment {
 
 interface HumanizeResult {
   humanizedText: string
-  confidence: number
+  changesCount?: number
   transformations: Transformation[]
   diffSegments: DiffSegment[]
   error?: string
@@ -248,18 +248,12 @@ export function HumanizerInterface() {
 
     return (
       <div className="space-y-4">
-        {/* Confidence Score */}
+        {/* Changes Count */}
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold">Transformed Text</h3>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Confidence</span>
-            <div className="w-24 h-2 bg-muted rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-primary transition-all"
-                style={{ width: `${diffResult.confidence}%` }}
-              />
-            </div>
-            <span className="text-sm font-medium">{diffResult.confidence}%</span>
+            <span className="text-sm text-muted-foreground">Changes Made:</span>
+            <span className="text-sm font-medium text-primary">{diffResult.changesCount || diffResult.transformations?.length || 0}</span>
           </div>
         </div>
 

@@ -23,7 +23,7 @@ You MUST respond with a valid JSON object in this exact format:
 ```json
 {
   "humanizedText": "The fully humanized version of the text",
-  "confidence": 85,
+  "changesCount": 5,
   "transformations": [
     {
       "original": "original word or phrase",
@@ -51,7 +51,7 @@ You MUST respond with a valid JSON object in this exact format:
 
 ### Field Descriptions:
 - **humanizedText**: The complete humanized text
-- **confidence**: A score from 0-100 indicating how human-like the output is (higher = more human)
+- **changesCount**: The total number of changes/modifications made to the text
 - **transformations**: List of word/phrase replacements made (limit to 6-8 most significant changes)
 - **diffSegments**: The text broken into segments showing what changed. Each segment is either:
   - `unchanged`: Text that stayed the same

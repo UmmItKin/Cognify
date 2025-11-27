@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
 import { Upload, FileText, Send, X, Download, Copy, FileCode } from "lucide-react"
 import regexAnalysisPrompt from "@/prompts/regex/analysis.md?raw"
+import regexExtractionPrompt from "@/prompts/regex/extraction.md?raw"
 import regexScriptPrompt from "@/prompts/regex/script.md?raw"
 import regexChatPrompt from "@/prompts/regex/chat.md?raw"
 import aiPromptTemplate from "@/prompts/regex/ai-prompt-template.md?raw"
@@ -19,6 +20,7 @@ export function RegexHelper() {
   const [file, setFile] = useState<File | null>(null)
   const [fileContent, setFileContent] = useState("")
   const [fileAnalysis, setFileAnalysis] = useState("")
+  const [extractionAnalysis, setExtractionAnalysis] = useState("")
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([])
   const [chatInput, setChatInput] = useState("")
@@ -56,6 +58,7 @@ export function RegexHelper() {
     setFile(null)
     setFileContent("")
     setFileAnalysis("")
+    setExtractionAnalysis("")
     setChatMessages([])
     setRequirement("")
     setExpectedValue("")
@@ -149,6 +152,7 @@ export function RegexHelper() {
 
     setIsAnalyzing(true)
     setFileAnalysis("")
+    setExtractionAnalysis("")
 
     try {
       // Build context from user inputs
@@ -157,14 +161,17 @@ export function RegexHelper() {
         userContext.push(`Source URL: ${urlInput}`)
       }
       if (requirement.trim()) {
-        userContext.push(`User wants to match: ${requirement}`)
+        userContext.push(`Task: ${requirement}`)
       }
       if (expectedValue.trim()) {
-        userContext.push(`Expected result example: ${expectedValue}`)
+        userContext.push(`Expected output format: ${expectedValue}`)
       }
       const contextStr = userContext.length > 0 ? `\n\nUser's requirements:\n${userContext.join('\n')}` : ""
 
-      const response = await fetch(baseURL, {
+      // Step 1: Table Structure Analysis
+      toast.info("Step 1/2: Analyzing table structure...")
+      
+      const analysisResponse = await fetch(baseURL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -178,7 +185,7 @@ export function RegexHelper() {
             },
             { 
               role: "user", 
-              content: `Analyze this HTML file and identify extractable data patterns:${contextStr}\n\n${fileContent.slice(0, 8000)}${fileContent.length > 8000 ? "\n\n[...truncated...]" : ""}` 
+              content: `Analyze the HTML table structure:${contextStr}\n\n${fileContent.slice(0, 8000)}${fileContent.length > 8000 ? "\n\n[...truncated...]" : ""}` 
             },
           ],
           model,
@@ -186,16 +193,49 @@ export function RegexHelper() {
         }),
       })
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
+      if (!analysisResponse.ok) {
+        throw new Error(`HTTP error! status: ${analysisResponse.status}`)
       }
 
-      const data = await response.json()
-      const content = data.choices[0]?.message?.content || ""
-      setFileAnalysis(content)
-      setChatMessages([])
+      const analysisData = await analysisResponse.json()
+      const tableAnalysis = analysisData.choices[0]?.message?.content || ""
+      setFileAnalysis(tableAnalysis)
+
+      // Step 2: Generate Extraction Commands
+      toast.info("Step 2/2: Generating extraction commands...")
       
-      toast.success("File analyzed!")
+      const extractionResponse = await fetch(baseURL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          messages: [
+            { 
+              role: "system", 
+              content: regexExtractionPrompt
+            },
+            { 
+              role: "user", 
+              content: `Based on this table analysis, generate the extraction commands:\n\n${tableAnalysis}\n\nOriginal HTML sample:\n${fileContent.slice(0, 4000)}${fileContent.length > 4000 ? "\n\n[...truncated...]" : ""}` 
+            },
+          ],
+          model,
+          stream: false,
+        }),
+      })
+
+      if (!extractionResponse.ok) {
+        throw new Error(`HTTP error! status: ${extractionResponse.status}`)
+      }
+
+      const extractionData = await extractionResponse.json()
+      const extractionCommands = extractionData.choices[0]?.message?.content || ""
+      setExtractionAnalysis(extractionCommands)
+
+      setChatMessages([])
+      toast.success("Analysis complete!")
     } catch (error) {
       toast.error("Analysis failed", {
         description: error instanceof Error ? error.message : "Unknown error",
@@ -224,8 +264,11 @@ export function RegexHelper() {
     try {
       const systemPrompt = `${regexChatPrompt}
 
-The user has uploaded an HTML file with this structure:
+## Table Structure Analysis:
 ${fileAnalysis}
+
+## Extraction Commands:
+${extractionAnalysis}
 
 Source URL: ${urlInput || "not provided"}
 
@@ -288,7 +331,7 @@ ${fileContent.slice(0, 4000)}`
       .replace("{{FILE}}", file?.name || "Not provided")
       .replace("{{REQUIREMENT}}", requirement || "Not specified")
       .replace("{{EXPECTED_VALUE}}", expectedValue || "Not specified")
-      .replace("{{ANALYSIS}}", fileAnalysis)
+      .replace("{{ANALYSIS}}", `## Table Structure Analysis\n${fileAnalysis}\n\n## Extraction Commands\n${extractionAnalysis}`)
       .replace("{{HTML_CONTENT}}", htmlContent)
   }
 
@@ -307,7 +350,7 @@ ${fileContent.slice(0, 4000)}`
       .replace("{{FILE}}", file?.name || "Not provided")
       .replace("{{REQUIREMENT}}", requirement || "Not specified")
       .replace("{{EXPECTED_VALUE}}", expectedValue || "Not specified")
-      .replace("{{ANALYSIS}}", fileAnalysis)
+      .replace("{{ANALYSIS}}", `## Table Structure Analysis\n${fileAnalysis}\n\n## Extraction Commands\n${extractionAnalysis}`)
       .replace("{{AI_PROMPT}}", aiPrompt)
 
     const blob = new Blob([content], { type: "text/markdown" })
@@ -463,9 +506,25 @@ Question: How many unique email records are there?`}
                 </Button>
               </div>
             </div>
-            <div className="p-4 rounded-lg border border-input bg-muted/30 text-sm whitespace-pre-wrap overflow-auto max-h-[300px]">
-              {fileAnalysis}
+            
+            {/* Table Structure Analysis */}
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Step 1: Table Structure</label>
+              <div className="p-3 rounded-lg border border-input bg-muted/30 text-sm whitespace-pre-wrap overflow-auto max-h-[200px]">
+                {fileAnalysis}
+              </div>
             </div>
+            
+            {/* Extraction Commands */}
+            {extractionAnalysis && (
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">Step 2: Extraction Commands</label>
+                <div className="p-3 rounded-lg border border-input bg-muted/30 text-sm whitespace-pre-wrap overflow-auto max-h-[200px]">
+                  {extractionAnalysis}
+                </div>
+              </div>
+            )}
+            
             <p className="text-xs text-muted-foreground">
               Use "Copy AI Prompt" to get a ready-to-use prompt for Claude, ChatGPT, or other AI assistants.
             </p>

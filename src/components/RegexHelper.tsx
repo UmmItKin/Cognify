@@ -19,6 +19,8 @@ export function RegexHelper() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([])
   const [chatInput, setChatInput] = useState("")
   const [isChatLoading, setIsChatLoading] = useState(false)
+  const [requirement, setRequirement] = useState("")
+  const [expectedValue, setExpectedValue] = useState("")
   const fileInputRef = useRef<HTMLInputElement>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
 
@@ -49,6 +51,8 @@ export function RegexHelper() {
     setFileContent("")
     setFileAnalysis("")
     setChatMessages([])
+    setRequirement("")
+    setExpectedValue("")
     if (fileInputRef.current) {
       fileInputRef.current.value = ""
     }
@@ -101,6 +105,16 @@ export function RegexHelper() {
     setFileAnalysis("")
 
     try {
+      // Build context from user inputs
+      const userContext = []
+      if (requirement.trim()) {
+        userContext.push(`User wants to match: ${requirement}`)
+      }
+      if (expectedValue.trim()) {
+        userContext.push(`Expected result example: ${expectedValue}`)
+      }
+      const contextStr = userContext.length > 0 ? `\n\nUser's requirements:\n${userContext.join('\n')}` : ""
+
       const response = await fetch(baseURL, {
         method: "POST",
         headers: {
@@ -115,7 +129,7 @@ export function RegexHelper() {
             },
             { 
               role: "user", 
-              content: `Analyze this HTML file and tell me what data/patterns can be extracted:\n\n${fileContent.slice(0, 8000)}${fileContent.length > 8000 ? "\n\n[...truncated...]" : ""}` 
+              content: `Analyze this HTML file and tell me what data/patterns can be extracted:${contextStr}\n\n${fileContent.slice(0, 8000)}${fileContent.length > 8000 ? "\n\n[...truncated...]" : ""}` 
             },
           ],
           model,
@@ -131,11 +145,43 @@ export function RegexHelper() {
       const content = data.choices[0]?.message?.content || ""
       setFileAnalysis(content)
       
-      // Add initial assistant message to chat
-      setChatMessages([{
-        role: "assistant",
-        content: "I've analyzed your HTML file. What regex pattern would you like me to help you create? For example:\n\n• Extract all URLs\n• Find all class names\n• Get all image sources\n• Extract specific data patterns"
-      }])
+      // Generate initial chat message based on user's requirements
+      let initialMessage = ""
+      if (requirement.trim() || expectedValue.trim()) {
+        // AI suggests regex based on user input
+        const suggestionResponse = await fetch(baseURL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            messages: [
+              { 
+                role: "system", 
+                content: `You are a regex expert. Based on the HTML analysis and user requirements, provide an initial regex suggestion. Be helpful and concise. Format your response nicely with the regex pattern highlighted.` 
+              },
+              { 
+                role: "user", 
+                content: `HTML Analysis:\n${content}\n\nUser wants to match: ${requirement || "not specified"}\nExpected value example: ${expectedValue || "not specified"}\n\nProvide an initial regex suggestion and ask if they want to refine it.` 
+              },
+            ],
+            model,
+            stream: false,
+          }),
+        })
+        
+        if (suggestionResponse.ok) {
+          const suggestionData = await suggestionResponse.json()
+          initialMessage = suggestionData.choices[0]?.message?.content || ""
+        }
+      }
+      
+      if (!initialMessage) {
+        initialMessage = "I've analyzed your HTML file. What regex pattern would you like me to help you create? For example:\n\n• Extract all URLs\n• Find all class names\n• Get all image sources\n• Extract specific data patterns"
+      }
+      
+      setChatMessages([{ role: "assistant", content: initialMessage }])
       
       toast.success("File analyzed!")
     } catch (error) {
@@ -230,7 +276,7 @@ Be concise and practical.`
   return (
     <div className="flex gap-4 h-full" suppressHydrationWarning>
       {/* Left Panel - File Upload & Analysis */}
-      <div className="flex-1 flex flex-col gap-4 min-w-0">
+      <div className="flex-1 flex flex-col gap-4 min-w-0 overflow-auto">
         <div className="space-y-2">
           <label className="text-sm font-medium">Upload HTML File</label>
           
@@ -266,26 +312,50 @@ Be concise and practical.`
                   <X className="w-4 h-4" />
                 </Button>
               </div>
-              
-              {!fileAnalysis && (
-                <Button 
-                  onClick={analyzeFile} 
-                  disabled={isAnalyzing}
-                  className="w-full mt-4"
-                >
-                  {isAnalyzing ? (
-                    <>
-                      <Spinner className="mr-2" />
-                      Analyzing...
-                    </>
-                  ) : (
-                    "Analyze File"
-                  )}
-                </Button>
-              )}
             </div>
           )}
         </div>
+
+        {/* What do you want to match? */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium">What do you want to match?</label>
+          <textarea
+            value={requirement}
+            onChange={(e) => setRequirement(e.target.value)}
+            placeholder='Example: "Find all class attributes" or "Extract all URLs"'
+            className="w-full h-24 p-3 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:border-primary"
+            disabled={isAnalyzing || !!fileAnalysis}
+          />
+        </div>
+
+        {/* Expected value */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium">What is the expected result value? (Enter a sample output, e.g. 123456)</label>
+          <Input
+            value={expectedValue}
+            onChange={(e) => setExpectedValue(e.target.value)}
+            placeholder="e.g. 123456, https://example.com, Image, etc."
+            disabled={isAnalyzing || !!fileAnalysis}
+          />
+        </div>
+
+        {/* Analyze Button */}
+        {file && !fileAnalysis && (
+          <Button 
+            onClick={analyzeFile} 
+            disabled={isAnalyzing}
+            className="w-full"
+          >
+            {isAnalyzing ? (
+              <>
+                <Spinner className="mr-2" />
+                Analyzing...
+              </>
+            ) : (
+              "Analyze File"
+            )}
+          </Button>
+        )}
 
         {/* File Analysis Result */}
         {fileAnalysis && (
@@ -299,7 +369,7 @@ Be concise and practical.`
       </div>
 
       {/* Right Panel - Chat */}
-      <div className="w-80 flex flex-col border border-input rounded-lg overflow-hidden">
+      <div className="w-96 flex flex-col border border-input rounded-lg overflow-hidden">
         <div className="p-3 border-b border-input bg-muted/30">
           <h3 className="text-sm font-medium">Regex Assistant</h3>
           <p className="text-xs text-muted-foreground">Tell me what you want to extract</p>

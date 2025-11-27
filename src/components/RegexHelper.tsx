@@ -347,14 +347,15 @@ Use semicolon (;) as separator`}
 
         {/* Expected value */}
         <div className="space-y-2">
-          <label className="text-sm font-medium">Sample Output Line (Optional)</label>
-          <Input
+          <label className="text-sm font-medium">Sample Output Lines (Optional)</label>
+          <textarea
             value={expectedValue}
             onChange={(e) => setExpectedValue(e.target.value)}
-            placeholder="e.g. John Doe; IT Department; john@example.com"
+            placeholder={`e.g.\nJohn Doe; IT Department; john@example.com\nJane Smith; HR Department; jane@example.com`}
+            className="w-full h-24 p-3 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:border-primary"
             disabled={isAnalyzing || !!fileAnalysis}
           />
-          <p className="text-xs text-muted-foreground">Provide an example of what one line of output should look like</p>
+          <p className="text-xs text-muted-foreground">Provide examples of what the output should look like (one per line)</p>
         </div>
 
         {/* Analyze Button */}

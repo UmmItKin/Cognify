@@ -24,6 +24,7 @@ export function RegexHelper() {
   const [requirement, setRequirement] = useState("")
   const [expectedValue, setExpectedValue] = useState("")
   const [urlInput, setUrlInput] = useState("")
+  const [isFetchingUrl, setIsFetchingUrl] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
 
@@ -59,6 +60,45 @@ export function RegexHelper() {
     setUrlInput("")
     if (fileInputRef.current) {
       fileInputRef.current.value = ""
+    }
+  }
+
+  const fetchUrlContent = async () => {
+    if (!urlInput.trim()) {
+      toast.warning("Please enter a URL")
+      return
+    }
+
+    if (!urlInput.startsWith("http://") && !urlInput.startsWith("https://")) {
+      toast.error("Please enter a valid URL starting with http:// or https://")
+      return
+    }
+
+    setIsFetchingUrl(true)
+
+    try {
+      // Use our backend API to fetch the URL (bypasses CORS)
+      const response = await fetch('/api/fetch-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: urlInput })
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || `HTTP error! status: ${response.status}`)
+      }
+
+      setFileContent(data.html)
+      setFile({ name: new URL(urlInput).hostname, size: data.html.length } as File)
+      toast.success("URL content fetched!")
+    } catch (error) {
+      toast.error("Failed to fetch URL", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+    } finally {
+      setIsFetchingUrl(false)
     }
   }
 
@@ -318,16 +358,27 @@ ${fileContent.slice(0, 4000)}`
           )}
         </div>
 
-        {/* URL Input (Optional) */}
+        {/* URL Input */}
         <div className="space-y-2">
-          <label className="text-sm font-medium">Source URL (Optional)</label>
-          <Input
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="https://example.com/page.html"
-            disabled={isAnalyzing || !!fileAnalysis}
-          />
-          <p className="text-xs text-muted-foreground">Provide the source URL so the AI knows where this HTML came from</p>
+          <label className="text-sm font-medium">Source URL</label>
+          <div className="flex gap-2">
+            <Input
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              placeholder="https://example.com/page.html"
+              disabled={isFetchingUrl || isAnalyzing || !!fileAnalysis}
+              className="flex-1 min-w-0"
+            />
+            <Button 
+              onClick={fetchUrlContent}
+              disabled={isFetchingUrl || !urlInput.trim() || !!fileAnalysis || !!file}
+              variant="outline"
+              className="shrink-0"
+            >
+              {isFetchingUrl ? <Spinner className="w-4 h-4" /> : "Fetch"}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Enter the URL and click Fetch to load HTML directly from the website</p>
         </div>
 
         {/* Task Description / CSV Format */}

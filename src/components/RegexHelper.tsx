@@ -3,10 +3,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
-import { Upload, FileText, Send, X } from "lucide-react"
+import { Upload, FileText, Send, X, Download, Copy, FileCode } from "lucide-react"
 import regexAnalysisPrompt from "@/prompts/regex/analysis.md?raw"
 import regexScriptPrompt from "@/prompts/regex/script.md?raw"
 import regexChatPrompt from "@/prompts/regex/chat.md?raw"
+import aiPromptTemplate from "@/prompts/regex/ai-prompt-template.md?raw"
+import reportTemplate from "@/prompts/regex/report-template.md?raw"
 
 interface ChatMessage {
   role: "user" | "assistant"
@@ -278,6 +280,48 @@ ${fileContent.slice(0, 4000)}`
     }
   }
 
+  const generateAIPrompt = () => {
+    const htmlContent = fileContent.slice(0, 3000) + (fileContent.length > 3000 ? "\n... (truncated)" : "")
+    
+    return aiPromptTemplate
+      .replace("{{URL}}", urlInput || "Not provided")
+      .replace("{{FILE}}", file?.name || "Not provided")
+      .replace("{{REQUIREMENT}}", requirement || "Not specified")
+      .replace("{{EXPECTED_VALUE}}", expectedValue || "Not specified")
+      .replace("{{ANALYSIS}}", fileAnalysis)
+      .replace("{{HTML_CONTENT}}", htmlContent)
+  }
+
+  const copyPromptToClipboard = () => {
+    const prompt = generateAIPrompt()
+    navigator.clipboard.writeText(prompt)
+    toast.success("AI Prompt copied to clipboard!")
+  }
+
+  const downloadAnalysisAsText = () => {
+    const aiPrompt = generateAIPrompt()
+    
+    const content = reportTemplate
+      .replace("{{DATE}}", new Date().toLocaleString())
+      .replace("{{URL}}", urlInput || "Not provided")
+      .replace("{{FILE}}", file?.name || "Not provided")
+      .replace("{{REQUIREMENT}}", requirement || "Not specified")
+      .replace("{{EXPECTED_VALUE}}", expectedValue || "Not specified")
+      .replace("{{ANALYSIS}}", fileAnalysis)
+      .replace("{{AI_PROMPT}}", aiPrompt)
+
+    const blob = new Blob([content], { type: "text/markdown" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `analysis-${file?.name || "report"}-${Date.now()}.md`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    toast.success("Analysis report downloaded!")
+  }
+
   return (
     <div className="flex gap-4 h-full overflow-hidden" suppressHydrationWarning>
       {/* Left Panel - File Upload & Analysis */}
@@ -395,11 +439,36 @@ Question: How many unique email records are there?`}
 
         {/* File Analysis Result */}
         {fileAnalysis && (
-          <div className="flex-1 overflow-auto space-y-2">
-            <label className="text-sm font-medium">File Analysis</label>
+          <div className="flex-1 overflow-auto space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium">File Analysis</label>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={copyPromptToClipboard}
+                  className="h-7 text-xs"
+                >
+                  <Copy className="w-3 h-3 mr-1" />
+                  Copy AI Prompt
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={downloadAnalysisAsText}
+                  className="h-7 text-xs"
+                >
+                  <Download className="w-3 h-3 mr-1" />
+                  Download Report
+                </Button>
+              </div>
+            </div>
             <div className="p-4 rounded-lg border border-input bg-muted/30 text-sm whitespace-pre-wrap overflow-auto max-h-[300px]">
               {fileAnalysis}
             </div>
+            <p className="text-xs text-muted-foreground">
+              Use "Copy AI Prompt" to get a ready-to-use prompt for Claude, ChatGPT, or other AI assistants.
+            </p>
           </div>
         )}
       </div>

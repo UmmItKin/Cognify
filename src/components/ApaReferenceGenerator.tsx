@@ -226,19 +226,19 @@ export function ApaReferenceGenerator() {
       {result && (
         <div className="w-full max-w-2xl space-y-4">
           {/* Main Reference */}
-          <div className="p-6 rounded-lg border border-border bg-card">
+          <div className="p-6 rounded-lg border border-border bg-card overflow-hidden">
             <div className="flex items-start justify-between gap-4">
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <h3 className="text-sm font-medium text-muted-foreground mb-2">APA 7th Reference</h3>
                 <p 
-                  className="text-base leading-relaxed"
+                  className="text-base leading-relaxed break-words"
                   dangerouslySetInnerHTML={{ 
                     __html: result.reference
                       .replace(/\*([^*]+)\*/g, '<em>$1</em>')
                   }}
                 />
               </div>
-              <Button onClick={copyReference} variant="outline" size="sm">
+              <Button onClick={copyReference} variant="outline" size="sm" className="shrink-0">
                 Copy
               </Button>
             </div>

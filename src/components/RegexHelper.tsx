@@ -274,9 +274,9 @@ Be concise and practical.`
   }
 
   return (
-    <div className="flex gap-4 h-full" suppressHydrationWarning>
+    <div className="flex gap-4 h-full overflow-hidden" suppressHydrationWarning>
       {/* Left Panel - File Upload & Analysis */}
-      <div className="flex-1 flex flex-col gap-4 min-w-0 overflow-auto">
+      <div className="w-1/2 flex flex-col gap-4 min-w-0 overflow-y-auto">
         <div className="space-y-2">
           <label className="text-sm font-medium">Upload HTML File</label>
           
@@ -298,17 +298,17 @@ Be concise and practical.`
             </div>
           ) : (
             <div className="border border-input rounded-lg p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <FileText className="w-8 h-8 text-primary" />
-                  <div>
-                    <p className="text-sm font-medium">{file.name}</p>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-3 min-w-0">
+                  <FileText className="w-8 h-8 text-primary shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{file.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {(file.size / 1024).toFixed(1)} KB
                     </p>
                   </div>
                 </div>
-                <Button variant="ghost" size="icon" onClick={removeFile}>
+                <Button variant="ghost" size="icon" className="shrink-0" onClick={removeFile}>
                   <X className="w-4 h-4" />
                 </Button>
               </div>
@@ -369,14 +369,14 @@ Be concise and practical.`
       </div>
 
       {/* Right Panel - Chat */}
-      <div className="w-96 flex flex-col border border-input rounded-lg overflow-hidden">
+      <div className="w-1/2 flex flex-col border border-input rounded-lg overflow-hidden">
         <div className="p-3 border-b border-input bg-muted/30">
           <h3 className="text-sm font-medium">Regex Assistant</h3>
           <p className="text-xs text-muted-foreground">Tell me what you want to extract</p>
         </div>
 
         {/* Chat Messages */}
-        <div className="flex-1 overflow-auto p-3 space-y-3">
+        <div className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
           {chatMessages.length === 0 ? (
             <div className="text-center text-sm text-muted-foreground py-8">
               Upload and analyze an HTML file to start chatting
@@ -391,7 +391,7 @@ Be concise and practical.`
                     : "bg-muted mr-4"
                 }`}
               >
-                <p className="whitespace-pre-wrap">{msg.content}</p>
+                <p className="whitespace-pre-wrap break-words">{msg.content}</p>
               </div>
             ))
           )}

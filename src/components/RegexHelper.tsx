@@ -21,6 +21,8 @@ export function RegexHelper() {
   const [isChatLoading, setIsChatLoading] = useState(false)
   const [requirement, setRequirement] = useState("")
   const [expectedValue, setExpectedValue] = useState("")
+  const [urlInput, setUrlInput] = useState("")
+  const [isFetchingUrl, setIsFetchingUrl] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
 
@@ -53,8 +55,40 @@ export function RegexHelper() {
     setChatMessages([])
     setRequirement("")
     setExpectedValue("")
+    setUrlInput("")
     if (fileInputRef.current) {
       fileInputRef.current.value = ""
+    }
+  }
+
+  const fetchUrlContent = async () => {
+    if (!urlInput.trim()) {
+      toast.warning("Please enter a URL")
+      return
+    }
+
+    if (!urlInput.startsWith("http://") && !urlInput.startsWith("https://")) {
+      toast.error("Please enter a valid URL starting with http:// or https://")
+      return
+    }
+
+    setIsFetchingUrl(true)
+
+    try {
+      const response = await fetch(urlInput)
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      const html = await response.text()
+      setFileContent(html)
+      setFile({ name: new URL(urlInput).hostname, size: html.length } as File)
+      toast.success("URL content fetched!")
+    } catch (error) {
+      toast.error("Failed to fetch URL", {
+        description: "CORS blocked. Please download the HTML file and upload it instead.",
+      })
+    } finally {
+      setIsFetchingUrl(false)
     }
   }
 
@@ -314,6 +348,29 @@ Be concise and practical.`
               </div>
             </div>
           )}
+        </div>
+
+        {/* URL Input (Optional) */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Source URL (Optional - for reference)</label>
+          <div className="flex gap-2">
+            <Input
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              placeholder="https://example.com/page.html"
+              disabled={isFetchingUrl || isAnalyzing || !!fileAnalysis}
+              className="flex-1 min-w-0"
+            />
+            <Button 
+              onClick={fetchUrlContent}
+              disabled={isFetchingUrl || !urlInput.trim() || !!fileAnalysis}
+              variant="outline"
+              className="shrink-0"
+            >
+              {isFetchingUrl ? <Spinner className="w-4 h-4" /> : "Fetch"}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Enter the source URL for context. Click Fetch to load HTML directly (may be blocked by CORS)</p>
         </div>
 
         {/* What do you want to match? */}

@@ -4,7 +4,9 @@ import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
 import { Upload, FileText, Send, X } from "lucide-react"
-import regexHelperPrompt from "@/prompts/regex-helper.md?raw"
+import regexAnalysisPrompt from "@/prompts/regex/analysis.md?raw"
+import regexScriptPrompt from "@/prompts/regex/script.md?raw"
+import regexChatPrompt from "@/prompts/regex/chat.md?raw"
 
 interface ChatMessage {
   role: "user" | "assistant"
@@ -22,7 +24,6 @@ export function RegexHelper() {
   const [requirement, setRequirement] = useState("")
   const [expectedValue, setExpectedValue] = useState("")
   const [urlInput, setUrlInput] = useState("")
-  const [isFetchingUrl, setIsFetchingUrl] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
 
@@ -58,37 +59,6 @@ export function RegexHelper() {
     setUrlInput("")
     if (fileInputRef.current) {
       fileInputRef.current.value = ""
-    }
-  }
-
-  const fetchUrlContent = async () => {
-    if (!urlInput.trim()) {
-      toast.warning("Please enter a URL")
-      return
-    }
-
-    if (!urlInput.startsWith("http://") && !urlInput.startsWith("https://")) {
-      toast.error("Please enter a valid URL starting with http:// or https://")
-      return
-    }
-
-    setIsFetchingUrl(true)
-
-    try {
-      const response = await fetch(urlInput)
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-      const html = await response.text()
-      setFileContent(html)
-      setFile({ name: new URL(urlInput).hostname, size: html.length } as File)
-      toast.success("URL content fetched!")
-    } catch (error) {
-      toast.error("Failed to fetch URL", {
-        description: "CORS blocked. Please download the HTML file and upload it instead.",
-      })
-    } finally {
-      setIsFetchingUrl(false)
     }
   }
 
@@ -141,6 +111,9 @@ export function RegexHelper() {
     try {
       // Build context from user inputs
       const userContext = []
+      if (urlInput.trim()) {
+        userContext.push(`Source URL: ${urlInput}`)
+      }
       if (requirement.trim()) {
         userContext.push(`User wants to match: ${requirement}`)
       }
@@ -159,11 +132,11 @@ export function RegexHelper() {
           messages: [
             { 
               role: "system", 
-              content: "You are an HTML analysis expert. Analyze the provided HTML file and describe its structure, main elements, data patterns, and potential regex extraction targets. Be concise but thorough. Respond in the same language as the user's content when possible." 
+              content: regexAnalysisPrompt
             },
             { 
               role: "user", 
-              content: `Analyze this HTML file and tell me what data/patterns can be extracted:${contextStr}\n\n${fileContent.slice(0, 8000)}${fileContent.length > 8000 ? "\n\n[...truncated...]" : ""}` 
+              content: `Analyze this HTML file and identify extractable data patterns:${contextStr}\n\n${fileContent.slice(0, 8000)}${fileContent.length > 8000 ? "\n\n[...truncated...]" : ""}` 
             },
           ],
           model,
@@ -193,11 +166,11 @@ export function RegexHelper() {
             messages: [
               { 
                 role: "system", 
-                content: `You are a regex expert. Based on the HTML analysis and user requirements, provide an initial regex suggestion. Be helpful and concise. Format your response nicely with the regex pattern highlighted.` 
+                content: regexScriptPrompt
               },
               { 
                 role: "user", 
-                content: `HTML Analysis:\n${content}\n\nUser wants to match: ${requirement || "not specified"}\nExpected value example: ${expectedValue || "not specified"}\n\nProvide an initial regex suggestion and ask if they want to refine it.` 
+                content: `HTML Analysis:\n${content}\n\nTask/CSV Format: ${requirement || "not specified"}\nExpected value example: ${expectedValue || "not specified"}\nSource URL: ${urlInput || "not specified"}\n\nGenerate a complete bash script to extract the data and output in the specified format.` 
               },
             ],
             model,
@@ -212,7 +185,7 @@ export function RegexHelper() {
       }
       
       if (!initialMessage) {
-        initialMessage = "I've analyzed your HTML file. What regex pattern would you like me to help you create? For example:\n\n• Extract all URLs\n• Find all class names\n• Get all image sources\n• Extract specific data patterns"
+        initialMessage = "I've analyzed your HTML file. What data would you like to extract? I can generate a complete bash script for you. For example:\n\n• Extract names and emails to CSV\n• Get all links with their text\n• Parse table data into structured format\n• Extract any repeating data patterns\n\nJust tell me the output format you need (e.g., CSV with semicolon separator) and I'll generate a ready-to-run script!"
       }
       
       setChatMessages([{ role: "assistant", content: initialMessage }])
@@ -244,20 +217,15 @@ export function RegexHelper() {
     setIsChatLoading(true)
 
     try {
-      const systemPrompt = `You are a regex expert helping users extract data from HTML files. 
-      
+      const systemPrompt = `${regexChatPrompt}
+
 The user has uploaded an HTML file with this structure:
 ${fileAnalysis}
 
+Source URL: ${urlInput || "not provided"}
+
 Sample of the HTML content:
-${fileContent.slice(0, 4000)}
-
-Help the user create regex patterns to extract what they need. Always provide:
-1. The regex pattern
-2. A brief explanation
-3. Example grep command if applicable
-
-Be concise and practical.`
+${fileContent.slice(0, 4000)}`
 
       const messages = [
         { role: "system", content: systemPrompt },
@@ -352,48 +320,41 @@ Be concise and practical.`
 
         {/* URL Input (Optional) */}
         <div className="space-y-2">
-          <label className="text-sm font-medium">Source URL (Optional - for reference)</label>
-          <div className="flex gap-2">
-            <Input
-              value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="https://example.com/page.html"
-              disabled={isFetchingUrl || isAnalyzing || !!fileAnalysis}
-              className="flex-1 min-w-0"
-            />
-            <Button 
-              onClick={fetchUrlContent}
-              disabled={isFetchingUrl || !urlInput.trim() || !!fileAnalysis}
-              variant="outline"
-              className="shrink-0"
-            >
-              {isFetchingUrl ? <Spinner className="w-4 h-4" /> : "Fetch"}
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">Enter the source URL for context. Click Fetch to load HTML directly (may be blocked by CORS)</p>
+          <label className="text-sm font-medium">Source URL (Optional)</label>
+          <Input
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            placeholder="https://example.com/page.html"
+            disabled={isAnalyzing || !!fileAnalysis}
+          />
+          <p className="text-xs text-muted-foreground">Provide the source URL so the AI knows where this HTML came from</p>
         </div>
 
-        {/* What do you want to match? */}
+        {/* Task Description / CSV Format */}
         <div className="space-y-2">
-          <label className="text-sm font-medium">What do you want to match?</label>
+          <label className="text-sm font-medium">Task Description / Output Format</label>
           <textarea
             value={requirement}
             onChange={(e) => setRequirement(e.target.value)}
-            placeholder='Example: "Find all class attributes" or "Extract all URLs"'
-            className="w-full h-24 p-3 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:border-primary"
+            placeholder={`Example:
+Extract staff directory and output as CSV
+Format: Full Name; Department; Email
+Use semicolon (;) as separator`}
+            className="w-full h-28 p-3 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:border-primary"
             disabled={isAnalyzing || !!fileAnalysis}
           />
         </div>
 
         {/* Expected value */}
         <div className="space-y-2">
-          <label className="text-sm font-medium">What is the expected result value? (Enter a sample output, e.g. 123456)</label>
+          <label className="text-sm font-medium">Sample Output Line (Optional)</label>
           <Input
             value={expectedValue}
             onChange={(e) => setExpectedValue(e.target.value)}
-            placeholder="e.g. 123456, https://example.com, Image, etc."
+            placeholder="e.g. John Doe; IT Department; john@example.com"
             disabled={isAnalyzing || !!fileAnalysis}
           />
+          <p className="text-xs text-muted-foreground">Provide an example of what one line of output should look like</p>
         </div>
 
         {/* Analyze Button */}

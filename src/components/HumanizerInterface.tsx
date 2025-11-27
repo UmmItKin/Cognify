@@ -10,12 +10,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import normalPrompt from "@/prompts/normal-prompt.md?raw"
 import chitChatPrompt from "@/prompts/chit-chat-prompt.md?raw"
 import academicPrompt from "@/prompts/academic-prompt.md?raw"
 import shortenPrompt from "@/prompts/shorten-prompt.md?raw"
 import enhancedHumanPrompt from "@/prompts/enhanced-human.md?raw"
 import grammarFixPrompt from "@/prompts/grammar-fix.md?raw"
+import humanizeWithDiffPrompt from "@/prompts/humanize-with-diff.md?raw"
 
 const modes = [
   "Normal",
@@ -35,12 +41,33 @@ const PROMPTS = {
   "Shorten": shortenPrompt,
 }
 
+interface Transformation {
+  original: string
+  replacement: string
+  reason: string
+}
+
+interface DiffSegment {
+  type: "unchanged" | "removed" | "added"
+  text: string
+  reason?: string
+}
+
+interface HumanizeResult {
+  humanizedText: string
+  confidence: number
+  transformations: Transformation[]
+  diffSegments: DiffSegment[]
+  error?: string
+}
+
 export function HumanizerInterface() {
   const [selectedMode, setSelectedMode] = useState<typeof modes[number]>("Normal")
   const [inputText, setInputText] = useState("")
   const [outputText, setOutputText] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [showDialog, setShowDialog] = useState(false)
+  const [diffResult, setDiffResult] = useState<HumanizeResult | null>(null)
 
   const inputWordCount = inputText.trim() ? inputText.trim().split(/\s+/).length : 0
   const outputWordCount = outputText.trim() ? outputText.trim().split(/\s+/).length : 0
@@ -100,8 +127,10 @@ export function HumanizerInterface() {
 
     setIsLoading(true)
     setOutputText("")
+    setDiffResult(null)
 
     try {
+      const promptToUse = humanizeWithDiffPrompt
       const response = await fetch(baseURL, {
         method: "POST",
         headers: {
@@ -112,7 +141,7 @@ export function HumanizerInterface() {
           messages: [
             {
               role: "system",
-              content: PROMPTS[selectedMode],
+              content: promptToUse,
             },
             {
               role: "user",
@@ -135,29 +164,49 @@ export function HumanizerInterface() {
       }
 
       const data = await response.json()
-      const humanizedText = data.choices?.[0]?.message?.content || ""
+      const responseContent = data.choices?.[0]?.message?.content || ""
       
-      if (!humanizedText) {
+      if (!responseContent) {
         toast.error("No response from API")
         return
       }
 
-      if (humanizedText.startsWith("ERROR:")) {
-        toast.error("Unable to humanize", {
-          description: humanizedText.replace("ERROR: ", ""),
-          duration: 8000,
-        })
-        return
-      }
-
-      setOutputText(humanizedText)
-      
-      saveToHistory(inputText, humanizedText, selectedMode)
-      
-      toast.success("Text humanized successfully!")
+      // Parse JSON response for diff view
+      try {
+          let jsonString = responseContent.trim()
+          const jsonMatch = jsonString.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/)
+          if (jsonMatch) {
+            jsonString = jsonMatch[1]
+          } else {
+            const rawJsonMatch = jsonString.match(/\{[\s\S]*\}/)
+            if (rawJsonMatch) {
+              jsonString = rawJsonMatch[0]
+            }
+          }
+          
+          const parsed: HumanizeResult = JSON.parse(jsonString.trim())
+          
+          if (parsed.error) {
+            toast.error("Unable to humanize", {
+              description: parsed.error,
+              duration: 8000,
+            })
+            return
+          }
+          
+          setDiffResult(parsed)
+          setOutputText(parsed.humanizedText)
+          saveToHistory(inputText, parsed.humanizedText, selectedMode)
+          toast.success("Text humanized with diff tracking!")
+        } catch (parseError) {
+          // Fallback: treat response as plain text
+          setOutputText(responseContent)
+          saveToHistory(inputText, responseContent, selectedMode)
+          toast.success("Text humanized! (Diff parsing failed)")
+        }
     } catch (error) {
       toast.error("Connection Error", {
-        description: error instanceof Error ? error.message : "Failed to connect to Grok API",
+        description: error instanceof Error ? error.message : "Failed to connect to API",
         duration: 10000,
       })
     } finally {
@@ -193,9 +242,101 @@ export function HumanizerInterface() {
     }
   }
 
+  // Render diff view with highlighted changes
+  const renderDiffView = () => {
+    if (!diffResult) return null
+
+    return (
+      <div className="space-y-4">
+        {/* Confidence Score */}
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold">Transformed Text</h3>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">Confidence</span>
+            <div className="w-24 h-2 bg-muted rounded-full overflow-hidden">
+              <div 
+                className="h-full bg-primary transition-all"
+                style={{ width: `${diffResult.confidence}%` }}
+              />
+            </div>
+            <span className="text-sm font-medium">{diffResult.confidence}%</span>
+          </div>
+        </div>
+
+        {/* Humanized Text */}
+        <div className="p-4 rounded-lg border border-border bg-card">
+          <p className="text-sm leading-relaxed">{diffResult.humanizedText}</p>
+        </div>
+
+        {/* Transformations Applied */}
+        {diffResult.transformations && diffResult.transformations.length > 0 && (
+          <div className="space-y-2">
+            <h4 className="text-sm font-medium text-muted-foreground">Transformations Applied</h4>
+            <div className="flex flex-wrap gap-2">
+              {diffResult.transformations.map((t, i) => (
+                <Tooltip key={i}>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-border bg-muted/50 text-xs cursor-help hover:bg-muted transition-colors">
+                      <span className="text-muted-foreground">{t.original}</span>
+                      <span className="text-muted-foreground">→</span>
+                      <span className="font-medium">{t.replacement}</span>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-xs">
+                    <p className="text-xs">{t.reason}</p>
+                  </TooltipContent>
+                </Tooltip>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Inline Diff View */}
+        {diffResult.diffSegments && diffResult.diffSegments.length > 0 && (
+          <div className="p-4 rounded-lg border border-border bg-muted/50">
+            <p className="text-sm leading-relaxed">
+              {diffResult.diffSegments.map((segment, i) => {
+                if (segment.type === "unchanged") {
+                  return <span key={i}>{segment.text}</span>
+                } else if (segment.type === "removed") {
+                  return (
+                    <Tooltip key={i}>
+                      <TooltipTrigger asChild>
+                        <span className="text-muted-foreground line-through cursor-help px-0.5">
+                          {segment.text}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="max-w-xs">
+                        <p className="text-xs">Original text (removed)</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  )
+                } else {
+                  return (
+                    <Tooltip key={i}>
+                      <TooltipTrigger asChild>
+                        <span className="text-blue-400 cursor-help px-0.5 font-medium">
+                          {segment.text}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="max-w-xs">
+                        <p className="text-xs">{segment.reason || "Replacement text"}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  )
+                }
+              })}
+            </p>
+          </div>
+        )}
+      </div>
+    )
+  }
+
   return (
     <>
       <div className="flex flex-col gap-4 h-full">
+        {/* Mode Selection */}
         <div className="flex gap-1 flex-wrap">
           {modes.map((mode) => (
             <button
@@ -213,6 +354,7 @@ export function HumanizerInterface() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0">
+          {/* Input Area */}
           <div className="flex flex-col gap-2 min-h-0">
             <textarea
               value={inputText}
@@ -225,14 +367,18 @@ export function HumanizerInterface() {
             </div>
           </div>
 
+          {/* Output Area */}
           <div className="flex flex-col gap-2 min-h-0">
-            <div className="relative flex-1 min-h-0">
-              <textarea
-                value={outputText}
-                readOnly
-                placeholder="Paraphrased text will appear here"
-                className="flex-1 w-full h-full rounded-lg border border-input bg-muted px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
-              />
+            <div className="relative flex-1 min-h-0 overflow-auto">
+              {diffResult ? (
+                <div className="h-full rounded-lg border border-input bg-muted p-4 overflow-auto">
+                  {renderDiffView()}
+                </div>
+              ) : (
+                <div className="flex-1 w-full h-full rounded-lg border border-input bg-muted px-4 py-3 text-sm text-muted-foreground">
+                  Paraphrased text will appear here
+                </div>
+              )}
               {isLoading && (
                 <div className="absolute inset-0 flex items-center justify-center bg-muted/80 rounded-lg">
                   <Spinner className="size-16 text-primary" />
@@ -245,7 +391,7 @@ export function HumanizerInterface() {
           </div>
         </div>
 
-        <div className="flex justify-center">
+        <div className="flex justify-center gap-3">
           <Button
             size="lg"
             onClick={handleButtonClick}
@@ -260,6 +406,18 @@ export function HumanizerInterface() {
               "Humanize AI"
             )}
           </Button>
+          {outputText && (
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => {
+                navigator.clipboard.writeText(outputText)
+                toast.success("Copied to clipboard!")
+              }}
+            >
+              Copy
+            </Button>
+          )}
         </div>
       </div>
 

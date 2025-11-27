@@ -1,30 +1,60 @@
-import { useState } from "react"
+import { useState, useRef } from "react"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
-import { CodeBlock } from "@/components/ui/shadcn-io/code-block"
+import { Upload, FileText, Send, X } from "lucide-react"
 import regexHelperPrompt from "@/prompts/regex-helper.md?raw"
 
-interface RegexResult {
-  regex: string
-  explanation: string
-  grepCommand: string
-  examples: string[]
+interface ChatMessage {
+  role: "user" | "assistant"
+  content: string
 }
 
 export function RegexHelper() {
-  const [sampleText, setSampleText] = useState("")
-  const [requirement, setRequirement] = useState("")
-  const [result, setResult] = useState<RegexResult | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const [expectedValue, setExpectedValue] = useState("")
+  const [file, setFile] = useState<File | null>(null)
+  const [fileContent, setFileContent] = useState("")
+  const [fileAnalysis, setFileAnalysis] = useState("")
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([])
+  const [chatInput, setChatInput] = useState("")
+  const [isChatLoading, setIsChatLoading] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const chatEndRef = useRef<HTMLDivElement>(null)
 
-  const handleGenerate = async () => {
-    if (!sampleText.trim() || !requirement.trim()) {
-      toast.warning("Please provide both sample text and requirements")
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.[0]
+    if (!selectedFile) return
+
+    if (!selectedFile.name.endsWith('.html') && !selectedFile.name.endsWith('.htm')) {
+      toast.error("Please upload an HTML file")
       return
     }
 
+    setFile(selectedFile)
+    setFileAnalysis("")
+    setChatMessages([])
+
+    try {
+      const text = await selectedFile.text()
+      setFileContent(text)
+      toast.success(`File "${selectedFile.name}" loaded!`)
+    } catch (error) {
+      toast.error("Failed to read file")
+    }
+  }
+
+  const removeFile = () => {
+    setFile(null)
+    setFileContent("")
+    setFileAnalysis("")
+    setChatMessages([])
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ""
+    }
+  }
+
+  const getApiConfig = () => {
     const apiPriority = (localStorage.getItem("api-priority") || "grok") as "grok" | "openai" | "deepseek"
     
     let apiKey: string | null
@@ -51,17 +81,26 @@ export function RegexHelper() {
       baseURL = "https://api.x.ai/v1/chat/completions"
     }
 
+    return { apiKey, model, baseURL, apiName }
+  }
+
+  const analyzeFile = async () => {
+    if (!fileContent) {
+      toast.warning("Please upload a file first")
+      return
+    }
+
+    const { apiKey, model, baseURL, apiName } = getApiConfig()
+
     if (!apiKey) {
       toast.error(`Please set your ${apiName} API key in Settings`)
       return
     }
 
-    setIsLoading(true)
-    setResult(null)
+    setIsAnalyzing(true)
+    setFileAnalysis("")
 
     try {
-      const userPrompt = `Sample Text:\n${sampleText}\n\nRequirement:\n${requirement}${expectedValue.trim() ? `\n\nExpected result value (example):\n${expectedValue}\n\nGenerate a regex that matches this value in the sample text above.` : ""}`
-
       const response = await fetch(baseURL, {
         method: "POST",
         headers: {
@@ -70,8 +109,14 @@ export function RegexHelper() {
         },
         body: JSON.stringify({
           messages: [
-            { role: "system", content: regexHelperPrompt },
-            { role: "user", content: userPrompt },
+            { 
+              role: "system", 
+              content: "You are an HTML analysis expert. Analyze the provided HTML file and describe its structure, main elements, data patterns, and potential regex extraction targets. Be concise but thorough. Respond in the same language as the user's content when possible." 
+            },
+            { 
+              role: "user", 
+              content: `Analyze this HTML file and tell me what data/patterns can be extracted:\n\n${fileContent.slice(0, 8000)}${fileContent.length > 8000 ? "\n\n[...truncated...]" : ""}` 
+            },
           ],
           model,
           stream: false,
@@ -84,146 +129,231 @@ export function RegexHelper() {
 
       const data = await response.json()
       const content = data.choices[0]?.message?.content || ""
+      setFileAnalysis(content)
       
-      // Extract JSON from markdown code block if present
-      const jsonMatch = content.match(/```json\n([\s\S]*?)\n```/) || content.match(/```\n([\s\S]*?)\n```/)
-      let jsonString = jsonMatch ? jsonMatch[1] : content
+      // Add initial assistant message to chat
+      setChatMessages([{
+        role: "assistant",
+        content: "I've analyzed your HTML file. What regex pattern would you like me to help you create? For example:\n\n• Extract all URLs\n• Find all class names\n• Get all image sources\n• Extract specific data patterns"
+      }])
       
-      // Replace single quotes with double quotes for string values
-      jsonString = jsonString.replace(/:\s*'([^']*)'/g, ': "$1"')
-      
-      try {
-        const parsed = JSON.parse(jsonString.trim())
-        setResult(parsed)
-        toast.success("Regex generated successfully!")
-      } catch (parseError) {
-        console.error("Failed to parse JSON:", jsonString)
-        console.error("Original content:", content)
-        throw new Error("AI response is not valid JSON. Check console for details.")
-      }
+      toast.success("File analyzed!")
     } catch (error) {
-      toast.error("Generation failed", {
+      toast.error("Analysis failed", {
         description: error instanceof Error ? error.message : "Unknown error",
       })
     } finally {
-      setIsLoading(false)
+      setIsAnalyzing(false)
+    }
+  }
+
+  const sendChatMessage = async () => {
+    if (!chatInput.trim() || !fileContent) return
+
+    const userMessage = chatInput.trim()
+    setChatInput("")
+    setChatMessages(prev => [...prev, { role: "user", content: userMessage }])
+
+    const { apiKey, model, baseURL, apiName } = getApiConfig()
+
+    if (!apiKey) {
+      toast.error(`Please set your ${apiName} API key in Settings`)
+      return
+    }
+
+    setIsChatLoading(true)
+
+    try {
+      const systemPrompt = `You are a regex expert helping users extract data from HTML files. 
+      
+The user has uploaded an HTML file with this structure:
+${fileAnalysis}
+
+Sample of the HTML content:
+${fileContent.slice(0, 4000)}
+
+Help the user create regex patterns to extract what they need. Always provide:
+1. The regex pattern
+2. A brief explanation
+3. Example grep command if applicable
+
+Be concise and practical.`
+
+      const messages = [
+        { role: "system", content: systemPrompt },
+        ...chatMessages.map(m => ({ role: m.role, content: m.content })),
+        { role: "user", content: userMessage }
+      ]
+
+      const response = await fetch(baseURL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          messages,
+          model,
+          stream: false,
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+
+      const data = await response.json()
+      const content = data.choices[0]?.message?.content || ""
+      
+      setChatMessages(prev => [...prev, { role: "assistant", content }])
+      
+      // Scroll to bottom
+      setTimeout(() => {
+        chatEndRef.current?.scrollIntoView({ behavior: "smooth" })
+      }, 100)
+    } catch (error) {
+      toast.error("Failed to get response", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+    } finally {
+      setIsChatLoading(false)
+    }
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault()
+      sendChatMessage()
     }
   }
 
   return (
-    <div className="space-y-6" suppressHydrationWarning>
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Sample Text / Code</label>
-        <textarea
-          value={sampleText}
-          onChange={(e) => setSampleText(e.target.value)}
-          placeholder="Paste your sample text or code here..."
-          className="w-full h-32 p-4 rounded-md border border-input bg-background text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring font-mono"
-          disabled={isLoading}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <label className="text-sm font-medium">What do you want to match?</label>
-        <textarea
-          value={requirement}
-          onChange={(e) => setRequirement(e.target.value)}
-          placeholder='Example: "Find all class attributes" or "Extract all URLs"'
-          className="w-full h-24 p-4 rounded-md border border-input bg-background text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          disabled={isLoading}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <label className="text-sm font-medium">What is the expected result value? (Enter a sample output, e.g. 123456)</label>
-        <input
-          type="text"
-          value={expectedValue}
-          onChange={e => setExpectedValue(e.target.value)}
-          placeholder="e.g. 123456, https://example.com, Image, etc. (actual value you want to match)"
-          className="w-full p-4 rounded-md border border-input bg-background text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          disabled={isLoading}
-        />
-      </div>
-
-      <Button 
-        onClick={handleGenerate} 
-        disabled={isLoading || !sampleText.trim() || !requirement.trim()}
-        className="w-full"
-      >
-        {isLoading ? (
-          <>
-            <Spinner className="mr-2" />
-            Generating Regex...
-          </>
-        ) : (
-          "Generate Regex Pattern"
-        )}
-      </Button>
-
-      {result && (
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Regex Code</label>
-            <div className="relative">
-              <div className="p-4 rounded-md border border-input bg-muted/50 text-sm font-mono">
-                {result.regex}
-              </div>
-              <Button
-                onClick={() => {
-                  navigator.clipboard.writeText(result.regex)
-                  toast.success("Regex copied!")
-                }}
-                variant="outline"
-                size="sm"
-                className="absolute top-2 right-2"
-              >
-                Copy
-              </Button>
+    <div className="flex gap-4 h-full" suppressHydrationWarning>
+      {/* Left Panel - File Upload & Analysis */}
+      <div className="flex-1 flex flex-col gap-4 min-w-0">
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Upload HTML File</label>
+          
+          {!file ? (
+            <div 
+              className="border-2 border-dashed border-input rounded-lg p-8 text-center cursor-pointer hover:border-primary/50 transition-colors"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="w-10 h-10 mx-auto mb-3 text-muted-foreground" />
+              <p className="text-sm text-muted-foreground mb-1">Click to upload HTML file</p>
+              <p className="text-xs text-muted-foreground">or drag and drop</p>
+              <Input
+                ref={fileInputRef}
+                type="file"
+                accept=".html,.htm"
+                onChange={handleFileChange}
+                className="hidden"
+              />
             </div>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Explanation</label>
-            <div className="p-4 rounded-md border border-input bg-muted/50 text-sm">
-              {result.explanation}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Grep Command</label>
-            <div className="relative">
-              <div className="p-4 rounded-md border border-input bg-muted/50 text-sm font-mono">
-                {result.grepCommand}
-              </div>
-              <Button
-                onClick={() => {
-                  navigator.clipboard.writeText(result.grepCommand)
-                  toast.success("Grep command copied!")
-                }}
-                variant="outline"
-                size="sm"
-                className="absolute top-2 right-2"
-              >
-                Copy
-              </Button>
-            </div>
-          </div>
-
-          {result.examples && result.examples.length > 0 && (
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Example Matches</label>
-              <div className="p-4 rounded-md border border-input bg-muted/50 text-sm space-y-2">
-                {result.examples.map((example, index) => (
-                  <div key={index} className="font-mono text-xs bg-background/50 p-2 rounded">
-                    {example}
+          ) : (
+            <div className="border border-input rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <FileText className="w-8 h-8 text-primary" />
+                  <div>
+                    <p className="text-sm font-medium">{file.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {(file.size / 1024).toFixed(1)} KB
+                    </p>
                   </div>
-                ))}
+                </div>
+                <Button variant="ghost" size="icon" onClick={removeFile}>
+                  <X className="w-4 h-4" />
+                </Button>
               </div>
+              
+              {!fileAnalysis && (
+                <Button 
+                  onClick={analyzeFile} 
+                  disabled={isAnalyzing}
+                  className="w-full mt-4"
+                >
+                  {isAnalyzing ? (
+                    <>
+                      <Spinner className="mr-2" />
+                      Analyzing...
+                    </>
+                  ) : (
+                    "Analyze File"
+                  )}
+                </Button>
+              )}
             </div>
           )}
         </div>
-      )}
+
+        {/* File Analysis Result */}
+        {fileAnalysis && (
+          <div className="flex-1 overflow-auto space-y-2">
+            <label className="text-sm font-medium">File Analysis</label>
+            <div className="p-4 rounded-lg border border-input bg-muted/30 text-sm whitespace-pre-wrap overflow-auto max-h-[300px]">
+              {fileAnalysis}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Right Panel - Chat */}
+      <div className="w-80 flex flex-col border border-input rounded-lg overflow-hidden">
+        <div className="p-3 border-b border-input bg-muted/30">
+          <h3 className="text-sm font-medium">Regex Assistant</h3>
+          <p className="text-xs text-muted-foreground">Tell me what you want to extract</p>
+        </div>
+
+        {/* Chat Messages */}
+        <div className="flex-1 overflow-auto p-3 space-y-3">
+          {chatMessages.length === 0 ? (
+            <div className="text-center text-sm text-muted-foreground py-8">
+              Upload and analyze an HTML file to start chatting
+            </div>
+          ) : (
+            chatMessages.map((msg, i) => (
+              <div
+                key={i}
+                className={`p-3 rounded-lg text-sm ${
+                  msg.role === "user"
+                    ? "bg-primary text-primary-foreground ml-4"
+                    : "bg-muted mr-4"
+                }`}
+              >
+                <p className="whitespace-pre-wrap">{msg.content}</p>
+              </div>
+            ))
+          )}
+          {isChatLoading && (
+            <div className="bg-muted mr-4 p-3 rounded-lg">
+              <Spinner className="w-4 h-4" />
+            </div>
+          )}
+          <div ref={chatEndRef} />
+        </div>
+
+        {/* Chat Input */}
+        <div className="p-3 border-t border-input">
+          <div className="flex gap-2">
+            <Input
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Ask about regex..."
+              disabled={!fileAnalysis || isChatLoading}
+              className="flex-1"
+            />
+            <Button 
+              size="icon" 
+              onClick={sendChatMessage}
+              disabled={!fileAnalysis || !chatInput.trim() || isChatLoading}
+            >
+              <Send className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

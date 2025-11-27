@@ -134,18 +134,22 @@ export function LinuxCommandAgent() {
     <div className="space-y-6" suppressHydrationWarning>
       <div className="space-y-2">
         <Label htmlFor="purpose">What do you want to do?</Label>
-        <Input
+        <textarea
           id="purpose"
           value={purpose}
           onChange={(e) => setPurpose(e.target.value)}
           placeholder="e.g., List directory, Find files, Monitor system resources, etc."
           disabled={isLoading}
+          rows={3}
+          className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-none"
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !isLoading) {
+            if (e.key === "Enter" && e.ctrlKey && !isLoading) {
+              e.preventDefault()
               handleGenerate()
             }
           }}
         />
+        <p className="text-xs text-muted-foreground">Press Ctrl+Enter to generate</p>
       </div>
 
       <Button 

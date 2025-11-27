@@ -24,6 +24,7 @@ const GROK_MODELS = [
 ]
 
 const OPENAI_MODELS = [
+  { value: "claude-opus-4-5-20251101", label: "Claude Opus 4.5" },
   { value: "gpt-5.1", label: "GPT-5.1" },
   { value: "gpt-5.1-pro", label: "GPT-5.1 Pro" },
   { value: "gpt-5", label: "GPT-5" },

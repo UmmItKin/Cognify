@@ -21,7 +21,7 @@ export function HistoryList() {
   }, [])
 
   const loadHistory = () => {
-    const savedHistory = localStorage.getItem("humanize-history")
+    const savedHistory = localStorage.getItem("document-history")
     if (savedHistory) {
       try {
         const parsed = JSON.parse(savedHistory)
@@ -35,13 +35,13 @@ export function HistoryList() {
   const deleteItem = (id: string) => {
     const newHistory = history.filter(item => item.id !== id)
     setHistory(newHistory)
-    localStorage.setItem("humanize-history", JSON.stringify(newHistory))
+    localStorage.setItem("document-history", JSON.stringify(newHistory))
     toast.success("Deleted from history")
   }
 
   const clearAll = () => {
     setHistory([])
-    localStorage.removeItem("humanize-history")
+    localStorage.removeItem("document-history")
     toast.success("History cleared")
   }
 
@@ -80,7 +80,7 @@ export function HistoryList() {
       <div className="flex flex-col items-center justify-center h-full text-center">
         <p className="text-muted-foreground mb-4">No history yet</p>
         <p className="text-sm text-muted-foreground">
-          Humanized texts will appear here
+          Processed documents will appear here
         </p>
       </div>
     )

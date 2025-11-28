@@ -64,7 +64,7 @@ interface HumanizeResult {
   error?: string
 }
 
-export function HumanizerInterface() {
+export function DocumentTools() {
   const [selectedMode, setSelectedMode] = useState<typeof modes[number]>("Normal")
   const [inputText, setInputText] = useState("")
   const [outputText, setOutputText] = useState("")
@@ -77,7 +77,7 @@ export function HumanizerInterface() {
 
   const handleHumanize = async () => {
     if (!inputText.trim()) {
-      toast.warning("Please enter some text to humanize")
+      toast.warning("Please enter some text to process")
       return
     }
 
@@ -190,7 +190,7 @@ export function HumanizerInterface() {
           const parsed: HumanizeResult = JSON.parse(jsonString.trim())
           
           if (parsed.error) {
-            toast.error("Unable to humanize", {
+            toast.error("Unable to process", {
               description: parsed.error,
               duration: 8000,
             })
@@ -200,12 +200,12 @@ export function HumanizerInterface() {
           setDiffResult(parsed)
           setOutputText(parsed.humanizedText)
           saveToHistory(inputText, parsed.humanizedText, selectedMode)
-          toast.success("Text humanized with diff tracking!")
+          toast.success("Text processed with diff tracking!")
         } catch (parseError) {
           // Fallback: treat response as plain text
           setOutputText(responseContent)
           saveToHistory(inputText, responseContent, selectedMode)
-          toast.success("Text humanized! (Diff parsing failed)")
+          toast.success("Text processed! (Diff parsing failed)")
         }
     } catch (error) {
       toast.error("Connection Error", {
@@ -226,7 +226,7 @@ export function HumanizerInterface() {
       output,
     }
 
-    const savedHistory = localStorage.getItem("humanize-history")
+    const savedHistory = localStorage.getItem("document-history")
     const history = savedHistory ? JSON.parse(savedHistory) : []
     history.unshift(historyItem)
     
@@ -234,7 +234,7 @@ export function HumanizerInterface() {
       history.pop()
     }
     
-    localStorage.setItem("humanize-history", JSON.stringify(history))
+    localStorage.setItem("document-history", JSON.stringify(history))
   }
 
   const handleButtonClick = () => {
@@ -373,7 +373,7 @@ export function HumanizerInterface() {
                 </div>
               ) : (
                 <div className="flex-1 w-full h-full rounded-lg border border-input bg-muted px-4 py-3 text-sm text-muted-foreground">
-                  Paraphrased text will appear here
+                  Processed text will appear here
                 </div>
               )}
               {isLoading && (
@@ -397,10 +397,10 @@ export function HumanizerInterface() {
             {isLoading ? (
               <>
                 <Spinner className="mr-2" />
-                Humanizing...
+                Processing...
               </>
             ) : (
-              "Humanize AI"
+              "Process Text"
             )}
           </Button>
           {outputText && (

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Pencil, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, Home, UserRound } from "lucide-react"
+import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, Home, UserRound } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -22,7 +22,7 @@ import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from "re
 
 // Import all section components
 import { HomePage } from "@/components/HomePage"
-import { HumanizerInterface } from "@/components/HumanizerInterface"
+import { DocumentTools } from "@/components/DocumentTools"
 import { HistoryList } from "@/components/HistoryList"
 import { SettingsForm } from "@/components/SettingsForm"
 import { WordFinder } from "@/components/WordFinder"
@@ -42,10 +42,10 @@ const menuItems = [
     href: "/",
   },
   {
-    id: "humanizer",
-    title: "Humanizer",
-    icon: Pencil,
-    href: "/humanizer",
+    id: "document",
+    title: "Document Tools",
+    icon: FileText,
+    href: "/document",
   },
   {
     id: "word-finder",
@@ -93,7 +93,7 @@ const menuItems = [
 
 const routeTitles: Record<string, string> = {
   "/": "Getting Started",
-  "/humanizer": "Humanizer AI",
+  "/document": "Document Tools",
   "/word-finder": "Word Alternatives Finder",
   "/translate": "AI Translate (中文 → English)",
   "/regex-helper": "Regex Helper",
@@ -212,7 +212,7 @@ function AppContent() {
         <div className="flex flex-1 flex-col gap-4 p-4">
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/humanizer" element={<HumanizerInterface />} />
+            <Route path="/document" element={<DocumentTools />} />
             <Route path="/word-finder" element={<WordFinder />} />
             <Route path="/translate" element={<TranslateInterface />} />
             <Route path="/regex-helper" element={<RegexHelper />} />

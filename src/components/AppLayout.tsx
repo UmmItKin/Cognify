@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Pencil, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, Home, UserRound } from "lucide-react"
+import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, Home, UserRound } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -33,9 +33,9 @@ const menuItems = [
     icon: Home,
   },
   {
-    id: "Humanizer",
-    title: "Humanizer",
-    icon: Pencil,
+    id: "document",
+    title: "Document Tools",
+    icon: FileText,
   },
   {
     id: "word-finder",

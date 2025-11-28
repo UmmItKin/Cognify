@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { AppLayout } from "@/components/AppLayout"
 import { HomePage } from "@/components/HomePage"
-import { HumanizerInterface } from "@/components/HumanizerInterface"
+import { DocumentTools } from "@/components/DocumentTools"
 import { HistoryList } from "@/components/HistoryList"
 import { SettingsForm } from "@/components/SettingsForm"
 import { WordFinder } from "@/components/WordFinder"
@@ -13,7 +13,7 @@ import { LoginPage } from "@/components/LoginPage"
 import { SignupPage } from "@/components/SignupPage"
 import { OtpPage } from "@/components/OtpPage"
 
-type Section = "home" | "Humanizer" | "word-finder" | "translate" | "regex-helper" | "linux-command" | "apa-reference" | "history" | "settings" | "login" | "signup" | "otp"
+type Section = "home" | "document" | "word-finder" | "translate" | "regex-helper" | "linux-command" | "apa-reference" | "history" | "settings" | "login" | "signup" | "otp"
 
 export function App() {
   const [currentSection, setCurrentSection] = useState<Section>("home")
@@ -22,8 +22,8 @@ export function App() {
     switch (currentSection) {
       case "home":
         return <HomePage />
-      case "Humanizer":
-        return <HumanizerInterface />
+      case "document":
+        return <DocumentTools />
       case "word-finder":
         return <WordFinder />
       case "translate":
@@ -53,8 +53,8 @@ export function App() {
     switch (section) {
       case "home":
         return "Getting Started"
-      case "Humanizer":
-        return "Humanizer AI"
+      case "document":
+        return "Document Tools"
       case "word-finder":
         return "Word Alternatives Finder"
       case "translate":

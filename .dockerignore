@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output (will be built in container)
+dist/
+
+# Git
+.git/
+.gitignore
+
+# IDE
+.vscode/
+.idea/
+
+# Environment files (don't include secrets in image)
+.env
+.env.*
+!.env.example
+
+# Misc
+*.log
+*.md
+!README.md
+.DS_Store
+Thumbs.db
+
+# Vercel (not needed for Docker)
+.vercel/

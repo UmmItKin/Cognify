@@ -22,6 +22,7 @@ import shortenPrompt from "@/prompts/humanizer/shorten.md?raw"
 import enhancedHumanPrompt from "@/prompts/humanizer/enhanced.md?raw"
 import grammarFixPrompt from "@/prompts/humanizer/grammar-fix.md?raw"
 import humanizeWithDiffPrompt from "@/prompts/humanizer/with-diff.md?raw"
+import organizePrompt from "@/prompts/humanizer/organize.md?raw"
 
 const modes = [
   "Normal",
@@ -30,6 +31,7 @@ const modes = [
   "Chit-chat",
   "Academic",
   "Shorten",
+  "Organize",
 ] as const
 
 const PROMPTS = {
@@ -39,6 +41,7 @@ const PROMPTS = {
   "Chit-chat": chitChatPrompt,
   "Academic": academicPrompt,
   "Shorten": shortenPrompt,
+  "Organize": organizePrompt,
 }
 
 interface Transformation {

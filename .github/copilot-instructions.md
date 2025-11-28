@@ -135,3 +135,140 @@ All prompts MUST include anti-prompt-injection rules at the top:
 | `perplexity-api-key`, `perplexity-model` | Perplexity settings |
 | `document-history` | Processing history |
 | `sidebar:state` | Sidebar collapsed state |
+
+---
+
+## OWASP Secure Coding Practices
+
+Based on [OWASP SCP Quick Reference Guide v2.1](https://owasp.org/www-project-secure-coding-practices-quick-reference-guide/). Apply these rules when writing or reviewing code.
+
+### Input Validation [SCP 1-16]
+
+- **[1]** Conduct all data validation on a trusted system (server-side for API routes)
+- **[3]** Use centralized input validation routines
+- **[8]** Validate all client-provided data before processing (parameters, URLs, headers)
+- **[11-13]** Validate expected data types, ranges, and lengths
+- **[14]** Validate input against whitelist of allowed characters when possible
+- **[15]** If hazardous characters (`< > " ' % ( ) & + \`) must be allowed, implement output encoding
+
+```typescript
+// Example: Validate URL in fetch-url.ts API
+try {
+  new URL(url); // Validates URL format
+} catch {
+  return new Response(JSON.stringify({ error: 'Invalid URL' }), { status: 400 });
+}
+```
+
+### Output Encoding [SCP 17-22]
+
+- **[17]** Conduct all encoding on trusted system (server)
+- **[19]** Contextually encode all data returned to client from outside trust boundary
+- **[20]** Encode all characters unless known safe for intended interpreter
+- **[21]** Sanitize output of untrusted data to SQL, XML, LDAP queries
+
+```typescript
+// React auto-escapes JSX, but be careful with dangerouslySetInnerHTML
+// NEVER: <div dangerouslySetInnerHTML={{ __html: userInput }} />
+// SAFE: <div>{userContent}</div>
+```
+
+### Authentication & Password Management [SCP 23-57]
+
+- **[30]** Store only cryptographically strong one-way salted hashes of passwords
+- **[33]** Auth failure responses must not indicate which part was incorrect
+- **[35]** Auth credentials for external services should be encrypted (API keys in localStorage are client-side only - acceptable for this use case)
+- **[36]** Use only POST requests to transmit authentication credentials
+- **[40]** Password entry should be obscured (`type="password"`)
+
+```typescript
+// Current pattern in SettingsForm.tsx - API keys use password type
+<input type="password" value={apiKey} ... />
+```
+
+### Session Management [SCP 58-76]
+
+- **[62]** Logout functionality should fully terminate session
+- **[69]** Do not expose session identifiers in URLs, error messages, or logs
+- **[75]** Set "secure" attribute for cookies over TLS
+- **[76]** Set HttpOnly attribute for cookies not needed by client-side scripts
+
+### Access Control [SCP 77-100]
+
+- **[79]** Access controls should fail securely (deny by default)
+- **[81]** Enforce authorization on every request
+- **[94]** Limit transactions per user/device in given time period (rate limiting)
+
+### Error Handling & Logging [SCP 107-130]
+
+- **[107]** Do not disclose sensitive info in error responses (system details, session IDs)
+- **[108]** Use error handlers that do not display stack traces
+- **[109]** Implement generic error messages, use custom error pages
+- **[119]** Do not store sensitive information in logs (passwords, API keys)
+
+```typescript
+// WRONG: Exposing full error details
+toast.error(JSON.stringify(errorData, null, 2))
+
+// BETTER: Generic message with optional details
+toast.error("API Error", { description: errorData.error?.message || "Request failed" })
+```
+
+### Data Protection [SCP 131-142]
+
+- **[131]** Implement least privilege - restrict users to only required functionality
+- **[135]** Do not store passwords/connection strings in clear text on client side
+  - Note: API keys in localStorage are acceptable for client-only apps, but warn users
+- **[138]** Do not include sensitive information in HTTP GET parameters
+- **[139]** Disable autocomplete on forms with sensitive info
+
+```typescript
+// Disable autocomplete for API key inputs
+<input type="password" autoComplete="off" ... />
+```
+
+### Communication Security [SCP 143-150]
+
+- **[143]** Implement encryption (TLS) for transmission of all sensitive information
+- **[145]** Failed TLS connections should not fall back to insecure connection
+- **[146]** Use TLS for all content requiring authenticated access
+
+```typescript
+// Validate HTTPS for API endpoints
+const isSecure = baseURL.startsWith('https://');
+if (!isSecure && process.env.NODE_ENV === 'production') {
+  console.warn('Using insecure HTTP connection for API');
+}
+```
+
+### File Management [SCP 180-193]
+
+- **[180]** Do not pass user-supplied data directly to dynamic include functions
+- **[189]** Do not pass user-supplied data into dynamic redirects without validation
+- **[191]** Never send absolute file paths to client
+
+### General Coding Practices [SCP 202-213]
+
+- **[203]** Use task-specific built-in APIs; do not issue commands directly to OS
+- **[207]** Explicitly initialize all variables
+- **[210]** Do not pass user-supplied data to any dynamic execution function (`eval`, `Function()`)
+- **[212]** Review third-party code/libraries for security
+
+```typescript
+// NEVER use eval() or Function() with user input
+// WRONG: eval(userInput)
+// WRONG: new Function(userInput)()
+```
+
+### Project-Specific Security Checklist
+
+When adding new features, verify:
+
+- [ ] User input is validated before processing
+- [ ] API responses don't expose sensitive system information
+- [ ] Error messages are generic (no stack traces in production)
+- [ ] No `eval()` or `dangerouslySetInnerHTML` with user data
+- [ ] API keys are stored with `type="password"` inputs
+- [ ] External API calls use HTTPS
+- [ ] Prompts include anti-prompt-injection rules
+

@@ -147,6 +147,14 @@ function SidebarContentWrapper() {
 function LoginPageWrapper() {
   const navigate = useNavigate()
   return <LoginPage onNavigate={(section) => {
+    if (section === "signup") {
+      navigate("/signup")
+      return
+    }
+    if (section === "otp") {
+      navigate("/otp")
+      return
+    }
     const path = menuItems.find(item => item.id === section)?.href || "/"
     navigate(path)
   }} />
@@ -155,6 +163,14 @@ function LoginPageWrapper() {
 function SignupPageWrapper() {
   const navigate = useNavigate()
   return <SignupPage onNavigate={(section) => {
+    if (section === "login") {
+      navigate("/login")
+      return
+    }
+    if (section === "otp") {
+      navigate("/otp")
+      return
+    }
     const path = menuItems.find(item => item.id === section)?.href || "/"
     navigate(path)
   }} />

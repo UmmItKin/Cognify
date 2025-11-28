@@ -15,6 +15,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { Languages } from "lucide-react"
 import normalPrompt from "@/prompts/humanizer/normal.md?raw"
 import chitChatPrompt from "@/prompts/humanizer/chit-chat.md?raw"
 import academicPrompt from "@/prompts/humanizer/academic.md?raw"
@@ -249,11 +250,34 @@ export function DocumentTools() {
   const renderDiffView = () => {
     if (!diffResult) return null
 
+    const openInGoogleTranslate = () => {
+      const text = encodeURIComponent(diffResult.humanizedText)
+      // auto detect source language, translate to Chinese Traditional
+      const url = `https://translate.google.com/?sl=auto&tl=zh-TW&text=${text}&op=translate`
+      window.open(url, "_blank")
+    }
+
     return (
       <div className="space-y-4">
         {/* Changes Count */}
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold">Transformed Text</h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-lg font-semibold">Transformed Text</h3>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={openInGoogleTranslate}
+                  className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                  aria-label="Open in Google Translate"
+                >
+                  <Languages className="size-4" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top">
+                <p className="text-xs">Open in Google Translate</p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">Changes Made:</span>
             <span className="text-sm font-medium text-primary">{diffResult.changesCount || diffResult.transformations?.length || 0}</span>

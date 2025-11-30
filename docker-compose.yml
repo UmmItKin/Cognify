@@ -17,3 +17,22 @@ services:
       timeout: 3s
       retries: 3
       start_period: 10s
+
+  # Development mode with watch/hot reload
+  humanizeai-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    container_name: humanizeai-dev
+    ports:
+      - "4321:4321"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=4321
+    volumes:
+      - ./src:/app/src:ro
+      - ./public:/app/public:ro
+    restart: unless-stopped
+    profiles:
+      - dev

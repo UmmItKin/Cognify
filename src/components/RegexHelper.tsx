@@ -366,9 +366,9 @@ ${fileContent.slice(0, 4000)}`
   }
 
   return (
-    <div className="flex gap-4 h-full overflow-hidden" suppressHydrationWarning>
+    <div className="flex flex-col lg:flex-row gap-4 h-full overflow-hidden" suppressHydrationWarning>
       {/* Left Panel - File Upload & Analysis */}
-      <div className="w-1/2 flex flex-col gap-4 min-w-0 overflow-y-auto">
+      <div className="w-full lg:w-1/2 flex flex-col gap-4 min-w-0 overflow-y-auto">
         <div className="space-y-2">
           <label className="text-sm font-medium">Upload HTML File</label>
           
@@ -533,7 +533,7 @@ Question: How many unique email records are there?`}
       </div>
 
       {/* Right Panel - Chat */}
-      <div className="w-1/2 flex flex-col border border-input rounded-lg overflow-hidden">
+      <div className="w-full lg:w-1/2 flex flex-col border border-input rounded-lg overflow-hidden">
         <div className="p-3 border-b border-input bg-muted/30">
           <h3 className="text-sm font-medium">Script Assistant</h3>
           <p className="text-xs text-muted-foreground">Ask anything about your task</p>

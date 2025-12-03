@@ -27,6 +27,7 @@ import normalPrompt from "@/prompts/humanizer/normal.md?raw"
 import chitChatPrompt from "@/prompts/humanizer/chit-chat.md?raw"
 import academicPrompt from "@/prompts/humanizer/academic.md?raw"
 import shortenPrompt from "@/prompts/humanizer/shorten.md?raw"
+import shortenTargetPrompt from "@/prompts/humanizer/shorten-target.md?raw"
 import enhancedHumanPrompt from "@/prompts/humanizer/enhanced.md?raw"
 import grammarFixPrompt from "@/prompts/humanizer/grammar-fix.md?raw"
 import humanizeWithDiffPrompt from "@/prompts/humanizer/with-diff.md?raw"
@@ -39,6 +40,7 @@ const modes = [
   { id: "Chit-chat", label: "Chit-chat", description: "Casual, friendly tone" },
   { id: "Academic", label: "Academic", description: "Formal academic style" },
   { id: "Shorten", label: "Shorten", description: "Condense text" },
+  { id: "Shorten to Target", label: "Shorten to Target", description: "Reduce to specific word count" },
   { id: "Organize", label: "Organize", description: "Restructure messy text" },
 ] as const
 
@@ -51,6 +53,7 @@ const PROMPTS = {
   "Chit-chat": chitChatPrompt,
   "Academic": academicPrompt,
   "Shorten": shortenPrompt,
+  "Shorten to Target": shortenTargetPrompt,
   "Organize": organizePrompt,
 }
 
@@ -74,6 +77,25 @@ interface HumanizeResult {
   error?: string
 }
 
+interface ShortenTargetAnalysis {
+  currentWords: number
+  targetWords: number
+  reductionPercent: number
+  feasibility: "easy" | "moderate" | "difficult" | "impossible"
+  explanation: string
+}
+
+interface ShortenTargetResult {
+  analysis: ShortenTargetAnalysis
+  warning: string | null
+  shortenedText: string | null
+  actualWords: number
+  preservedElements: string[]
+  removedElements: string[]
+  suggestions: string | null
+  error?: string
+}
+
 export function DocumentTools() {
   const [selectedMode, setSelectedMode] = useState<ModeId>("Normal")
   const [inputText, setInputText] = useState("")
@@ -81,14 +103,31 @@ export function DocumentTools() {
   const [isLoading, setIsLoading] = useState(false)
   const [showDialog, setShowDialog] = useState(false)
   const [diffResult, setDiffResult] = useState<HumanizeResult | null>(null)
+  const [targetWordCount, setTargetWordCount] = useState<string>("")
+  const [shortenTargetResult, setShortenTargetResult] = useState<ShortenTargetResult | null>(null)
 
   const inputWordCount = inputText.trim() ? inputText.trim().split(/\s+/).length : 0
   const outputWordCount = outputText.trim() ? outputText.trim().split(/\s+/).length : 0
+
+  // Auto-suggest target word count when switching to Shorten to Target mode
+  const suggestedTarget = Math.round(inputWordCount * 0.7) // Suggest 70% of original
 
   const handleHumanize = async () => {
     if (!inputText.trim()) {
       toast.warning("Please enter some text to process")
       return
+    }
+
+    if (selectedMode === "Shorten to Target") {
+      const target = parseInt(targetWordCount)
+      if (!targetWordCount || isNaN(target) || target <= 0) {
+        toast.warning("Please enter a valid target word count")
+        return
+      }
+      if (target >= inputWordCount) {
+        toast.warning("Target word count must be less than the current word count")
+        return
+      }
     }
 
     // Determine which API to use based on priority
@@ -141,9 +180,19 @@ export function DocumentTools() {
     setIsLoading(true)
     setOutputText("")
     setDiffResult(null)
+    setShortenTargetResult(null)
 
     try {
-      const promptToUse = humanizeWithDiffPrompt
+      // Use appropriate prompt based on mode
+      const promptToUse = selectedMode === "Shorten to Target" 
+        ? shortenTargetPrompt 
+        : humanizeWithDiffPrompt
+      
+      // Format input for Shorten to Target mode
+      const userContent = selectedMode === "Shorten to Target"
+        ? `CURRENT_WORDS: ${inputWordCount}\nTARGET_WORDS: ${parseInt(targetWordCount)}\nTEXT:\n${inputText}`
+        : inputText
+
       const response = await fetch(baseURL, {
         method: "POST",
         headers: {
@@ -158,7 +207,7 @@ export function DocumentTools() {
             },
             {
               role: "user",
-              content: inputText,
+              content: userContent,
             },
           ],
           model: model,
@@ -197,20 +246,52 @@ export function DocumentTools() {
             }
           }
           
-          const parsed: HumanizeResult = JSON.parse(jsonString.trim())
+          const parsed = JSON.parse(jsonString.trim())
           
-          if (parsed.error) {
-            toast.error("Unable to process", {
-              description: parsed.error,
-              duration: 8000,
-            })
-            return
+          // Handle Shorten to Target mode response
+          if (selectedMode === "Shorten to Target") {
+            const shortenResult = parsed as ShortenTargetResult
+            
+            if (shortenResult.error) {
+              toast.error("Unable to process", {
+                description: shortenResult.error,
+                duration: 8000,
+              })
+              return
+            }
+            
+            setShortenTargetResult(shortenResult)
+            if (shortenResult.shortenedText) {
+              setOutputText(shortenResult.shortenedText)
+              saveToHistory(inputText, shortenResult.shortenedText, selectedMode)
+            }
+            
+            // Show warning toast if there's a warning
+            if (shortenResult.warning) {
+              toast.warning("Target may be challenging", {
+                description: shortenResult.warning,
+                duration: 10000,
+              })
+            }
+            
+            toast.success("Text analyzed and shortened!")
+          } else {
+            // Handle regular diff mode response
+            const diffParsed = parsed as HumanizeResult
+            
+            if (diffParsed.error) {
+              toast.error("Unable to process", {
+                description: diffParsed.error,
+                duration: 8000,
+              })
+              return
+            }
+            
+            setDiffResult(diffParsed)
+            setOutputText(diffParsed.humanizedText)
+            saveToHistory(inputText, diffParsed.humanizedText, selectedMode)
+            toast.success("Text processed with diff tracking!")
           }
-          
-          setDiffResult(parsed)
-          setOutputText(parsed.humanizedText)
-          saveToHistory(inputText, parsed.humanizedText, selectedMode)
-          toast.success("Text processed with diff tracking!")
         } catch (parseError) {
           // Fallback: treat response as plain text
           setOutputText(responseContent)
@@ -363,11 +444,155 @@ export function DocumentTools() {
     )
   }
 
+  const renderShortenTargetView = () => {
+    if (!shortenTargetResult) return null
+
+    const { analysis, warning, shortenedText, actualWords, preservedElements, removedElements, suggestions } = shortenTargetResult
+
+    const openInGoogleTranslate = () => {
+      if (!shortenedText) return
+      const text = encodeURIComponent(shortenedText)
+      const url = `https://translate.google.com/?sl=auto&tl=zh-TW&text=${text}&op=translate`
+      window.open(url, "_blank")
+    }
+
+    const feasibilityColors = {
+      easy: "text-green-500 bg-green-500/10 border-green-500/20",
+      moderate: "text-yellow-500 bg-yellow-500/10 border-yellow-500/20",
+      difficult: "text-orange-500 bg-orange-500/10 border-orange-500/20",
+      impossible: "text-red-500 bg-red-500/10 border-red-500/20",
+    }
+
+    const feasibilityLabels = {
+      easy: "Easy",
+      moderate: "Moderate",
+      difficult: "Difficult",
+      impossible: "Impossible",
+    }
+
+    return (
+      <div className="space-y-4">
+        {/* Analysis Header */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <h3 className="text-lg font-semibold">AI Analysis</h3>
+            {shortenedText && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={openInGoogleTranslate}
+                    className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                    aria-label="Open in Google Translate"
+                  >
+                    <Languages className="size-4" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top">
+                  <p className="text-xs">Open in Google Translate</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
+          <span className={`px-3 py-1 rounded-full text-xs font-medium border ${feasibilityColors[analysis.feasibility]}`}>
+            {feasibilityLabels[analysis.feasibility]}
+          </span>
+        </div>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-3 gap-3">
+          <div className="p-3 rounded-lg border border-border bg-card text-center">
+            <div className="text-2xl font-bold">{analysis.currentWords}</div>
+            <div className="text-xs text-muted-foreground">Current</div>
+          </div>
+          <div className="p-3 rounded-lg border border-border bg-card text-center">
+            <div className="text-2xl font-bold">{analysis.targetWords}</div>
+            <div className="text-xs text-muted-foreground">Target</div>
+          </div>
+          <div className="p-3 rounded-lg border border-border bg-card text-center">
+            <div className="text-2xl font-bold text-primary">{actualWords}</div>
+            <div className="text-xs text-muted-foreground">Achieved</div>
+          </div>
+        </div>
+
+        {/* Reduction Percentage */}
+        <div className="p-3 rounded-lg border border-border bg-muted/50">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm text-muted-foreground">Reduction</span>
+            <span className="text-sm font-medium">{analysis.reductionPercent.toFixed(1)}%</span>
+          </div>
+          <div className="w-full bg-muted rounded-full h-2">
+            <div 
+              className="bg-primary h-2 rounded-full transition-all"
+              style={{ width: `${Math.min(analysis.reductionPercent, 100)}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Explanation */}
+        <div className="p-3 rounded-lg border border-border bg-card">
+          <p className="text-sm text-muted-foreground">{analysis.explanation}</p>
+        </div>
+
+        {/* Warning */}
+        {warning && (
+          <div className="p-3 rounded-lg border border-yellow-500/20 bg-yellow-500/10">
+            <div className="flex items-start gap-2">
+              <span className="text-yellow-500 text-lg">⚠️</span>
+              <p className="text-sm text-yellow-600 dark:text-yellow-400">{warning}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Shortened Text */}
+        {shortenedText && (
+          <div className="space-y-2">
+            <h4 className="text-sm font-medium">Shortened Text</h4>
+            <div className="p-4 rounded-lg border border-border bg-card">
+              <p className="text-sm leading-relaxed">{shortenedText}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Preserved & Removed Elements */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {preservedElements && preservedElements.length > 0 && (
+            <div className="p-3 rounded-lg border border-green-500/20 bg-green-500/5">
+              <h4 className="text-sm font-medium text-green-600 dark:text-green-400 mb-2">✓ Preserved</h4>
+              <ul className="text-xs text-muted-foreground space-y-1">
+                {preservedElements.map((el, i) => (
+                  <li key={i}>• {el}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {removedElements && removedElements.length > 0 && (
+            <div className="p-3 rounded-lg border border-red-500/20 bg-red-500/5">
+              <h4 className="text-sm font-medium text-red-600 dark:text-red-400 mb-2">✗ Removed</h4>
+              <ul className="text-xs text-muted-foreground space-y-1">
+                {removedElements.map((el, i) => (
+                  <li key={i}>• {el}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {/* Suggestions */}
+        {suggestions && (
+          <div className="p-3 rounded-lg border border-blue-500/20 bg-blue-500/5">
+            <h4 className="text-sm font-medium text-blue-600 dark:text-blue-400 mb-1">💡 Suggestions</h4>
+            <p className="text-xs text-muted-foreground">{suggestions}</p>
+          </div>
+        )}
+      </div>
+    )
+  }
+
   return (
     <>
       <div className="flex flex-col gap-4 h-full">
         {/* Mode Selection - Claude.ai style dropdown at top */}
-        <div className="flex items-center">
+        <div className="flex items-center gap-3 flex-wrap">
           <Select value={selectedMode} onValueChange={(value) => setSelectedMode(value as ModeId)}>
             <SelectTrigger className="w-auto gap-2 border border-input bg-primary/10 hover:bg-primary/20 text-primary h-9 px-3 rounded-full">
               <Pen className="size-3.5" />
@@ -388,6 +613,32 @@ export function DocumentTools() {
               ))}
             </SelectContent>
           </Select>
+
+          {selectedMode === "Shorten to Target" && (
+            <div className="flex items-center gap-2">
+              <label className="text-sm text-muted-foreground whitespace-nowrap">Target:</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={targetWordCount}
+                onChange={(e) => {
+                  const val = e.target.value
+                  if (val === "" || /^\d+$/.test(val)) {
+                    setTargetWordCount(val)
+                  }
+                }}
+                placeholder={suggestedTarget > 0 ? `~${suggestedTarget}` : "words"}
+                className="w-24 h-9 px-3 rounded-full border border-input bg-background text-sm text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+              <span className="text-sm text-muted-foreground">words</span>
+              {inputWordCount > 0 && targetWordCount && (
+                <span className="text-xs text-muted-foreground">
+                  ({Math.round((1 - parseInt(targetWordCount) / inputWordCount) * 100)}% reduction)
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0">
@@ -407,7 +658,11 @@ export function DocumentTools() {
           {/* Output Area */}
           <div className="flex flex-col gap-2 min-h-0">
             <div className="relative flex-1 min-h-0 overflow-auto">
-              {diffResult ? (
+              {shortenTargetResult ? (
+                <div className="h-full rounded-lg border border-input bg-muted p-4 overflow-auto">
+                  {renderShortenTargetView()}
+                </div>
+              ) : diffResult ? (
                 <div className="h-full rounded-lg border border-input bg-muted p-4 overflow-auto">
                   {renderDiffView()}
                 </div>

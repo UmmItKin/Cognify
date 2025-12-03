@@ -28,7 +28,7 @@ import normalPrompt from "@/prompts/humanizer/normal.md?raw"
 import chitChatPrompt from "@/prompts/humanizer/chit-chat.md?raw"
 import academicPrompt from "@/prompts/humanizer/academic.md?raw"
 import shortenPrompt from "@/prompts/humanizer/shorten.md?raw"
-import shortenTargetPrompt from "@/prompts/humanizer/shorten-target.md?raw"
+import reductionPrompt from "@/prompts/humanizer/reduction.md?raw"
 import enhancedHumanPrompt from "@/prompts/humanizer/enhanced.md?raw"
 import grammarFixPrompt from "@/prompts/humanizer/grammar-fix.md?raw"
 import humanizeWithDiffPrompt from "@/prompts/humanizer/with-diff.md?raw"
@@ -54,7 +54,7 @@ const PROMPTS = {
   "Chit-chat": chitChatPrompt,
   "Academic": academicPrompt,
   "Shorten": shortenPrompt,
-  "Reduction": shortenTargetPrompt,
+  "Reduction": reductionPrompt,
   "Organize": organizePrompt,
 }
 
@@ -186,7 +186,7 @@ export function DocumentTools() {
     try {
       // Use appropriate prompt based on mode
       const promptToUse = selectedMode === "Reduction" 
-        ? shortenTargetPrompt 
+        ? reductionPrompt 
         : humanizeWithDiffPrompt
       
       // Format input for Shorten to Target mode

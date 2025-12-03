@@ -30,9 +30,18 @@ services:
     environment:
       - HOST=0.0.0.0
       - PORT=4321
-    volumes:
-      - ./src:/app/src:ro
-      - ./public:/app/public:ro
     restart: unless-stopped
     profiles:
       - dev
+    develop:
+      watch:
+        # Sync source code changes
+        - action: sync
+          path: ./src
+          target: /app/src
+        - action: sync
+          path: ./public
+          target: /app/public
+        # Rebuild if dependencies change
+        - action: rebuild
+          path: ./package.json

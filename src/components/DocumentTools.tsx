@@ -657,12 +657,12 @@ export function DocumentTools() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0">
           {/* Input Area */}
-          <div className="flex flex-col gap-2 min-h-0">
+          <div className="flex flex-col gap-2 min-h-[200px] lg:min-h-0">
             <textarea
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               placeholder="Paste your text here..."
-              className="flex-1 w-full rounded-lg border border-input bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
+              className="flex-1 w-full min-h-[180px] lg:min-h-0 rounded-lg border border-input bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
             />
             <div className="text-sm text-muted-foreground">
               {inputWordCount} words
@@ -670,8 +670,8 @@ export function DocumentTools() {
           </div>
 
           {/* Output Area */}
-          <div className="flex flex-col gap-2 min-h-0">
-            <div className="relative flex-1 min-h-0 overflow-auto">
+          <div className="flex flex-col gap-2 min-h-[300px] lg:min-h-0">
+            <div className="relative flex-1 min-h-[280px] lg:min-h-0 overflow-auto">
               {shortenTargetResult ? (
                 <div className="h-full rounded-lg border border-input bg-muted p-4 overflow-auto">
                   {renderShortenTargetView()}

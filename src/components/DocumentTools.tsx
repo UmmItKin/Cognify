@@ -41,7 +41,7 @@ const modes = [
   { id: "Chit-chat", label: "Chit-chat", description: "Casual, friendly tone" },
   { id: "Academic", label: "Academic", description: "Formal academic style" },
   { id: "Shorten", label: "Shorten", description: "Condense text" },
-  { id: "Shorten to Target", label: "Shorten to Target", description: "Reduce to specific word count" },
+  { id: "Reduction", label: "Reduction", description: "Reduce to specific word count" },
   { id: "Organize", label: "Organize", description: "Restructure messy text" },
 ] as const
 
@@ -54,7 +54,7 @@ const PROMPTS = {
   "Chit-chat": chitChatPrompt,
   "Academic": academicPrompt,
   "Shorten": shortenPrompt,
-  "Shorten to Target": shortenTargetPrompt,
+  "Reduction": shortenTargetPrompt,
   "Organize": organizePrompt,
 }
 
@@ -119,7 +119,7 @@ export function DocumentTools() {
       return
     }
 
-    if (selectedMode === "Shorten to Target") {
+    if (selectedMode === "Reduction") {
       const target = parseInt(targetWordCount)
       if (!targetWordCount || isNaN(target) || target <= 0) {
         toast.warning("Please enter a valid target word count")
@@ -185,12 +185,12 @@ export function DocumentTools() {
 
     try {
       // Use appropriate prompt based on mode
-      const promptToUse = selectedMode === "Shorten to Target" 
+      const promptToUse = selectedMode === "Reduction" 
         ? shortenTargetPrompt 
         : humanizeWithDiffPrompt
       
       // Format input for Shorten to Target mode
-      const userContent = selectedMode === "Shorten to Target"
+      const userContent = selectedMode === "Reduction"
         ? `CURRENT_WORDS: ${inputWordCount}\nTARGET_WORDS: ${parseInt(targetWordCount)}\nTEXT:\n${inputText}`
         : inputText
 
@@ -249,8 +249,8 @@ export function DocumentTools() {
           
           const parsed = JSON.parse(jsonString.trim())
           
-          // Handle Shorten to Target mode response
-          if (selectedMode === "Shorten to Target") {
+          // Handle Reduction mode response
+          if (selectedMode === "Reduction") {
             const shortenResult = parsed as ShortenTargetResult
             
             if (shortenResult.error) {
@@ -476,7 +476,7 @@ export function DocumentTools() {
         {/* Analysis Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-medium">AI Analysis</h3>
+            <h3 className="text-sm font-medium">Reduction Analysis</h3>
             {shortenedText && (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -628,7 +628,7 @@ export function DocumentTools() {
             </SelectContent>
           </Select>
 
-          {selectedMode === "Shorten to Target" && (
+          {selectedMode === "Reduction" && (
             <div className="flex items-center gap-2">
               <label className="text-sm text-muted-foreground whitespace-nowrap">Target:</label>
               <input

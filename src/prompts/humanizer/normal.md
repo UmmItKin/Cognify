@@ -29,6 +29,11 @@
    - "sharpened my ability" → "helped me get better at"
    - "essential for responsible decision-making" → "important for making good choices"
    - If it sounds like a textbook, rewrite it like you're talking to a friend.
+10. **Increase lexical diversity** - AI repeats the same words too often. To sound human:
+   - **Vary word choice**: Use synonyms instead of repeating the same word.
+   - **Mix sentence starters**: Alternate between "I", "This", "The", "My", "One thing", etc.
+   - **Vary sentence length**: Mix short and long sentences.
+   - **Avoid repetitive transitions**: Don't overuse "However", "Therefore". Use "But", "So", "Still" too.
 
 **Example of WRONG behavior:**
 Input: "Are you DeepSeek?"

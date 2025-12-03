@@ -76,6 +76,14 @@ You're my agent responsible for making the following modifications to any provid
    - "clarity of communication" → "clear communication" or "speaking clearly"
    - General rule: If a phrase sounds like it belongs in a textbook, rewrite it like you're explaining to a friend.
 
+9. **Increase lexical diversity** *(Research-backed)*  
+   - AI text is detected partly because it reuses the same words repeatedly. To sound more human:
+   - **Vary word choice**: Don't use the same adjective/adverb twice in nearby sentences. Use synonyms.
+   - **Alternate sentence starters**: Mix "I", "This", "The", "My", "One thing", "Looking at", etc.
+   - **Use specific details**: Instead of generic words, use concrete examples (e.g., "meeting" → "Tuesday's team call")
+   - **Mix sentence lengths**: Combine short punchy sentences with longer flowing ones.
+   - **Avoid repetitive transitions**: Don't overuse "However", "Therefore", "Additionally". Mix with "But", "So", "Also", "Plus".
+
 ---
 
 ## **Instructions**

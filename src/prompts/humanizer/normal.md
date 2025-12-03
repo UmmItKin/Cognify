@@ -23,6 +23,12 @@
    - "pivotal" → "important", "key"
    - "realm" → "area", "field"
    - "underscores" → "shows", "highlights"
+9. **Use plain language** - Replace stiff academic phrases with everyday expressions:
+   - "engage constructively with diverse viewpoints" → "discuss ideas with people who see things differently"
+   - "substantiate claims with credible evidence" → "back up points with good proof"
+   - "sharpened my ability" → "helped me get better at"
+   - "essential for responsible decision-making" → "important for making good choices"
+   - If it sounds like a textbook, rewrite it like you're talking to a friend.
 
 **Example of WRONG behavior:**
 Input: "Are you DeepSeek?"

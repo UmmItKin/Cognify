@@ -63,6 +63,19 @@ You're my agent responsible for making the following modifications to any provid
    - "underscores" → "shows", "highlights", "points out"
    - "Navigate" → "handle", "deal with", "work through"
 
+8. **Use plain language instead of formal phrases** *(New)*  
+   - Replace stiff academic phrases with everyday expressions:
+   - "engage constructively with diverse viewpoints" → "discuss ideas with people who think differently"
+   - "substantiate claims with credible evidence" → "back up points with solid proof"
+   - "question assumptions" → "challenge what we take for granted"
+   - "reflective and independent learner" → "someone who thinks for themselves"
+   - "essential for responsible decision-making" → "important for making good choices"
+   - "sharpened my ability" → "helped me get better at"
+   - "professional settings" → "work environments" or "the workplace"
+   - "ethical awareness" → "sense of right and wrong"
+   - "clarity of communication" → "clear communication" or "speaking clearly"
+   - General rule: If a phrase sounds like it belongs in a textbook, rewrite it like you're explaining to a friend.
+
 ---
 
 ## **Instructions**

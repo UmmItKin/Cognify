@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Languages, Pen } from "lucide-react"
+import { Icon } from "@iconify/react"
 import normalPrompt from "@/prompts/humanizer/normal.md?raw"
 import chitChatPrompt from "@/prompts/humanizer/chit-chat.md?raw"
 import academicPrompt from "@/prompts/humanizer/academic.md?raw"
@@ -456,11 +457,11 @@ export function DocumentTools() {
       window.open(url, "_blank")
     }
 
-    const feasibilityColors = {
-      easy: "text-green-500 bg-green-500/10 border-green-500/20",
-      moderate: "text-yellow-500 bg-yellow-500/10 border-yellow-500/20",
-      difficult: "text-orange-500 bg-orange-500/10 border-orange-500/20",
-      impossible: "text-red-500 bg-red-500/10 border-red-500/20",
+    const feasibilityVariants = {
+      easy: "bg-primary/10 text-primary border-primary/20",
+      moderate: "bg-accent text-accent-foreground border-border",
+      difficult: "bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20",
+      impossible: "bg-destructive/10 text-destructive border-destructive/20",
     }
 
     const feasibilityLabels = {
@@ -475,13 +476,13 @@ export function DocumentTools() {
         {/* Analysis Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <h3 className="text-lg font-semibold">AI Analysis</h3>
+            <h3 className="text-sm font-medium">AI Analysis</h3>
             {shortenedText && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
                     onClick={openInGoogleTranslate}
-                    className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                    className="p-1.5 rounded-md hover:bg-accent transition-colors text-muted-foreground hover:text-foreground"
                     aria-label="Open in Google Translate"
                   >
                     <Languages className="size-4" />
@@ -493,53 +494,51 @@ export function DocumentTools() {
               </Tooltip>
             )}
           </div>
-          <span className={`px-3 py-1 rounded-full text-xs font-medium border ${feasibilityColors[analysis.feasibility]}`}>
+          <span className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset ${feasibilityVariants[analysis.feasibility]}`}>
             {feasibilityLabels[analysis.feasibility]}
           </span>
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-3 gap-3">
-          <div className="p-3 rounded-lg border border-border bg-card text-center">
-            <div className="text-2xl font-bold">{analysis.currentWords}</div>
-            <div className="text-xs text-muted-foreground">Current</div>
+        <div className="grid grid-cols-3 gap-2">
+          <div className="rounded-md border bg-card p-3 text-center shadow-sm">
+            <p className="text-2xl font-semibold tracking-tight">{analysis.currentWords}</p>
+            <p className="text-xs text-muted-foreground">Current</p>
           </div>
-          <div className="p-3 rounded-lg border border-border bg-card text-center">
-            <div className="text-2xl font-bold">{analysis.targetWords}</div>
-            <div className="text-xs text-muted-foreground">Target</div>
+          <div className="rounded-md border bg-card p-3 text-center shadow-sm">
+            <p className="text-2xl font-semibold tracking-tight">{analysis.targetWords}</p>
+            <p className="text-xs text-muted-foreground">Target</p>
           </div>
-          <div className="p-3 rounded-lg border border-border bg-card text-center">
-            <div className="text-2xl font-bold text-primary">{actualWords}</div>
-            <div className="text-xs text-muted-foreground">Achieved</div>
+          <div className="rounded-md border bg-card p-3 text-center shadow-sm">
+            <p className="text-2xl font-semibold tracking-tight text-primary">{actualWords}</p>
+            <p className="text-xs text-muted-foreground">Achieved</p>
           </div>
         </div>
 
-        {/* Reduction Percentage */}
-        <div className="p-3 rounded-lg border border-border bg-muted/50">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-muted-foreground">Reduction</span>
-            <span className="text-sm font-medium">{analysis.reductionPercent.toFixed(1)}%</span>
+        {/* Reduction Progress */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">Reduction</span>
+            <span className="font-medium tabular-nums">{analysis.reductionPercent.toFixed(1)}%</span>
           </div>
-          <div className="w-full bg-muted rounded-full h-2">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
             <div 
-              className="bg-primary h-2 rounded-full transition-all"
+              className="h-full bg-primary transition-all duration-500"
               style={{ width: `${Math.min(analysis.reductionPercent, 100)}%` }}
             />
           </div>
         </div>
 
         {/* Explanation */}
-        <div className="p-3 rounded-lg border border-border bg-card">
-          <p className="text-sm text-muted-foreground">{analysis.explanation}</p>
+        <div className="rounded-md border bg-muted/50 p-3">
+          <p className="text-sm text-muted-foreground leading-relaxed">{analysis.explanation}</p>
         </div>
 
-        {/* Warning */}
+        {/* Warning Alert */}
         {warning && (
-          <div className="p-3 rounded-lg border border-yellow-500/20 bg-yellow-500/10">
-            <div className="flex items-start gap-2">
-              <span className="text-yellow-500 text-lg">⚠️</span>
-              <p className="text-sm text-yellow-600 dark:text-yellow-400">{warning}</p>
-            </div>
+          <div className="flex gap-3 rounded-md border border-destructive/50 bg-destructive/10 p-3">
+            <Icon icon="lucide:triangle-alert" className="size-4 text-destructive mt-0.5 shrink-0" />
+            <p className="text-sm text-destructive">{warning}</p>
           </div>
         )}
 
@@ -547,30 +546,42 @@ export function DocumentTools() {
         {shortenedText && (
           <div className="space-y-2">
             <h4 className="text-sm font-medium">Shortened Text</h4>
-            <div className="p-4 rounded-lg border border-border bg-card">
+            <div className="rounded-md border bg-card p-4 shadow-sm">
               <p className="text-sm leading-relaxed">{shortenedText}</p>
             </div>
           </div>
         )}
 
         {/* Preserved & Removed Elements */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {preservedElements && preservedElements.length > 0 && (
-            <div className="p-3 rounded-lg border border-green-500/20 bg-green-500/5">
-              <h4 className="text-sm font-medium text-green-600 dark:text-green-400 mb-2">✓ Preserved</h4>
-              <ul className="text-xs text-muted-foreground space-y-1">
+            <div className="rounded-md border bg-card p-3 shadow-sm">
+              <div className="mb-2 flex items-center gap-1.5">
+                <Icon icon="lucide:check" className="size-3.5 text-primary" />
+                <h4 className="text-sm font-medium">Preserved</h4>
+              </div>
+              <ul className="space-y-1 text-xs text-muted-foreground">
                 {preservedElements.map((el, i) => (
-                  <li key={i}>• {el}</li>
+                  <li key={i} className="flex items-start gap-1.5">
+                    <span className="text-muted-foreground/50">•</span>
+                    <span>{el}</span>
+                  </li>
                 ))}
               </ul>
             </div>
           )}
           {removedElements && removedElements.length > 0 && (
-            <div className="p-3 rounded-lg border border-red-500/20 bg-red-500/5">
-              <h4 className="text-sm font-medium text-red-600 dark:text-red-400 mb-2">✗ Removed</h4>
-              <ul className="text-xs text-muted-foreground space-y-1">
+            <div className="rounded-md border bg-card p-3 shadow-sm">
+              <div className="mb-2 flex items-center gap-1.5">
+                <Icon icon="lucide:x" className="size-3.5 text-muted-foreground" />
+                <h4 className="text-sm font-medium">Removed</h4>
+              </div>
+              <ul className="space-y-1 text-xs text-muted-foreground">
                 {removedElements.map((el, i) => (
-                  <li key={i}>• {el}</li>
+                  <li key={i} className="flex items-start gap-1.5">
+                    <span className="text-muted-foreground/50">•</span>
+                    <span>{el}</span>
+                  </li>
                 ))}
               </ul>
             </div>
@@ -579,9 +590,12 @@ export function DocumentTools() {
 
         {/* Suggestions */}
         {suggestions && (
-          <div className="p-3 rounded-lg border border-blue-500/20 bg-blue-500/5">
-            <h4 className="text-sm font-medium text-blue-600 dark:text-blue-400 mb-1">💡 Suggestions</h4>
-            <p className="text-xs text-muted-foreground">{suggestions}</p>
+          <div className="flex gap-3 rounded-md border bg-muted/50 p-3">
+            <Icon icon="lucide:lightbulb" className="size-4 text-primary mt-0.5 shrink-0" />
+            <div>
+              <h4 className="text-sm font-medium mb-0.5">Suggestions</h4>
+              <p className="text-xs text-muted-foreground">{suggestions}</p>
+            </div>
           </div>
         )}
       </div>

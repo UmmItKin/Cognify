@@ -31,7 +31,7 @@ src/
 │   ├── humanizer/          # Document tool modes
 │   │   ├── normal.md, academic.md, chit-chat.md
 │   │   ├── enhanced.md, grammar-fix.md, shorten.md
-│   │   ├── shorten-target.md  # Shorten to specific word count with AI analysis
+│   │   ├── reduction.md       # Reduction mode - reduce to specific word count
 │   │   ├── organize.md     # Reorganize messy text
 │   │   └── with-diff.md    # Returns JSON with diff tracking
 │   ├── regex/
@@ -114,7 +114,7 @@ localStorage.getItem("use-custom-url")
    - Add to `modes` array with `{ id, label, description }`
    - Add to `PROMPTS` object: `"Your Mode": yourModePrompt`
 
-### Shorten to Target Mode
+### Reduction Mode
 
 Special mode that allows users to specify a target word count. Features:
 

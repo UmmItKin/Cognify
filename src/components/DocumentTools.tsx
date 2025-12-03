@@ -15,7 +15,14 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { Languages } from "lucide-react"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Languages, Pen } from "lucide-react"
 import normalPrompt from "@/prompts/humanizer/normal.md?raw"
 import chitChatPrompt from "@/prompts/humanizer/chit-chat.md?raw"
 import academicPrompt from "@/prompts/humanizer/academic.md?raw"
@@ -26,14 +33,16 @@ import humanizeWithDiffPrompt from "@/prompts/humanizer/with-diff.md?raw"
 import organizePrompt from "@/prompts/humanizer/organize.md?raw"
 
 const modes = [
-  "Normal",
-  "Enhanced Human",
-  "Grammar Fix",
-  "Chit-chat",
-  "Academic",
-  "Shorten",
-  "Organize",
+  { id: "Normal", label: "Normal", description: "Standard humanization" },
+  { id: "Enhanced Human", label: "Enhanced Human", description: "More natural, conversational" },
+  { id: "Grammar Fix", label: "Grammar Fix", description: "Fix grammar only" },
+  { id: "Chit-chat", label: "Chit-chat", description: "Casual, friendly tone" },
+  { id: "Academic", label: "Academic", description: "Formal academic style" },
+  { id: "Shorten", label: "Shorten", description: "Condense text" },
+  { id: "Organize", label: "Organize", description: "Restructure messy text" },
 ] as const
+
+type ModeId = typeof modes[number]["id"]
 
 const PROMPTS = {
   "Normal": normalPrompt,
@@ -66,7 +75,7 @@ interface HumanizeResult {
 }
 
 export function DocumentTools() {
-  const [selectedMode, setSelectedMode] = useState<typeof modes[number]>("Normal")
+  const [selectedMode, setSelectedMode] = useState<ModeId>("Normal")
   const [inputText, setInputText] = useState("")
   const [outputText, setOutputText] = useState("")
   const [isLoading, setIsLoading] = useState(false)
@@ -357,21 +366,28 @@ export function DocumentTools() {
   return (
     <>
       <div className="flex flex-col gap-4 h-full">
-        {/* Mode Selection */}
-        <div className="flex gap-1 flex-wrap">
-          {modes.map((mode) => (
-            <button
-              key={mode}
-              onClick={() => setSelectedMode(mode)}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                selectedMode === mode
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-              }`}
-            >
-              {mode}
-            </button>
-          ))}
+        {/* Mode Selection - Claude.ai style dropdown at top */}
+        <div className="flex items-center">
+          <Select value={selectedMode} onValueChange={(value) => setSelectedMode(value as ModeId)}>
+            <SelectTrigger className="w-auto gap-2 border border-input bg-primary/10 hover:bg-primary/20 text-primary h-9 px-3 rounded-full">
+              <Pen className="size-3.5" />
+              <span>{modes.find(m => m.id === selectedMode)?.label}</span>
+            </SelectTrigger>
+            <SelectContent align="start">
+              {modes.map((mode) => (
+                <SelectItem 
+                  key={mode.id} 
+                  value={mode.id} 
+                  className="cursor-pointer data-[state=checked]:bg-primary/10 data-[state=checked]:text-primary"
+                >
+                  <div className="flex flex-col">
+                    <span>{mode.label}</span>
+                    <span className="text-xs text-muted-foreground">{mode.description}</span>
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0">

@@ -46,6 +46,23 @@ You're my agent responsible for making the following modifications to any provid
 6. **Reduce overly neat or robotic transition phrases** *(New)*  
    - Avoid repetitive formal connectors like "In essence", "Conversely", "Essentially". Replace with more natural flow.
 
+7. **Replace common AI-flagged words** *(New)*  
+   - These words are frequently detected by AI detectors. Replace them with natural alternatives:
+   - "fostered" → "helped develop", "encouraged", "supported"
+   - "delve" → "explore", "look into", "dig into"
+   - "utilize" → "use"
+   - "leverage" → "use", "take advantage of"
+   - "paramount" → "important", "crucial", "key"
+   - "comprehensive" → "complete", "full", "thorough"
+   - "facilitate" → "help", "make easier", "enable"
+   - "enhance" → "improve", "boost", "strengthen"
+   - "streamline" → "simplify", "make smoother"
+   - "pivotal" → "important", "key", "central"
+   - "realm" → "area", "field", "world"
+   - "multifaceted" → "complex", "varied"
+   - "underscores" → "shows", "highlights", "points out"
+   - "Navigate" → "handle", "deal with", "work through"
+
 ---
 
 ## **Instructions**

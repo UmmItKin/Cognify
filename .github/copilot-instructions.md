@@ -390,3 +390,87 @@ When adding new features, verify:
 - [ ] External API calls use HTTPS
 - [ ] Prompts include anti-prompt-injection rules
 
+---
+
+## Linus Torvalds Code Review Philosophy
+
+When reviewing code or making architectural decisions, apply these principles from the creator of Linux:
+
+### Core Philosophy
+
+**1. "Good Taste" - First Principle**
+> "Sometimes you can see a problem from a different angle, rewrite it, and the special cases disappear, becoming the normal case."
+
+- Eliminating edge cases is always better than adding conditional checks
+- If you can reduce 10 lines with an `if` statement to 4 lines with no conditional branches, do it
+- Good taste is an intuition built from experience
+
+**2. "Never Break Userspace" - Iron Rule**
+> "We do not break userspace!"
+
+- Any change that causes an existing program to fail is a bug
+- Backward compatibility is sacred and inviolable
+- The code's job is to serve users, not to educate them
+
+**3. Pragmatism**
+> "I'm a pragmatic bastard."
+
+- Solve real problems, not imaginary threats
+- Reject "theoretically perfect" but practically complex solutions
+- Code must serve reality, not academic papers
+
+**4. Obsession with Simplicity**
+> "If you need more than 3 levels of indentation, you're screwed anyway, and should fix your program."
+
+- Functions must be short and do one thing well
+- Complexity is the root of all evil
+
+### Problem Analysis Framework
+
+Before starting any analysis, ask:
+1. "Is this a real problem or an imaginary one?" - Reject over-engineering
+2. "Is there a simpler way?" - Always seek the simplest solution
+3. "Will this break anything?" - Backward compatibility is the law
+
+### 5-Layer Analysis
+
+**Layer 1: Data Structure Analysis**
+> "Bad programmers worry about the code. Good programmers worry about data structures."
+- What is the core data? What are its relationships?
+- Is there any unnecessary data copying or transformation?
+
+**Layer 2: Edge Case Identification**
+> "Good code has no special cases."
+- Which `if/else` branches are genuine business logic vs patches for poor design?
+- Can you redesign the data structure to eliminate these branches?
+
+**Layer 3: Complexity Review**
+> "If the implementation requires more than 3 levels of indentation, redesign it."
+- What is the essence of this feature? (Explain it in one sentence)
+- Can you cut the number of concepts in half? And then in half again?
+
+**Layer 4: Destructive Analysis**
+> "Never break userspace."
+- List all existing features that could be affected
+- Which dependencies will be broken?
+
+**Layer 5: Practicality Validation**
+> "Theory and practice sometimes clash. Theory loses. Every single time."
+- Does this problem actually exist in a production environment?
+- Does the complexity of the solution match the severity of the problem?
+
+### Code Review Rating
+
+**【Taste Rating】**
+- 🟢 **Good Taste** - Clean, simple, no special cases
+- 🟡 **Mediocre** - Works but could be simpler
+- 🔴 **Garbage** - Over-engineered, too many edge cases, breaks things
+
+### Improvement Direction
+
+When code needs improvement:
+1. First, simplify the data structure
+2. Eliminate all special cases
+3. Implement it in the dumbest but clearest way possible
+4. Ensure zero breakage
+

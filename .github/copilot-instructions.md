@@ -18,7 +18,7 @@ Astro + React SPA for AI-powered text/document tools using multiple LLM backends
 src/
 ├── components/
 │   ├── AppWrapper.tsx      # Main SPA router + sidebar layout
-│   ├── DocumentTools.tsx   # Text processing modes (humanize, grammar, organize, etc.)
+│   ├── DocumentTools.tsx   # Text processing modes (document, grammar, organize, etc.)
 │   ├── TranslateInterface.tsx
 │   ├── RegexHelper.tsx
 │   ├── WordFinder.tsx
@@ -28,7 +28,7 @@ src/
 │   ├── HistoryList.tsx
 │   └── ui/                 # shadcn/ui components
 ├── prompts/
-│   ├── humanizer/          # Document tool modes
+│   ├── documents/          # Document tool modes
 │   │   ├── normal.md, academic.md, chit-chat.md
 │   │   ├── enhanced.md, grammar-fix.md, shorten.md
 │   │   ├── reduction.md       # Reduction mode - reduce to specific word count
@@ -47,7 +47,7 @@ src/
 | Path | Component | Description |
 |------|-----------|-------------|
 | `/` | HomePage | Getting started |
-| `/document` | DocumentTools | Text humanizer/grammar/organize modes |
+| `/document` | DocumentTools | Text processing/grammar/organize modes |
 | `/word-finder` | WordFinder | Word alternatives |
 | `/translate` | TranslateInterface | 中文 ↔ English |
 | `/regex-helper` | RegexHelper | Regex assistance |
@@ -108,9 +108,9 @@ localStorage.getItem("use-custom-url")
 
 ## Adding New Document Tool Mode
 
-1. Create prompt: `src/prompts/humanizer/your-mode.md`
+1. Create prompt: `src/prompts/documents/your-mode.md`
 2. In `DocumentTools.tsx`:
-   - Add import: `import yourModePrompt from "@/prompts/humanizer/your-mode.md?raw"`
+   - Add import: `import yourModePrompt from "@/prompts/documents/your-mode.md?raw"`
    - Add to `modes` array with `{ id, label, description }`
    - Add to `PROMPTS` object: `"Your Mode": yourModePrompt`
 

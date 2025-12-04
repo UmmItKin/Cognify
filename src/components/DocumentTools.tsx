@@ -24,18 +24,18 @@ import {
 } from "@/components/ui/select"
 import { Languages, Pen } from "lucide-react"
 import { Icon } from "@iconify/react"
-import normalPrompt from "@/prompts/humanizer/normal.md?raw"
-import chitChatPrompt from "@/prompts/humanizer/chit-chat.md?raw"
-import academicPrompt from "@/prompts/humanizer/academic.md?raw"
-import shortenPrompt from "@/prompts/humanizer/shorten.md?raw"
-import reductionPrompt from "@/prompts/humanizer/reduction.md?raw"
-import enhancedHumanPrompt from "@/prompts/humanizer/enhanced.md?raw"
-import grammarFixPrompt from "@/prompts/humanizer/grammar-fix.md?raw"
-import humanizeWithDiffPrompt from "@/prompts/humanizer/with-diff.md?raw"
-import organizePrompt from "@/prompts/humanizer/organize.md?raw"
+import normalPrompt from "@/prompts/documents/normal.md?raw"
+import chitChatPrompt from "@/prompts/documents/chit-chat.md?raw"
+import academicPrompt from "@/prompts/documents/academic.md?raw"
+import shortenPrompt from "@/prompts/documents/shorten.md?raw"
+import reductionPrompt from "@/prompts/documents/reduction.md?raw"
+import enhancedHumanPrompt from "@/prompts/documents/enhanced.md?raw"
+import grammarFixPrompt from "@/prompts/documents/grammar-fix.md?raw"
+import documentWithDiffPrompt from "@/prompts/documents/with-diff.md?raw"
+import organizePrompt from "@/prompts/documents/organize.md?raw"
 
 const modes = [
-  { id: "Normal", label: "Normal", description: "Standard humanization" },
+  { id: "Normal", label: "Normal", description: "Standard text processing" },
   { id: "Enhanced Human", label: "Enhanced Human", description: "More natural, conversational" },
   { id: "Grammar Fix", label: "Grammar Fix", description: "Fix grammar only" },
   { id: "Chit-chat", label: "Chit-chat", description: "Casual, friendly tone" },
@@ -70,8 +70,8 @@ interface DiffSegment {
   reason?: string
 }
 
-interface HumanizeResult {
-  humanizedText: string
+interface DocumentResult {
+  processedText: string
   changesCount?: number
   transformations: Transformation[]
   diffSegments: DiffSegment[]
@@ -103,7 +103,7 @@ export function DocumentTools() {
   const [outputText, setOutputText] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [showDialog, setShowDialog] = useState(false)
-  const [diffResult, setDiffResult] = useState<HumanizeResult | null>(null)
+  const [diffResult, setDiffResult] = useState<DocumentResult | null>(null)
   const [targetWordCount, setTargetWordCount] = useState<string>("")
   const [shortenTargetResult, setShortenTargetResult] = useState<ShortenTargetResult | null>(null)
 
@@ -113,7 +113,7 @@ export function DocumentTools() {
   // Auto-suggest target word count when switching to Shorten to Target mode
   const suggestedTarget = Math.round(inputWordCount * 0.7) // Suggest 70% of original
 
-  const handleHumanize = async () => {
+  const handleProcess = async () => {
     if (!inputText.trim()) {
       toast.warning("Please enter some text to process")
       return
@@ -187,7 +187,7 @@ export function DocumentTools() {
       // Use appropriate prompt based on mode
       const promptToUse = selectedMode === "Reduction" 
         ? reductionPrompt 
-        : humanizeWithDiffPrompt
+        : documentWithDiffPrompt
       
       // Format input for Shorten to Target mode
       const userContent = selectedMode === "Reduction"
@@ -278,7 +278,7 @@ export function DocumentTools() {
             toast.success("Text analyzed and shortened!")
           } else {
             // Handle regular diff mode response
-            const diffParsed = parsed as HumanizeResult
+            const diffParsed = parsed as DocumentResult
             
             if (diffParsed.error) {
               toast.error("Unable to process", {
@@ -289,8 +289,8 @@ export function DocumentTools() {
             }
             
             setDiffResult(diffParsed)
-            setOutputText(diffParsed.humanizedText)
-            saveToHistory(inputText, diffParsed.humanizedText, selectedMode)
+            setOutputText(diffParsed.processedText)
+            saveToHistory(inputText, diffParsed.processedText, selectedMode)
             toast.success("Text processed with diff tracking!")
           }
         } catch (parseError) {
@@ -333,7 +333,7 @@ export function DocumentTools() {
     if (outputText.trim()) {
       setShowDialog(true)
     } else {
-      handleHumanize()
+      handleProcess()
     }
   }
 
@@ -342,7 +342,7 @@ export function DocumentTools() {
     if (!diffResult) return null
 
     const openInGoogleTranslate = () => {
-      const text = encodeURIComponent(diffResult.humanizedText)
+      const text = encodeURIComponent(diffResult.processedText)
       // auto detect source language, translate to Chinese Traditional
       const url = `https://translate.google.com/?sl=auto&tl=zh-TW&text=${text}&op=translate`
       window.open(url, "_blank")
@@ -375,9 +375,9 @@ export function DocumentTools() {
           </div>
         </div>
 
-        {/* Humanized Text */}
+        {/* Processed Text */}
         <div className="p-4 rounded-lg border border-border bg-card">
-          <p className="text-sm leading-relaxed">{diffResult.humanizedText}</p>
+          <p className="text-sm leading-relaxed">{diffResult.processedText}</p>
         </div>
 
         {/* Transformations Applied */}
@@ -742,7 +742,7 @@ export function DocumentTools() {
             <Button
               onClick={() => {
                 setShowDialog(false)
-                handleHumanize()
+                handleProcess()
               }}
             >
               Yes, Replace

@@ -13,7 +13,7 @@ import {
 
 const menuItems = [
   {
-    title: "Humanizer",
+    title: "Document Tools",
     url: "/",
     icon: Pencil,
   },

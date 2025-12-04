@@ -176,13 +176,3 @@
 .animation-delay-500 {
   animation-delay: 500ms;
 }
-
-/* Disable sidebar resize handles */
-[data-sidebar="rail"] {
-  display: none !important;
-}
-
-/* Remove sidebar border in offcanvas mode */
-[data-collapsible="offcanvas"] [data-slot="sidebar-container"] {
-  border: none !important;
-}

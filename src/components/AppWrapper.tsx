@@ -176,7 +176,7 @@ function AppContent() {
       open={open}
       onOpenChange={setOpen}
     >
-      <Sidebar collapsible="offcanvas">
+      <Sidebar>
         <SidebarContentWrapper />
         <SidebarFooter>
           <SidebarMenu>

@@ -10,6 +10,7 @@ Astro + React SPA for AI-powered text/document tools using multiple LLM backends
 - **Styling**: Tailwind CSS v4 + shadcn/ui (new-york) + Radix UI
 - **Routing**: React Router DOM v7 (SPA inside `AppWrapper.tsx`)
 - **State**: localStorage (API keys, settings, history)
+- **API Management**: Centralized in `src/lib/api/config.ts`
 - **Deployment**: Vercel (default) or Docker/VPS (switch adapter in `astro.config.mjs`)
 
 ## Project Structure
@@ -17,29 +18,61 @@ Astro + React SPA for AI-powered text/document tools using multiple LLM backends
 ```
 src/
 ├── components/
-│   ├── AppWrapper.tsx      # Main SPA router + sidebar layout
-│   ├── DocumentTools.tsx   # Text processing modes (document, grammar, organize, etc.)
-│   ├── TranslateInterface.tsx
-│   ├── RegexHelper.tsx
-│   ├── WordFinder.tsx
-│   ├── LinuxCommandAgent.tsx
-│   ├── ApaReferenceGenerator.tsx
-│   ├── SettingsForm.tsx    # Multi-provider API key management
-│   ├── HistoryList.tsx
-│   └── ui/                 # shadcn/ui components
+│   ├── features/              # Feature modules (grouped by function)
+│   │   ├── apa/               # APA reference generator
+│   │   │   └── ApaReferenceGenerator.tsx
+│   │   ├── auth/              # Authentication pages
+│   │   │   ├── LoginPage.tsx, SignupPage.tsx, OtpPage.tsx
+│   │   │   └── login-form.tsx, signup-form.tsx, otp-form.tsx
+│   │   ├── document/          # Document processing
+│   │   │   └── DocumentTools.tsx
+│   │   ├── history/           # Processing history
+│   │   │   └── HistoryList.tsx
+│   │   ├── linux/             # Linux command helper
+│   │   │   ├── LinuxCommandAgent.tsx
+│   │   │   └── CommandChatDialog.tsx
+│   │   ├── regex/             # Regex helper
+│   │   │   └── RegexHelper.tsx
+│   │   ├── settings/          # API settings
+│   │   │   └── SettingsForm.tsx
+│   │   ├── translate/         # Translation
+│   │   │   └── TranslateInterface.tsx
+│   │   └── word-finder/       # Word alternatives
+│   │       └── WordFinder.tsx
+│   ├── layout/                # Layout components
+│   │   ├── AppWrapper.tsx     # Main SPA router
+│   │   ├── sidebar.tsx        # Overlay sidebar
+│   │   ├── HomePage.tsx
+│   │   ├── FooterReact.tsx
+│   │   ├── GlobalToaster.tsx
+│   │   └── NotFound.tsx
+│   └── ui/                    # shadcn/ui components
+│       ├── markdown-renderer.tsx  # Styled markdown output
+│       └── ...
+├── hooks/
+│   ├── use-document-processor.ts  # Document processing logic
+│   └── use-mobile.ts
+├── lib/
+│   ├── api/
+│   │   └── config.ts          # Unified API provider management
+│   └── utils.ts
 ├── prompts/
-│   ├── documents/          # Document tool modes
+│   ├── documents/             # Document tool modes
 │   │   ├── normal.md, academic.md, chit-chat.md
 │   │   ├── enhanced.md, grammar-fix.md, shorten.md
-│   │   ├── reduction.md       # Reduction mode - reduce to specific word count
-│   │   ├── organize.md     # Reorganize messy text
-│   │   └── with-diff.md    # Returns JSON with diff tracking
+│   │   ├── reduction.md       # Reduce to specific word count
+│   │   ├── organize.md        # Reorganize messy text
+│   │   ├── braindump.md       # Turn scattered thoughts into structured content
+│   │   └── with-diff.md       # Returns JSON with diff tracking
 │   ├── regex/
-│   └── *.md                # Other tool prompts
+│   └── *.md                   # Other tool prompts
 ├── pages/
-│   ├── index.astro         # Entry point → AppWrapper
-│   └── api/fetch-url.ts    # CORS proxy for URL fetching
-└── styles/global.css       # Tailwind + oklch color variables
+│   ├── index.astro            # Entry point → AppWrapper
+│   └── api/fetch-url.ts       # CORS proxy for URL fetching
+└── styles/global.css          # Tailwind + oklch color variables
+
+server/                         # Future backend location
+└── README.md
 ```
 
 ## Routes (in AppWrapper.tsx)
@@ -93,17 +126,38 @@ Note: Dockerfile auto-switches to Node adapter; no manual config change needed.
 
 ## Multi-Provider API Pattern
 
+The API configuration is centralized in `src/lib/api/config.ts`:
+
 ```typescript
-// Priority stored in localStorage
-const apiPriority = localStorage.getItem("api-priority") // "grok" | "openai" | "deepseek" | "perplexity"
+import { callLLM, getActiveConfig, hasValidApiKey, PROVIDERS } from "@/lib/api/config"
 
-// Each provider has:
-localStorage.getItem(`${provider}-api-key`)
-localStorage.getItem(`${provider}-model`)
+// Check if API key is configured
+if (!hasValidApiKey()) {
+  const { providerName } = getActiveConfig()
+  toast.error(`Please set your ${providerName} API key in Settings first`)
+  return
+}
 
-// OpenAI-compatible also supports custom base URL:
-localStorage.getItem("openai-base-url")
-localStorage.getItem("use-custom-url")
+// Call LLM API
+const response = await callLLM(systemPrompt, userInput, { temperature: 0.7 })
+const data = await response.json()
+const content = data.choices?.[0]?.message?.content
+```
+
+### Provider Configuration
+
+```typescript
+// PROVIDERS array for UI iteration
+export const PROVIDERS = [
+  { id: "grok", name: "Grok AI", ... },
+  { id: "openai", name: "OpenAI", ... },
+  { id: "deepseek", name: "DeepSeek", ... },
+  { id: "perplexity", name: "Perplexity", ... },
+] as const
+
+// localStorage keys (managed by ApiConfigManager)
+// api-priority, {provider}-api-key, {provider}-model
+// openai-base-url, use-custom-url (for OpenAI-compatible)
 ```
 
 ## Adding New Document Tool Mode
@@ -111,29 +165,51 @@ localStorage.getItem("use-custom-url")
 1. Create prompt: `src/prompts/documents/your-mode.md`
 2. In `DocumentTools.tsx`:
    - Add import: `import yourModePrompt from "@/prompts/documents/your-mode.md?raw"`
-   - Add to `modes` array with `{ id, label, description }`
+   - Add to `MODES` array with `{ id, label, description }`
    - Add to `PROMPTS` object: `"Your Mode": yourModePrompt`
+3. If mode needs special handling (like Brain Dump or Reduction), add condition in `handleProcess()`
 
-### Reduction Mode
+### Special Modes
 
-Special mode that allows users to specify a target word count. Features:
+#### Reduction Mode
+Reduces text to a specific word count with feasibility analysis.
 
-1. **Target Input**: Text input (no spinner arrows) for manual word count entry
-2. **Feasibility Analysis**: AI analyzes if target is achievable:
-   - Easy (0-30% reduction)
-   - Moderate (31-50% reduction)
-   - Difficult (51-70% reduction)
-   - Impossible (>70% reduction)
-3. **Warning System**: Shows warnings for unrealistic targets
-4. **Result Display**: Shows current/target/achieved word counts, preserved/removed elements
-
-Input format sent to AI:
+```typescript
+// Input format sent to AI:
+const content = `CURRENT_WORDS: ${inputWordCount}\nTARGET_WORDS: ${target}\nTEXT:\n${inputText}`
+await process(content, reductionPrompt, selectedMode, true) // isReductionMode = true
 ```
-CURRENT_WORDS: [number]
-TARGET_WORDS: [number]
-TEXT:
-[the text to shorten]
+
+#### Brain Dump Mode
+Transforms scattered thoughts/notes into structured content. Supports:
+- **繁體中文** (Traditional Chinese)
+- **廣東話** (Cantonese - preserves口語 like 係、唔、嘅、咁、喺)
+- **English**
+
+```typescript
+// Uses plain text mode (no JSON parsing), outputs Markdown
+await process(inputText, braindumpPrompt, selectedMode, false, true) // isPlainTextMode = true
 ```
+
+Output is rendered with `MarkdownRenderer` component for styled display.
+
+### MarkdownRenderer Component
+
+Located at `src/components/ui/markdown-renderer.tsx`. Uses `react-markdown` to render styled Markdown output.
+
+```typescript
+import { MarkdownRenderer } from "@/components/ui/markdown-renderer"
+
+// Usage in JSX
+<MarkdownRenderer content={outputText} />
+```
+
+Features:
+- Styled headings (h1-h4) with `first:mt-0` to remove top padding on first element
+- Lists (ordered, unordered, task lists with checkboxes)
+- Code blocks and inline code
+- Bold, italic, links, blockquotes
+- Dark theme compatible
 
 ## Prompt Security Pattern
 

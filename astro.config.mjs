@@ -15,7 +15,7 @@ export default defineConfig({
   vite: {
       plugins: [tailwindcss()],
       server: {
-        allowedHosts: ['ai.lamkin.me'],
+        allowedHosts: true,
       },
 	},
 

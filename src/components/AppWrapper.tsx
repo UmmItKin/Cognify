@@ -13,7 +13,7 @@ import {
   SidebarInset,
   SidebarTrigger,
   SidebarFooter,
-  useSidebar,
+  SidebarSeparator,
 } from "@/components/ui/sidebar"
 import { Footer } from "@/components/FooterReact"
 import { Toaster } from "sonner"
@@ -35,65 +35,49 @@ import { SignupPage } from "@/components/SignupPage"
 import { OtpPage } from "@/components/OtpPage"
 import { NotFound } from "@/components/NotFound"
 
-const menuItems = [
+// Menu items grouped by category
+const menuGroups = [
   {
-    id: "home",
-    title: "Home",
-    icon: Home,
-    href: "/",
+    label: null,
+    items: [
+      { id: "home", title: "Home", icon: Home, href: "/" },
+    ],
   },
   {
-    id: "document",
-    title: "Document Tools",
-    icon: FileText,
-    href: "/document",
+    label: "Writing Tools",
+    items: [
+      { id: "document", title: "Document Tools", icon: FileText, href: "/document" },
+      { id: "word-finder", title: "Word Finder", icon: BookOpen, href: "/word-finder" },
+      { id: "apa-reference", title: "APA Reference", icon: GraduationCap, href: "/apa-reference" },
+    ],
   },
   {
-    id: "word-finder",
-    title: "Word Finder",
-    icon: BookOpen,
-    href: "/word-finder",
+    label: "Developer Tools",
+    items: [
+      { id: "regex-helper", title: "Regex Helper", icon: Regex, href: "/regex-helper" },
+      { id: "linux-command", title: "Linux Command", icon: Terminal, href: "/linux-command" },
+    ],
   },
   {
-    id: "translate",
-    title: "AI Translate",
-    icon: Languages,
-    href: "/translate",
+    label: "Language",
+    items: [
+      { id: "translate", title: "AI Translate", icon: Languages, href: "/translate" },
+    ],
   },
   {
-    id: "regex-helper",
-    title: "Regex Helper",
-    icon: Regex,
-    href: "/regex-helper",
-  },
-  {
-    id: "linux-command",
-    title: "Linux Command",
-    icon: Terminal,
-    href: "/linux-command",
-  },
-  {
-    id: "apa-reference",
-    title: "APA Reference",
-    icon: GraduationCap,
-    href: "/apa-reference",
-  },
-  {
-    id: "history",
-    title: "History",
-    icon: History,
-    href: "/history",
-  },
-  {
-    id: "settings",
-    title: "Settings",
-    icon: Settings,
-    href: "/settings",
+    label: "You",
+    items: [
+      { id: "history", title: "History", icon: History, href: "/history" },
+      { id: "settings", title: "Settings", icon: Settings, href: "/settings" },
+    ],
   },
 ]
 
+// Flatten for route lookups
+const allMenuItems = menuGroups.flatMap(group => group.items)
+
 const routeTitles: Record<string, string> = {
-  "/": "Getting Started",
+  "/": "LK AI",
   "/document": "Document Tools",
   "/word-finder": "Word Alternatives Finder",
   "/translate": "AI Translate (中文 → English)",
@@ -112,39 +96,44 @@ function getPageTitle(pathname: string): string {
 }
 
 function SidebarContentWrapper() {
-  const { state } = useSidebar()
   const location = useLocation()
-  
   const currentPath = location.pathname
   
   return (
     <SidebarContent>
-      <SidebarGroup>
-        {state === "expanded" && (
-          <div className="px-4 py-4">
-            <h2 className="text-lg font-bold">LK AI</h2>
-          </div>
-        )}
-        <SidebarGroupLabel>What do you want to do?</SidebarGroupLabel>
-        <SidebarGroupContent>
-          <SidebarMenu>
-            {menuItems.map((item) => (
-              <SidebarMenuItem key={item.id}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={currentPath === item.href}
-                  tooltip={item.title}
-                >
-                  <Link to={item.href}>
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
+      {/* Logo */}
+      <div className="px-4 py-4 border-b border-border">
+        <h2 className="text-lg font-bold">LK AI</h2>
+      </div>
+      
+      {/* Menu Groups */}
+      {menuGroups.map((group, groupIndex) => (
+        <div key={group.label || 'main'}>
+          {groupIndex > 0 && <SidebarSeparator className="my-2" />}
+          <SidebarGroup>
+            {group.label && (
+              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            )}
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map((item) => (
+                  <SidebarMenuItem key={item.id}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={currentPath === item.href}
+                    >
+                      <Link to={item.href}>
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </div>
+      ))}
     </SidebarContent>
   )
 }
@@ -160,7 +149,7 @@ function LoginPageWrapper() {
       navigate("/otp")
       return
     }
-    const path = menuItems.find(item => item.id === section)?.href || "/"
+    const path = allMenuItems.find(item => item.id === section)?.href || "/"
     navigate(path)
   }} />
 }
@@ -176,7 +165,7 @@ function SignupPageWrapper() {
       navigate("/otp")
       return
     }
-    const path = menuItems.find(item => item.id === section)?.href || "/"
+    const path = allMenuItems.find(item => item.id === section)?.href || "/"
     navigate(path)
   }} />
 }
@@ -186,27 +175,14 @@ function AppContent() {
   const currentPath = location.pathname
   const title = getPageTitle(currentPath)
   
-  const [open, setOpen] = useState(() => {
-    if (typeof window !== "undefined") {
-      const savedState = localStorage.getItem("sidebar:state")
-      return savedState ? savedState === "true" : false
-    }
-    return false
-  })
-
-  const handleOpenChange = (newOpen: boolean) => {
-    setOpen(newOpen)
-    if (typeof window !== "undefined") {
-      localStorage.setItem("sidebar:state", String(newOpen))
-    }
-  }
+  const [open, setOpen] = useState(false)
 
   return (
     <SidebarProvider 
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={setOpen}
     >
-      <Sidebar collapsible="icon">
+      <Sidebar collapsible="offcanvas">
         <SidebarContentWrapper />
         <SidebarFooter>
           <SidebarMenu>

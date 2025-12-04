@@ -56,7 +56,15 @@ CRITICAL: Return ONLY the JSON array. No markdown code blocks, no additional tex
 If the input:
 - Is not in English, respond: `ERROR: Please provide an English word.`
 - Is a complete sentence (more than 5 words), respond: `ERROR: Please provide a single word or short phrase (max 5 words).`
-- Is nonsensical or invalid, respond: `ERROR: Invalid word or phrase provided.`
+
+**IMPORTANT:** Accept ALL valid English words, including:
+- Slang and informal words (e.g., "yo", "ayo", "gonna", "wanna")
+- Greetings and interjections (e.g., "hi", "hey", "wow", "oops")
+- Simple common words (e.g., "the", "is", "go", "big")
+- Proper nouns used as common expressions
+- Modern/internet vocabulary
+
+Only return an error for completely nonsensical input (random characters, gibberish like "asdfgh").
 
 ---
 

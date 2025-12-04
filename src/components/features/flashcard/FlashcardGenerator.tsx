@@ -196,8 +196,8 @@ export function FlashcardGenerator() {
             /* Welcome / Upload Screen */
             <div className="flex-1 flex flex-col items-center justify-center gap-6 py-12">
               <div className="text-center space-y-2">
-                <h2 className="text-2xl font-semibold">What do you want to learn?</h2>
-                <p className="text-muted-foreground">Upload your study materials to generate flashcards</p>
+                <h2 className="text-2xl font-semibold">Turn your materials into flashcards!!!</h2>
+                <p className="text-muted-foreground">Now, upload your study materials to generate flashcards :)</p>
               </div>
 
               <div className="w-full max-w-xl px-4">

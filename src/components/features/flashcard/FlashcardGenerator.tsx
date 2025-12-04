@@ -201,13 +201,12 @@ export function FlashcardGenerator() {
               </div>
 
               <div className="w-full max-w-xl px-4">
-                {/* Upload Cards */}
-                <div className="grid grid-cols-2 gap-4 mb-6">
-                  {/* Upload Card */}
-                  <label className="relative flex flex-col items-start gap-3 p-5 rounded-xl border-2 border-dashed hover:border-primary hover:bg-primary/5 cursor-pointer transition-all group">
-                    <Icon icon="lucide:upload" className="size-7 text-muted-foreground group-hover:text-primary transition-colors" />
-                    <div>
-                      <p className="font-medium">Upload</p>
+                {/* Upload Card */}
+                <div className="mb-6">
+                  <label className="relative flex flex-col items-center justify-center gap-3 p-8 rounded-xl border-2 border-dashed hover:border-primary hover:bg-primary/5 cursor-pointer transition-all group">
+                    <Icon icon="lucide:upload" className="size-10 text-muted-foreground group-hover:text-primary transition-colors" />
+                    <div className="text-center">
+                      <p className="font-medium">Upload your notes</p>
                       <p className="text-sm text-muted-foreground">TXT, MD files</p>
                     </div>
                     <input
@@ -217,29 +216,6 @@ export function FlashcardGenerator() {
                       className="hidden"
                     />
                   </label>
-
-                  {/* Paste Card */}
-                  <button
-                    onClick={() => {
-                      navigator.clipboard.readText().then((text) => {
-                        if (text) {
-                          setInputText(text)
-                          toast.success("Pasted from clipboard")
-                        } else {
-                          toast.info("Clipboard is empty", { description: "Type your notes in the text area below" })
-                        }
-                      }).catch(() => {
-                        toast.info("Click the text area below to paste your notes")
-                      })
-                    }}
-                    className="relative flex flex-col items-start gap-3 p-5 rounded-xl border-2 border-dashed hover:border-primary hover:bg-primary/5 cursor-pointer transition-all group text-left"
-                  >
-                    <Icon icon="lucide:clipboard-paste" className="size-7 text-muted-foreground group-hover:text-primary transition-colors" />
-                    <div>
-                      <p className="font-medium">Paste</p>
-                      <p className="text-sm text-muted-foreground">From clipboard</p>
-                    </div>
-                  </button>
                 </div>
 
                 {/* Settings */}

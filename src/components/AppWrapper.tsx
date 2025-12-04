@@ -33,6 +33,7 @@ import { ApaReferenceGenerator } from "@/components/ApaReferenceGenerator"
 import { LoginPage } from "@/components/LoginPage"
 import { SignupPage } from "@/components/SignupPage"
 import { OtpPage } from "@/components/OtpPage"
+import { NotFound } from "@/components/NotFound"
 
 const menuItems = [
   {
@@ -104,6 +105,10 @@ const routeTitles: Record<string, string> = {
   "/login": "Login",
   "/signup": "Sign Up",
   "/otp": "Verify OTP",
+}
+
+function getPageTitle(pathname: string): string {
+  return routeTitles[pathname] || "Page Not Found"
 }
 
 function SidebarContentWrapper() {
@@ -179,7 +184,7 @@ function SignupPageWrapper() {
 function AppContent() {
   const location = useLocation()
   const currentPath = location.pathname
-  const title = routeTitles[currentPath] || "LK AI"
+  const title = getPageTitle(currentPath)
   
   const [open, setOpen] = useState(() => {
     if (typeof window !== "undefined") {
@@ -239,6 +244,7 @@ function AppContent() {
             <Route path="/login" element={<LoginPageWrapper />} />
             <Route path="/signup" element={<SignupPageWrapper />} />
             <Route path="/otp" element={<OtpPage />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </div>
         <Footer />

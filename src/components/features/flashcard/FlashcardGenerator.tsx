@@ -168,52 +168,118 @@ export function FlashcardGenerator() {
 
   const currentCard = flashcardSet?.flashcards[currentCardIndex]
 
+  // Show welcome screen if no content yet
+  const showWelcome = !inputText.trim() && !flashcardSet && !isLoading
+
   return (
     <div className="flex flex-col gap-4 h-full" onKeyDown={handleKeyDown} tabIndex={0}>
       {!studyMode ? (
         <>
-          {/* Input Section */}
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3 flex-wrap">
-              <label className="flex items-center gap-2 px-4 py-2 rounded-full border bg-primary/10 hover:bg-primary/20 text-primary cursor-pointer transition-colors">
-                <Icon icon="lucide:upload" className="size-4" />
-                <span className="text-sm font-medium">Upload TXT/MD</span>
-                <input
-                  type="file"
-                  accept=".txt,.md"
-                  onChange={handleFileUpload}
-                  className="hidden"
+          {showWelcome ? (
+            /* Welcome / Upload Screen */
+            <div className="flex-1 flex flex-col items-center justify-center gap-8 py-12">
+              <div className="text-center space-y-2">
+                <h2 className="text-2xl font-semibold">What do you want to learn?</h2>
+                <p className="text-muted-foreground">Upload your study materials to generate flashcards</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-lg">
+                {/* Upload Card */}
+                <label className="relative flex flex-col items-start gap-3 p-5 rounded-xl border-2 border-dashed hover:border-primary hover:bg-primary/5 cursor-pointer transition-all group">
+                  <Icon icon="lucide:upload" className="size-7 text-muted-foreground group-hover:text-primary transition-colors" />
+                  <div>
+                    <p className="font-medium">Upload</p>
+                    <p className="text-sm text-muted-foreground">TXT, MD files</p>
+                  </div>
+                  <input
+                    type="file"
+                    accept=".txt,.md"
+                    onChange={handleFileUpload}
+                    className="hidden"
+                  />
+                </label>
+
+                {/* Paste Card */}
+                <button
+                  onClick={() => {
+                    navigator.clipboard.readText().then((text) => {
+                      if (text) {
+                        setInputText(text)
+                        toast.success("Pasted from clipboard")
+                      } else {
+                        toast.info("Clipboard is empty", { description: "Type your notes in the text area below" })
+                      }
+                    }).catch(() => {
+                      toast.info("Click the text area below to paste your notes")
+                    })
+                  }}
+                  className="relative flex flex-col items-start gap-3 p-5 rounded-xl border-2 border-dashed hover:border-primary hover:bg-primary/5 cursor-pointer transition-all group text-left"
+                >
+                  <Icon icon="lucide:clipboard-paste" className="size-7 text-muted-foreground group-hover:text-primary transition-colors" />
+                  <div>
+                    <p className="font-medium">Paste</p>
+                    <p className="text-sm text-muted-foreground">From clipboard</p>
+                  </div>
+                </button>
+              </div>
+
+              {/* Text Input */}
+              <div className="w-full max-w-2xl space-y-3">
+                <textarea
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  placeholder="Or type / paste your notes here..."
+                  className="w-full min-h-[120px] rounded-xl border-2 bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
                 />
-              </label>
-              <span className="text-sm text-muted-foreground">or paste your notes below</span>
+              </div>
             </div>
+          ) : (
+            /* Content Editor */
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-3 flex-wrap">
+                <label className="flex items-center gap-2 px-4 py-2 rounded-full border bg-primary/10 hover:bg-primary/20 text-primary cursor-pointer transition-colors">
+                  <Icon icon="lucide:upload" className="size-4" />
+                  <span className="text-sm font-medium">Upload</span>
+                  <input
+                    type="file"
+                    accept=".txt,.md"
+                    onChange={handleFileUpload}
+                    className="hidden"
+                  />
+                </label>
+                <Button variant="ghost" size="sm" onClick={() => setInputText("")}>
+                  <Icon icon="lucide:x" className="size-4 mr-1" />
+                  Clear
+                </Button>
+              </div>
 
-            <textarea
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              placeholder="Paste your lecture notes, textbook content, or study material here..."
-              className="w-full min-h-[200px] rounded-lg border bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
-            />
+              <textarea
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                placeholder="Paste your lecture notes, textbook content, or study material here..."
+                className="w-full min-h-[200px] rounded-lg border bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
+              />
 
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">
-                {inputText.length} characters
-              </span>
-              <Button onClick={generateFlashcards} disabled={isLoading || !inputText.trim()}>
-                {isLoading ? (
-                  <>
-                    <Spinner className="mr-2" />
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <Icon icon="lucide:sparkles" className="mr-2 size-4" />
-                    Generate Flashcards
-                  </>
-                )}
-              </Button>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">
+                  {inputText.length} characters
+                </span>
+                <Button onClick={generateFlashcards} disabled={isLoading || !inputText.trim()}>
+                  {isLoading ? (
+                    <>
+                      <Spinner className="mr-2" />
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <Icon icon="lucide:sparkles" className="mr-2 size-4" />
+                      Generate Flashcards
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Flashcard List Preview */}
           {flashcardSet && (

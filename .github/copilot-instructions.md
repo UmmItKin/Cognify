@@ -46,7 +46,7 @@ src/
 
 | Path | Component | Description |
 |------|-----------|-------------|
-| `/` | HomePage | Getting started |
+| `/` | HomePage | LK AI home page |
 | `/document` | DocumentTools | Text processing/grammar/organize modes |
 | `/word-finder` | WordFinder | Word alternatives |
 | `/translate` | TranslateInterface | 中文 ↔ English |

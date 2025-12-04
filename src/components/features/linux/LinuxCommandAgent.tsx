@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
-import { CommandChatDialog } from "@/components/CommandChatDialog"
+import { CommandChatDialog } from "./CommandChatDialog"
 import { MessageCircleIcon } from "lucide-react"
 import linuxCommandPrompt from "@/prompts/linux-command-agent.md?raw"
 

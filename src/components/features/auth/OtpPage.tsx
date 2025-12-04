@@ -1,4 +1,4 @@
-import { OTPForm } from "@/components/otp-form"
+import { OTPForm } from "@/components/features/auth/otp-form"
 
 export function OtpPage() {
   return (

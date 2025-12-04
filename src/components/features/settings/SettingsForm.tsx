@@ -24,7 +24,7 @@ import {
   getUseCustomUrl,
   setUseCustomUrl,
   callLLM,
-} from "@/lib/api-config"
+} from "@/lib/api/config"
 
 // Provider-specific info for UI
 const PROVIDER_UI: Record<Provider, { title: string; url: string; urlLabel: string; description: string }> = {

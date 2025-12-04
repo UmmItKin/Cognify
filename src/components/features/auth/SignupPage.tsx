@@ -1,4 +1,4 @@
-import { SignupForm } from "@/components/signup-form"
+import { SignupForm } from "@/components/features/auth/signup-form"
 
 interface SignupPageProps {
   onNavigate?: (section: string) => void

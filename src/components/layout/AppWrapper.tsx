@@ -14,26 +14,26 @@ import {
   SidebarTrigger,
   SidebarFooter,
   SidebarSeparator,
-} from "@/components/ui/sidebar"
-import { Footer } from "@/components/FooterReact"
+} from "@/components/layout/sidebar"
+import { Footer } from "@/components/layout/FooterReact"
 import { Toaster } from "sonner"
 import { useState } from "react"
 import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from "react-router-dom"
 
 // Import all section components
-import { HomePage } from "@/components/HomePage"
-import { DocumentTools } from "@/components/DocumentTools"
-import { HistoryList } from "@/components/HistoryList"
-import { SettingsForm } from "@/components/SettingsForm"
-import { WordFinder } from "@/components/WordFinder"
-import { TranslateInterface } from "@/components/TranslateInterface"
-import { RegexHelper } from "@/components/RegexHelper"
-import { LinuxCommandAgent } from "@/components/LinuxCommandAgent"
-import { ApaReferenceGenerator } from "@/components/ApaReferenceGenerator"
-import { LoginPage } from "@/components/LoginPage"
-import { SignupPage } from "@/components/SignupPage"
-import { OtpPage } from "@/components/OtpPage"
-import { NotFound } from "@/components/NotFound"
+import { HomePage } from "@/components/layout/HomePage"
+import { DocumentTools } from "@/components/features/document/DocumentTools"
+import { HistoryList } from "@/components/features/history/HistoryList"
+import { SettingsForm } from "@/components/features/settings/SettingsForm"
+import { WordFinder } from "@/components/features/word-finder/WordFinder"
+import { TranslateInterface } from "@/components/features/translate/TranslateInterface"
+import { RegexHelper } from "@/components/features/regex/RegexHelper"
+import { LinuxCommandAgent } from "@/components/features/linux/LinuxCommandAgent"
+import { ApaReferenceGenerator } from "@/components/features/apa/ApaReferenceGenerator"
+import { LoginPage } from "@/components/features/auth/LoginPage"
+import { SignupPage } from "@/components/features/auth/SignupPage"
+import { OtpPage } from "@/components/features/auth/OtpPage"
+import { NotFound } from "@/components/layout/NotFound"
 
 // Menu items grouped by category
 const menuGroups = [

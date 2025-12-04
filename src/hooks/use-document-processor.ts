@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { toast } from "sonner"
-import { callLLM, getActiveConfig, hasValidApiKey } from "@/lib/api-config"
+import { callLLM, getActiveConfig, hasValidApiKey } from "@/lib/api/config"
 
 export interface Transformation {
   original: string

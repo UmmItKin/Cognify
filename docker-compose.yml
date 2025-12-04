@@ -1,4 +1,8 @@
 services:
+  # ===========================================================================
+  # Production (VPS) - with nginx on 80/443
+  # Run: docker compose up -d
+  # ===========================================================================
   app:
     build:
       context: .
@@ -36,36 +40,6 @@ services:
     restart: unless-stopped
     networks:
       - lkai-network
-
-  # ===========================================================================
-  # Development mode (without nginx/ssl)
-  # ===========================================================================
-  app-dev:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: dev
-    container_name: lkai-dev
-    ports:
-      - "4321:4321"
-    environment:
-      - HOST=0.0.0.0
-      - PORT=4321
-    restart: unless-stopped
-    profiles:
-      - dev
-    develop:
-      watch:
-        # Sync source code changes
-        - action: sync
-          path: ./src
-          target: /app/src
-        - action: sync
-          path: ./public
-          target: /app/public
-        # Rebuild if dependencies change
-        - action: rebuild
-          path: ./package.json
 
 networks:
   lkai-network:

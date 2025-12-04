@@ -1,4 +1,4 @@
-FROM oven/bun:1 AS builder
+FROM oven/bun:latest AS builder
 
 WORKDIR /app
 
@@ -10,7 +10,7 @@ COPY . .
 
 RUN bun run build
 
-FROM oven/bun:1-slim AS runner
+FROM oven/bun:latest AS runner
 
 WORKDIR /app
 

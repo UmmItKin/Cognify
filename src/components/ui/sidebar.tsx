@@ -262,7 +262,6 @@ function SidebarMenuButton({
   isActive?: boolean
 }) {
   const { setOpen } = useSidebar()
-  const Comp = asChild ? React.Fragment : "button"
   
   const buttonClass = cn(
     "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
@@ -271,21 +270,26 @@ function SidebarMenuButton({
     className
   )
 
+  // When asChild, clone the child element with our styles and close behavior
   if (asChild && React.isValidElement(children)) {
-    return React.cloneElement(children as React.ReactElement<{ className?: string; onClick?: () => void }>, {
-      className: cn(buttonClass, (children as React.ReactElement<{ className?: string }>).props.className),
+    const child = children as React.ReactElement<Record<string, unknown>>
+    const childProps = child.props
+    const originalOnClick = childProps.onClick as (() => void) | undefined
+    const originalClassName = childProps.className as string | undefined
+
+    return React.cloneElement(child, {
+      className: cn(buttonClass, originalClassName),
       onClick: () => {
         setOpen(false)
-        const originalOnClick = (children as React.ReactElement<{ onClick?: () => void }>).props.onClick
-        if (originalOnClick) originalOnClick()
-      }
+        originalOnClick?.()
+      },
     })
   }
 
   return (
-    <Comp className={buttonClass} {...props}>
+    <button className={buttonClass} {...props}>
       {children}
-    </Comp>
+    </button>
   )
 }
 

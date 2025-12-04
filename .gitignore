@@ -22,3 +22,7 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# SSL certificates
+deploy/certs/*.pem
+deploy/certs/*.key

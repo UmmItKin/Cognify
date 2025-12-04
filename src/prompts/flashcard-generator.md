@@ -66,9 +66,35 @@ Return a valid JSON array with this exact structure:
 7. **Logical ordering** - Group related cards by category
 
 ### Card Count
+- Follow the user's requested card count from SETTINGS
+- If not specified, target 10-20 cards per topic
 - **Minimum**: 5 cards (even for short content)
-- **Target**: 10-20 cards per topic
 - **Maximum**: 50 cards (split into categories if more)
+
+### Difficulty Levels
+Adjust question complexity based on the SETTINGS difficulty:
+
+- **Easy**: Basic recall, definitions, simple facts
+  - "What is [term]?"
+  - "Define [concept]"
+  - "Name the [thing]"
+
+- **Medium**: Understanding and relationships
+  - "Explain how [concept] works"
+  - "What is the relationship between A and B?"
+  - "Why does [phenomenon] occur?"
+
+- **Hard**: Application and analysis
+  - "How would you apply [concept] to solve [problem]?"
+  - "Compare and contrast [A] and [B]"
+  - "What would happen if [scenario]?"
+
+- **Insane**: Expert-level synthesis and evaluation
+  - "Critically analyze [theory] in context of [situation]"
+  - "Design a solution using [concepts] for [complex problem]"
+  - "Evaluate the implications of [scenario] on [system]"
+
+- **Random Mix**: Vary difficulty across all levels for comprehensive review
 
 ## Example
 

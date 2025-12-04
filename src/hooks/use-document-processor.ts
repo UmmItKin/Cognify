@@ -61,7 +61,8 @@ export function useDocumentProcessor(options?: UseDocumentProcessorOptions) {
     inputText: string,
     systemPrompt: string,
     mode: string,
-    isReductionMode = false
+    isReductionMode = false,
+    isPlainTextMode = false
   ) => {
     if (!inputText.trim()) {
       toast.warning("Please enter some text to process")
@@ -95,6 +96,20 @@ export function useDocumentProcessor(options?: UseDocumentProcessorOptions) {
       if (!content) {
         toast.error("No response from API")
         return false
+      }
+
+      // Check for error prefix
+      if (content.startsWith("ERROR:")) {
+        toast.error("Unable to process", { description: content.replace("ERROR:", "").trim() })
+        return false
+      }
+
+      // Plain text mode - no JSON parsing needed (e.g., Brain Dump mode)
+      if (isPlainTextMode) {
+        setOutputText(content)
+        options?.onSuccess?.(inputText, content, mode)
+        toast.success("Content organized!")
+        return true
       }
 
       // Parse JSON response

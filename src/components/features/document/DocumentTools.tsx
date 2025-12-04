@@ -41,6 +41,7 @@ import enhancedHumanPrompt from "@/prompts/documents/enhanced.md?raw"
 import grammarFixPrompt from "@/prompts/documents/grammar-fix.md?raw"
 import documentWithDiffPrompt from "@/prompts/documents/with-diff.md?raw"
 import organizePrompt from "@/prompts/documents/organize.md?raw"
+import braindumpPrompt from "@/prompts/documents/braindump.md?raw"
 
 const MODES = [
   { id: "Normal", label: "Normal", description: "Standard text processing" },
@@ -51,6 +52,7 @@ const MODES = [
   { id: "Shorten", label: "Shorten", description: "Condense text" },
   { id: "Reduction", label: "Reduction", description: "Reduce to specific word count" },
   { id: "Organize", label: "Organize", description: "Restructure messy text" },
+  { id: "Brain Dump", label: "Brain Dump", description: "Turn scattered thoughts into structured content" },
 ] as const
 
 type ModeId = (typeof MODES)[number]["id"]
@@ -64,6 +66,7 @@ const PROMPTS: Record<string, string> = {
   Shorten: shortenPrompt,
   Reduction: reductionPrompt,
   Organize: organizePrompt,
+  "Brain Dump": braindumpPrompt,
 }
 
 const countWords = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0)
@@ -272,6 +275,9 @@ export function DocumentTools() {
       }
       const content = `CURRENT_WORDS: ${inputWordCount}\nTARGET_WORDS: ${target}\nTEXT:\n${inputText}`
       await process(content, reductionPrompt, selectedMode, true)
+    } else if (selectedMode === "Brain Dump") {
+      // Brain Dump uses its own prompt directly (supports Chinese/Cantonese, outputs Markdown not JSON)
+      await process(inputText, braindumpPrompt, selectedMode, false, true)
     } else {
       await process(inputText, documentWithDiffPrompt.replace("{{MODE}}", PROMPTS[selectedMode]), selectedMode)
     }
@@ -344,6 +350,10 @@ export function DocumentTools() {
               ) : diffResult ? (
                 <div className="h-full rounded-lg border bg-muted p-4 overflow-auto">
                   <DiffView result={diffResult} />
+                </div>
+              ) : outputText ? (
+                <div className="h-full rounded-lg border bg-muted px-4 py-3 text-sm whitespace-pre-wrap overflow-auto">
+                  {outputText}
                 </div>
               ) : (
                 <div className="h-full rounded-lg border bg-muted px-4 py-3 text-sm text-muted-foreground">

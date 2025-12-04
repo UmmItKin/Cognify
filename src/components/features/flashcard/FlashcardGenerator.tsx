@@ -184,6 +184,45 @@ export function FlashcardGenerator() {
     }
   }, [studyMode, flashcardSet, isFlipped])
 
+  // Download as CSV (Anki/Quizlet compatible)
+  const downloadCSV = useCallback(() => {
+    if (!flashcardSet) return
+    
+    // CSV format: Front, Back, Category (Anki compatible)
+    const csvContent = flashcardSet.flashcards
+      .map(card => {
+        const front = `"${card.front.replace(/"/g, '""')}"`
+        const back = `"${card.back.replace(/"/g, '""')}"`
+        const category = card.category ? `"${card.category.replace(/"/g, '""')}"` : '""'
+        return `${front},${back},${category}`
+      })
+      .join('\n')
+    
+    const header = 'Front,Back,Category\n'
+    const blob = new Blob([header + csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${flashcardSet.title.replace(/[^a-zA-Z0-9\u4e00-\u9fff]/g, '_')}_flashcards.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+    toast.success('Downloaded CSV', { description: 'Import to Anki or Quizlet' })
+  }, [flashcardSet])
+
+  // Download as JSON (backup/re-import)
+  const downloadJSON = useCallback(() => {
+    if (!flashcardSet) return
+    
+    const blob = new Blob([JSON.stringify(flashcardSet, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${flashcardSet.title.replace(/[^a-zA-Z0-9\u4e00-\u9fff]/g, '_')}_flashcards.json`
+    link.click()
+    URL.revokeObjectURL(url)
+    toast.success('Downloaded JSON')
+  }, [flashcardSet])
+
   const currentCard = flashcardSet?.flashcards[currentCardIndex]
 
   return (
@@ -339,14 +378,21 @@ export function FlashcardGenerator() {
           </div>
 
           {/* Controls */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
             <Button variant="outline" size="lg" onClick={handlePrevCard}>
               <Icon icon="lucide:chevron-left" className="size-5" />
             </Button>
-            <Button variant="ghost" onClick={() => setStudyMode(false)}>
-              <Icon icon="lucide:list" className="mr-2 size-4" />
-              All Cards
-            </Button>
+            
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" onClick={() => setStudyMode(false)}>
+                <Icon icon="lucide:list" className="mr-2 size-4" />
+                All Cards
+              </Button>
+              <Button variant="ghost" size="icon" onClick={downloadCSV} title="Download CSV (Anki/Quizlet)">
+                <Icon icon="lucide:download" className="size-4" />
+              </Button>
+            </div>
+            
             <Button variant="outline" size="lg" onClick={handleNextCard}>
               <Icon icon="lucide:chevron-right" className="size-5" />
             </Button>

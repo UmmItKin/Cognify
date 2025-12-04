@@ -121,6 +121,7 @@ export function FlashcardGenerator() {
         }
 
         setFlashcardSet(parsed)
+        setStudyMode(true)  // Auto-start study mode
         toast.success(`Generated ${parsed.flashcards.length} flashcards!`)
       } catch {
         toast.error("Failed to parse response", { description: "The AI response was not in the expected format." })
@@ -185,200 +186,102 @@ export function FlashcardGenerator() {
 
   const currentCard = flashcardSet?.flashcards[currentCardIndex]
 
-  // Show welcome screen if no content yet
-  const showWelcome = !inputText.trim() && !flashcardSet && !isLoading
-
   return (
     <div className="flex flex-col gap-4 h-full" onKeyDown={handleKeyDown} tabIndex={0}>
       {!studyMode ? (
-        <>
-          {showWelcome ? (
-            /* Welcome / Upload Screen */
-            <div className="flex-1 flex flex-col items-center justify-center gap-6 py-12">
-              <div className="text-center space-y-2">
-                <h2 className="text-2xl font-semibold">Turn your materials into flashcards!!!</h2>
-                <p className="text-muted-foreground">Now, upload your study materials to generate flashcards :)</p>
-              </div>
+        /* Input Screen */
+        <div className="flex-1 flex flex-col items-center justify-center gap-6 py-8">
+          <div className="text-center space-y-2">
+            <h2 className="text-2xl font-semibold">Turn your materials into flashcards</h2>
+            <p className="text-muted-foreground">Upload or paste your study materials to generate flashcards</p>
+          </div>
 
-              <div className="w-full max-w-xl px-4">
-                {/* Upload Card */}
-                <div className="mb-6">
-                  <label className="relative flex flex-col items-center justify-center gap-3 p-8 rounded-xl border-2 border-dashed hover:border-primary hover:bg-primary/5 cursor-pointer transition-all group">
-                    <Icon icon="lucide:upload" className="size-10 text-muted-foreground group-hover:text-primary transition-colors" />
-                    <div className="text-center">
-                      <p className="font-medium">Upload your notes</p>
-                      <p className="text-sm text-muted-foreground">TXT, MD files</p>
-                    </div>
-                    <input
-                      type="file"
-                      accept=".txt,.md"
-                      onChange={handleFileUpload}
-                      className="hidden"
-                    />
-                  </label>
+          <div className="w-full max-w-xl px-4">
+            {/* Upload Card */}
+            <div className="mb-4">
+              <label className="relative flex flex-col items-center justify-center gap-3 p-6 rounded-xl border-2 border-dashed hover:border-primary hover:bg-primary/5 cursor-pointer transition-all group">
+                <Icon icon="lucide:upload" className="size-8 text-muted-foreground group-hover:text-primary transition-colors" />
+                <div className="text-center">
+                  <p className="font-medium">Upload your notes</p>
+                  <p className="text-sm text-muted-foreground">TXT, MD files</p>
                 </div>
-
-                {/* Settings */}
-                <div className="flex gap-3 mb-4">
-                  {/* Card Count */}
-                  <div className="flex-1 space-y-1">
-                    <label className="text-xs font-medium text-muted-foreground">Cards</label>
-                    <Select value={String(cardCount)} onValueChange={(v) => setCardCount(Number(v))}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CARD_COUNT_OPTIONS.map((count) => (
-                          <SelectItem key={count} value={String(count)}>{count} cards</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Difficulty */}
-                  <div className="flex-1 space-y-1">
-                    <label className="text-xs font-medium text-muted-foreground">Difficulty</label>
-                    <Select value={difficulty} onValueChange={setDifficulty}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {DIFFICULTY_LEVELS.map((level) => (
-                          <SelectItem key={level.id} value={level.id}>{level.label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                {/* Text Input */}
-                <textarea
-                  value={inputText}
-                  onChange={(e) => setInputText(e.target.value)}
-                  placeholder="Or type / paste your notes here..."
-                  className="w-full min-h-[120px] rounded-xl border-2 bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
+                <input
+                  type="file"
+                  accept=".txt,.md"
+                  onChange={handleFileUpload}
+                  className="hidden"
                 />
+              </label>
+            </div>
+
+            {/* Text Input */}
+            <textarea
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              placeholder="Or type / paste your notes here..."
+              className="w-full min-h-[150px] rounded-xl border-2 bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none mb-4"
+            />
+
+            {/* Settings */}
+            <div className="flex gap-3 mb-4">
+              {/* Card Count */}
+              <div className="flex-1 space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">Cards</label>
+                <Select value={String(cardCount)} onValueChange={(v) => setCardCount(Number(v))}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CARD_COUNT_OPTIONS.map((count) => (
+                      <SelectItem key={count} value={String(count)}>{count} cards</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Difficulty */}
+              <div className="flex-1 space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">Difficulty</label>
+                <Select value={difficulty} onValueChange={setDifficulty}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DIFFICULTY_LEVELS.map((level) => (
+                      <SelectItem key={level.id} value={level.id}>{level.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
-          ) : (
-            /* Content Editor */
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-3 flex-wrap">
-                <label className="flex items-center gap-2 px-4 py-2 rounded-full border bg-primary/10 hover:bg-primary/20 text-primary cursor-pointer transition-colors">
-                  <Icon icon="lucide:upload" className="size-4" />
-                  <span className="text-sm font-medium">Upload</span>
-                  <input
-                    type="file"
-                    accept=".txt,.md"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                  />
-                </label>
-                <Button variant="ghost" size="sm" onClick={() => setInputText("")}>
-                  <Icon icon="lucide:x" className="size-4 mr-1" />
-                  Clear
-                </Button>
-              </div>
 
-              <textarea
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                placeholder="Paste your lecture notes, textbook content, or study material here..."
-                className="w-full min-h-[200px] rounded-lg border bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
-              />
+            {/* Generate Button */}
+            <Button 
+              onClick={generateFlashcards} 
+              disabled={isLoading || !inputText.trim()}
+              className="w-full"
+              size="lg"
+            >
+              {isLoading ? (
+                <>
+                  <Spinner className="mr-2" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Icon icon="lucide:sparkles" className="mr-2 size-4" />
+                  Generate Flashcards
+                </>
+              )}
+            </Button>
 
-              {/* Settings Row */}
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-sm text-muted-foreground">
-                  {inputText.length} characters
-                </span>
-
-                <div className="flex items-center gap-2">
-                  <Select value={String(cardCount)} onValueChange={(v) => setCardCount(Number(v))}>
-                    <SelectTrigger size="sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CARD_COUNT_OPTIONS.map((count) => (
-                        <SelectItem key={count} value={String(count)}>{count} cards</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  <Select value={difficulty} onValueChange={setDifficulty}>
-                    <SelectTrigger size="sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DIFFICULTY_LEVELS.map((level) => (
-                        <SelectItem key={level.id} value={level.id}>{level.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex-1" />
-
-                <Button onClick={generateFlashcards} disabled={isLoading || !inputText.trim()}>
-                  {isLoading ? (
-                    <>
-                      <Spinner className="mr-2" />
-                      Generating...
-                    </>
-                  ) : (
-                    <>
-                      <Icon icon="lucide:sparkles" className="mr-2 size-4" />
-                      Generate Flashcards
-                    </>
-                  )}
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Flashcard List Preview */}
-          {flashcardSet && (
-            <div className="flex-1 overflow-auto">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="text-lg font-semibold">{flashcardSet.title}</h3>
-                  <p className="text-sm text-muted-foreground">{flashcardSet.totalCards} cards</p>
-                </div>
-                <Button onClick={() => setStudyMode(true)}>
-                  <Icon icon="lucide:play" className="mr-2 size-4" />
-                  Start Study
-                </Button>
-              </div>
-
-              <div className="grid gap-3">
-                {flashcardSet.flashcards.map((card, index) => (
-                  <div
-                    key={card.id}
-                    className="p-4 rounded-lg border bg-card hover:bg-accent/50 cursor-pointer transition-colors"
-                    onClick={() => {
-                      setCurrentCardIndex(index)
-                      setStudyMode(true)
-                    }}
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="flex items-center justify-center size-6 rounded-full bg-primary/10 text-primary text-xs font-medium shrink-0">
-                        {card.id}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm">{card.front}</p>
-                        {card.category && (
-                          <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-muted text-xs text-muted-foreground">
-                            {card.category}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </>
+            {inputText.trim() && (
+              <p className="text-xs text-muted-foreground text-center mt-2">
+                {inputText.length} characters
+              </p>
+            )}
+          </div>
+        </div>
       ) : (
         /* Study Mode */
         <div className="flex-1 flex flex-col items-center justify-center gap-6 p-4">

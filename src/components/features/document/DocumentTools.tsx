@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
+import { MarkdownRenderer } from "@/components/ui/markdown-renderer"
 import {
   Dialog,
   DialogContent,
@@ -352,8 +353,12 @@ export function DocumentTools() {
                   <DiffView result={diffResult} />
                 </div>
               ) : outputText ? (
-                <div className="h-full rounded-lg border bg-muted px-4 py-3 text-sm whitespace-pre-wrap overflow-auto">
-                  {outputText}
+                <div className="h-full rounded-lg border bg-muted px-4 py-3 overflow-auto">
+                  {selectedMode === "Brain Dump" ? (
+                    <MarkdownRenderer content={outputText} />
+                  ) : (
+                    <p className="text-sm whitespace-pre-wrap">{outputText}</p>
+                  )}
                 </div>
               ) : (
                 <div className="h-full rounded-lg border bg-muted px-4 py-3 text-sm text-muted-foreground">

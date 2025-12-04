@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, Home, UserRound } from "lucide-react"
+import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, UserRound } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -37,12 +37,6 @@ import { NotFound } from "@/components/NotFound"
 
 // Menu items grouped by category
 const menuGroups = [
-  {
-    label: null,
-    items: [
-      { id: "home", title: "Home", icon: Home, href: "/" },
-    ],
-  },
   {
     label: "Writing Tools",
     items: [
@@ -101,10 +95,10 @@ function SidebarContentWrapper() {
   
   return (
     <SidebarContent>
-      {/* Logo */}
-      <div className="px-4 py-4 border-b border-border">
+      {/* Logo - clickable to home */}
+      <Link to="/" className="block px-4 py-4 border-b border-border hover:bg-accent transition-colors">
         <h2 className="text-lg font-bold">LK AI</h2>
-      </div>
+      </Link>
       
       {/* Menu Groups */}
       {menuGroups.map((group, groupIndex) => (
@@ -189,7 +183,6 @@ function AppContent() {
             <SidebarMenuItem>
               <SidebarMenuButton 
                 asChild
-                tooltip="Login"
                 isActive={currentPath === "/login"}
               >
                 <Link to="/login">

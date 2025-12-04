@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, UserRound } from "lucide-react"
+import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, UserRound, Layers } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -33,6 +33,7 @@ import { ApaReferenceGenerator } from "@/components/features/apa/ApaReferenceGen
 import { LoginPage } from "@/components/features/auth/LoginPage"
 import { SignupPage } from "@/components/features/auth/SignupPage"
 import { OtpPage } from "@/components/features/auth/OtpPage"
+import { FlashcardGenerator } from "@/components/features/flashcard/FlashcardGenerator"
 import { NotFound } from "@/components/layout/NotFound"
 
 // Menu items grouped by category
@@ -43,6 +44,12 @@ const menuGroups = [
       { id: "document", title: "Document Tools", icon: FileText, href: "/document" },
       { id: "word-finder", title: "Word Finder", icon: BookOpen, href: "/word-finder" },
       { id: "apa-reference", title: "APA Reference", icon: GraduationCap, href: "/apa-reference" },
+    ],
+  },
+  {
+    label: "Study Tools",
+    items: [
+      { id: "flashcard", title: "Flashcard Generator", icon: Layers, href: "/flashcard" },
     ],
   },
   {
@@ -78,6 +85,7 @@ const routeTitles: Record<string, string> = {
   "/regex-helper": "Regex Helper",
   "/linux-command": "GNU/Linux Command Helper",
   "/apa-reference": "APA 7th Reference Generator",
+  "/flashcard": "Flashcard Generator",
   "/history": "History",
   "/settings": "Settings",
   "/login": "Login",
@@ -208,6 +216,7 @@ function AppContent() {
             <Route path="/regex-helper" element={<RegexHelper />} />
             <Route path="/linux-command" element={<LinuxCommandAgent />} />
             <Route path="/apa-reference" element={<ApaReferenceGenerator />} />
+            <Route path="/flashcard" element={<FlashcardGenerator />} />
             <Route path="/history" element={<HistoryList />} />
             <Route path="/settings" element={<SettingsForm />} />
             <Route path="/login" element={<LoginPageWrapper />} />

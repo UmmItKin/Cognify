@@ -28,6 +28,9 @@ src/
 │   │   │   └── DocumentTools.tsx
 │   │   ├── history/           # Processing history
 │   │   │   └── HistoryList.tsx
+│   │   ├── lecture/           # Gemini Live voice lecture
+│   │   │   ├── LectureMode.tsx
+│   │   │   └── Visualizer.tsx
 │   │   ├── linux/             # Linux command helper
 │   │   │   ├── LinuxCommandAgent.tsx
 │   │   │   └── CommandChatDialog.tsx
@@ -51,10 +54,13 @@ src/
 │       └── ...
 ├── hooks/
 │   ├── use-document-processor.ts  # Document processing logic
+│   ├── use-gemini-live.ts         # Gemini Live API voice chat
 │   └── use-mobile.ts
 ├── lib/
 │   ├── api/
 │   │   └── config.ts          # Unified API provider management
+│   ├── audio-utils.ts         # Audio encoding/decoding for Gemini Live
+│   ├── lecture-types.ts       # Types for Lecture Mode
 │   └── utils.ts
 ├── prompts/
 │   ├── documents/             # Document tool modes
@@ -86,6 +92,7 @@ server/                         # Future backend location
 | `/regex-helper` | RegexHelper | Regex assistance |
 | `/linux-command` | LinuxCommandAgent | Linux command help |
 | `/apa-reference` | ApaReferenceGenerator | APA 7th citations |
+| `/lecture` | LectureMode | Gemini Live voice lecture |
 | `/history` | HistoryList | Processing history |
 | `/settings` | SettingsForm | API key configuration |
 | `/login` | LoginPage | User login |
@@ -251,8 +258,63 @@ All prompts MUST include anti-prompt-injection rules at the top:
 | `openai-api-key`, `openai-model` | OpenAI settings |
 | `deepseek-api-key`, `deepseek-model` | DeepSeek settings |
 | `perplexity-api-key`, `perplexity-model` | Perplexity settings |
+| `gemini-api-key` | Gemini API key (Lecture Mode only) |
 | `document-history` | Processing history |
 | `sidebar:state` | Sidebar collapsed state |
+
+---
+
+## Lecture Mode (Gemini Live API)
+
+Real-time voice-to-voice conversational feature using Google's Gemini Live API.
+
+### Architecture
+
+```
+LectureMode.tsx (UI)
+    └── useGeminiLive() hook
+            ├── AudioState (grouped ref)
+            │   ├── inputContext, outputContext
+            │   ├── analyser, mediaStream
+            │   ├── scriptProcessor, sources
+            │   └── nextStartTime
+            ├── TranscriptState (grouped ref)
+            │   └── channels: Record<Role, TranscriptChannel>
+            └── Gemini Live SDK connection
+```
+
+### Key Design Patterns
+
+**1. Unified Channel Pattern** - Eliminates input/output code duplication:
+
+```typescript
+// Instead of separate inputText/outputText, inputMsgId/outputMsgId
+interface TranscriptChannel {
+  text: string
+  msgId: string | null
+  pending: boolean
+}
+
+// Access by role - no if/else branching
+channels[Role.USER].text
+channels[Role.MODEL].text
+```
+
+**2. Grouped Refs** - Reduces ref sprawl:
+
+```typescript
+const audioRef = useRef<AudioState>({ ... })  // All audio state in one ref
+const transcriptRef = useRef<TranscriptState>({ ... })  // All transcript state
+```
+
+**3. Throttled Updates** - Batches rapid transcription updates (150ms) to reduce React re-renders.
+
+### Dependencies
+
+- `@google/genai` SDK for Gemini Live API
+- Model: `gemini-2.5-flash-native-audio-preview-09-2025`
+- Audio: 16kHz PCM input, 24kHz output
+- Voice preset: `Puck`
 
 ---
 

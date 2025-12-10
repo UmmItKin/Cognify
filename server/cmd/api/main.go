@@ -157,6 +157,7 @@ func main() {
 	admin := v1.Group("/admin", middleware.Protected(jwtConfig), middleware.AdminOnly())
 	admin.Get("/stats", adminHandler.GetStats)
 	admin.Get("/users", adminHandler.GetUsers)
+	admin.Delete("/users/:id", adminHandler.DeleteUser)
 
 	// Graceful shutdown
 	go func() {

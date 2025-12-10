@@ -87,3 +87,17 @@ export async function getAdminUsers(
 
   return result
 }
+
+/**
+ * Delete a user (admin only)
+ */
+export async function deleteAdminUser(userId: string): Promise<void> {
+  const response = await adminFetch(`/api/v1/admin/users/${userId}`, {
+    method: "DELETE",
+  })
+
+  if (!response.ok) {
+    const result = await response.json()
+    throw new Error(result.error || result.message || "Failed to delete user")
+  }
+}

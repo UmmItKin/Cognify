@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -140,4 +141,37 @@ func (r *AdminRepository) GetUsers(ctx context.Context, limit, offset int) ([]Us
 	}
 
 	return users, total, nil
+}
+
+// DeleteUser deletes a user and all their related data
+func (r *AdminRepository) DeleteUser(ctx context.Context, userID uuid.UUID) error {
+	// Use transaction to ensure all deletes succeed or none
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	// Delete flashcards first (foreign key constraint)
+	_, err = tx.Exec(ctx, `
+		DELETE FROM flashcards 
+		WHERE set_id IN (SELECT id FROM flashcard_sets WHERE user_id = $1)
+	`, userID)
+	if err != nil {
+		return err
+	}
+
+	// Delete flashcard sets
+	_, err = tx.Exec(ctx, `DELETE FROM flashcard_sets WHERE user_id = $1`, userID)
+	if err != nil {
+		return err
+	}
+
+	// Delete user
+	_, err = tx.Exec(ctx, `DELETE FROM users WHERE id = $1`, userID)
+	if err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
 }

@@ -8,6 +8,7 @@ import { isAuthenticated, getStoredUser } from "@/lib/api/auth"
 import {
   getAdminStats,
   getAdminUsers,
+  deleteAdminUser,
   type AdminStats,
   type UserSummary,
 } from "@/lib/api/admin"
@@ -113,6 +114,31 @@ export function AdminDashboard() {
   const handlePageChange = (newPage: number) => {
     setUsersPage(newPage)
     loadUsers(newPage)
+  }
+
+  // Delete user
+  const handleDeleteUser = async (userId: string, email: string) => {
+    const currentUser = getStoredUser()
+    if (currentUser?.id === userId) {
+      toast.error("Cannot delete your own account")
+      return
+    }
+
+    if (!confirm(`確定要刪除用戶 ${email} 嗎？\n\n此操作會刪除該用戶的所有數據，包括 flashcards。此操作無法撤銷。`)) {
+      return
+    }
+
+    try {
+      await deleteAdminUser(userId)
+      toast.success("User deleted successfully")
+      // Refresh data
+      loadStats()
+      loadUsers(usersPage)
+    } catch (error) {
+      toast.error("Failed to delete user", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+    }
   }
 
   if (isLoading) {
@@ -244,10 +270,15 @@ export function AdminDashboard() {
                     <th className="px-4 py-3 text-center text-sm font-medium">Sets</th>
                     <th className="px-4 py-3 text-center text-sm font-medium">Cards</th>
                     <th className="px-4 py-3 text-left text-sm font-medium">Joined</th>
+                    <th className="px-4 py-3 text-center text-sm font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {users.map((user) => (
+                  {users.map((user) => {
+                    const currentUser = getStoredUser()
+                    const isCurrentUser = currentUser?.id === user.id
+                    
+                    return (
                     <tr key={user.id} className="hover:bg-muted/50">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
@@ -257,6 +288,11 @@ export function AdminDashboard() {
                           <span className="font-medium">
                             {user.display_name || "No name"}
                           </span>
+                          {isCurrentUser && (
+                            <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                              You
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
@@ -279,8 +315,20 @@ export function AdminDashboard() {
                           day: "numeric",
                         })}
                       </td>
+                      <td className="px-4 py-3 text-center">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={isCurrentUser}
+                          onClick={() => handleDeleteUser(user.id, user.email)}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          title={isCurrentUser ? "Cannot delete yourself" : "Delete user"}
+                        >
+                          <Icon icon="lucide:trash-2" className="size-4" />
+                        </Button>
+                      </td>
                     </tr>
-                  ))}
+                  )})}
                 </tbody>
               </table>
             </div>

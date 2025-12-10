@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
 
 	"github.com/UmmItKin/humanizeAI/server/internal/repository"
 )
@@ -51,5 +52,34 @@ func (h *AdminHandler) GetUsers(c *fiber.Ctx) error {
 		"total":  total,
 		"limit":  limit,
 		"offset": offset,
+	})
+}
+
+// DeleteUser deletes a user and all their data
+func (h *AdminHandler) DeleteUser(c *fiber.Ctx) error {
+	userIDStr := c.Params("id")
+	userID, err := uuid.Parse(userIDStr)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Invalid user ID",
+		})
+	}
+
+	// Get current admin's ID to prevent self-deletion
+	currentUserID := c.Locals("userID").(uuid.UUID)
+	if userID == currentUserID {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Cannot delete your own account",
+		})
+	}
+
+	if err := h.repo.DeleteUser(c.Context(), userID); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to delete user",
+		})
+	}
+
+	return c.JSON(fiber.Map{
+		"message": "User deleted successfully",
 	})
 }

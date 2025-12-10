@@ -2,16 +2,27 @@
 
 ## Project Overview
 
-Astro + React SPA for AI-powered text/document tools using multiple LLM backends (Grok, OpenAI-compatible, DeepSeek, Perplexity). The user uses **Bun** as package manager and **Nushell** as shell.
+Astro + React SPA for AI-powered text/document tools using multiple LLM backends (Grok, OpenAI-compatible, DeepSeek, Perplexity, Gemini). The user uses **Bun** as package manager and **Nushell** as shell.
 
 ## Tech Stack
 
+### Frontend
 - **Framework**: Astro 5 SSR + React 19 (`client:only="react"`)
 - **Styling**: Tailwind CSS v4 + shadcn/ui (new-york) + Radix UI
 - **Routing**: React Router DOM v7 (SPA inside `AppWrapper.tsx`)
-- **State**: localStorage (API keys, settings, history)
+- **State**: localStorage (API keys, settings, history) + React Context (auth)
 - **API Management**: Centralized in `src/lib/api/config.ts`
-- **Deployment**: Vercel (default) or Docker/VPS (switch adapter in `astro.config.mjs`)
+
+### Backend
+- **Language**: Go 1.25
+- **Framework**: Fiber v2.52
+- **Database**: PostgreSQL 17
+- **Auth**: JWT (golang-jwt/jwt/v5) + bcrypt
+- **Hot Reload**: air (development)
+
+### Deployment
+- **Development**: `make dev` (Docker Compose with all services)
+- **Production**: Vercel (frontend) or Docker/VPS (full stack)
 
 ## Project Structure
 
@@ -26,6 +37,8 @@ src/
 │   │   │   └── login-form.tsx, signup-form.tsx, otp-form.tsx
 │   │   ├── document/          # Document processing
 │   │   │   └── DocumentTools.tsx
+│   │   ├── flashcard/         # Flashcard generator (PDF + Gemini)
+│   │   │   └── FlashcardGenerator.tsx
 │   │   ├── history/           # Processing history
 │   │   │   └── HistoryList.tsx
 │   │   ├── lecture/           # Gemini Live voice lecture
@@ -43,7 +56,7 @@ src/
 │   │   └── word-finder/       # Word alternatives
 │   │       └── WordFinder.tsx
 │   ├── layout/                # Layout components
-│   │   ├── AppWrapper.tsx     # Main SPA router
+│   │   ├── AppWrapper.tsx     # Main SPA router + AuthProvider
 │   │   ├── sidebar.tsx        # Overlay sidebar
 │   │   ├── HomePage.tsx
 │   │   ├── FooterReact.tsx
@@ -53,12 +66,14 @@ src/
 │       ├── markdown-renderer.tsx  # Styled markdown output
 │       └── ...
 ├── hooks/
+│   ├── use-auth.tsx           # Auth context & hook
 │   ├── use-document-processor.ts  # Document processing logic
 │   ├── use-gemini-live.ts         # Gemini Live API voice chat
 │   └── use-mobile.ts
 ├── lib/
 │   ├── api/
-│   │   └── config.ts          # Unified API provider management
+│   │   ├── config.ts          # LLM API provider management
+│   │   └── auth.ts            # Backend auth API client
 │   ├── audio-utils.ts         # Audio encoding/decoding for Gemini Live
 │   ├── lecture-types.ts       # Types for Lecture Mode
 │   └── utils.ts
@@ -77,8 +92,27 @@ src/
 │   └── api/fetch-url.ts       # CORS proxy for URL fetching
 └── styles/global.css          # Tailwind + oklch color variables
 
-server/                         # Future backend location
-└── README.md
+server/                         # Go Backend
+├── cmd/api/main.go            # Entry point
+├── internal/
+│   ├── config/config.go       # Environment configuration
+│   ├── database/
+│   │   ├── database.go        # PostgreSQL connection pool
+│   │   └── migrations/        # SQL migration files
+│   ├── handlers/
+│   │   └── auth.go            # Auth HTTP handlers
+│   ├── middleware/
+│   │   └── auth.go            # JWT middleware
+│   ├── models/                # Data models
+│   │   ├── user.go
+│   │   ├── flashcard.go
+│   │   └── history.go
+│   └── repository/
+│       └── user.go            # User CRUD operations
+├── docker-compose.yml         # Database only
+├── Dockerfile.dev             # Development with air
+├── go.mod, go.sum
+└── .air.toml                  # Hot reload config
 ```
 
 ## Routes (in AppWrapper.tsx)
@@ -98,8 +132,11 @@ server/                         # Future backend location
 | `/login` | LoginPage | User login |
 | `/signup` | SignupPage | User registration |
 | `/otp` | OtpPage | OTP verification |
+| `/flashcard` | FlashcardGenerator | Flashcard generator |
 
-## Development Commands (Bun)
+## Development Commands
+
+### Frontend (Bun)
 
 ```bash
 bun install          # Install dependencies
@@ -109,27 +146,56 @@ bun run preview      # Preview production build
 bunx tsc --noEmit    # Type check
 ```
 
-## Docker Deployment
+### Full Stack (Docker Compose)
 
 ```bash
-# Production mode
-docker compose up -d --build
+# Start all services (PostgreSQL + Go API + Astro Frontend)
+make dev
+# Or: docker compose --profile dev up
 
-# Development mode (watch + hot reload)
-docker compose --profile dev up --build humanizeai-dev
+# Rebuild and restart
+docker compose --profile dev up -d --build
 
 # View logs
-docker compose logs -f
+docker compose --profile dev logs -f
+docker compose --profile dev logs api --tail 50
+docker compose --profile dev logs frontend --tail 50
 
-# Stop
-docker compose down
+# Stop all
+docker compose --profile dev down
+
+# Production mode (with nginx)
+docker compose --profile prod up -d --build
+```
+
+### Backend Only (Go)
+
+```bash
+cd server
+go mod tidy          # Update dependencies
+go run cmd/api/main.go  # Run without Docker
+```
+
+## Docker Architecture
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    Docker Compose                        │
+├─────────────────────────────────────────────────────────┤
+│  humanizeai-frontend (port 4321)                        │
+│  └── Astro + React (bun run dev --host)                 │
+├─────────────────────────────────────────────────────────┤
+│  humanizeai-api (port 8081)                             │
+│  └── Go + Fiber + air (hot reload)                      │
+├─────────────────────────────────────────────────────────┤
+│  humanizeai-db (port 5432)                              │
+│  └── PostgreSQL 17                                      │
+└─────────────────────────────────────────────────────────┘
 ```
 
 The Dockerfile uses multi-stage builds:
 - `builder` + `runner` stages → Production (optimized build)
 - `dev` stage → Development (watch mode with volume mounts)
-
-Note: Dockerfile auto-switches to Node adapter; no manual config change needed.
 
 ## Multi-Provider API Pattern
 
@@ -258,9 +324,11 @@ All prompts MUST include anti-prompt-injection rules at the top:
 | `openai-api-key`, `openai-model` | OpenAI settings |
 | `deepseek-api-key`, `deepseek-model` | DeepSeek settings |
 | `perplexity-api-key`, `perplexity-model` | Perplexity settings |
-| `gemini-api-key` | Gemini API key (Lecture Mode only) |
+| `gemini-api-key` | Gemini API key (Lecture Mode + Flashcard) |
 | `document-history` | Processing history |
 | `sidebar:state` | Sidebar collapsed state |
+| `auth-token` | JWT authentication token |
+| `auth-user` | Cached user data (JSON) |
 
 ---
 
@@ -315,6 +383,103 @@ const transcriptRef = useRef<TranscriptState>({ ... })  // All transcript state
 - Model: `gemini-2.5-flash-native-audio-preview-09-2025`
 - Audio: 16kHz PCM input, 24kHz output
 - Voice preset: `Puck`
+
+---
+
+## Backend API (Go + Fiber)
+
+### API Endpoints
+
+#### Authentication (`/api/v1/auth`)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| POST | `/register` | - | Register new user |
+| POST | `/login` | - | Login and get JWT token |
+| GET | `/me` | JWT | Get current user info |
+| PUT | `/profile` | JWT | Update display name |
+| PUT | `/password` | JWT | Change password |
+
+#### Request/Response Examples
+
+```bash
+# Register
+curl -X POST http://localhost:8081/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"user@example.com","password":"SecurePass123!","name":"User Name"}'
+
+# Login
+curl -X POST http://localhost:8081/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"user@example.com","password":"SecurePass123!"}'
+
+# Get current user (with JWT)
+curl http://localhost:8081/api/v1/auth/me \
+  -H "Authorization: Bearer <token>"
+```
+
+### Frontend Auth Integration
+
+```typescript
+// src/lib/api/auth.ts - API client
+import { login, register, logout, getCurrentUser } from "@/lib/api/auth"
+
+// src/hooks/use-auth.tsx - React Context
+import { useAuth, AuthProvider } from "@/hooks/use-auth"
+
+// Usage in components
+const { user, isAuthenticated, login, logout } = useAuth()
+```
+
+### Database Schema
+
+```sql
+-- Users table
+CREATE TABLE users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    display_name VARCHAR(100),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Flashcard sets (for Step 3)
+CREATE TABLE flashcard_sets (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    source_type VARCHAR(50), -- 'pdf', 'text', 'url'
+    source_name VARCHAR(255),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Individual flashcards
+CREATE TABLE flashcards (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    set_id UUID REFERENCES flashcard_sets(id) ON DELETE CASCADE,
+    front TEXT NOT NULL,
+    back TEXT NOT NULL,
+    position INTEGER DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+```
+
+### Environment Variables
+
+```bash
+# Backend (.env or docker-compose.yml)
+PORT=8081
+ENV=development
+DATABASE_URL=postgres://humanize:humanize_secret@postgres:5432/humanizeai?sslmode=disable
+JWT_SECRET=your-secret-key-change-in-production
+JWT_EXPIRY=24h
+CORS_ORIGINS=http://localhost:4321,http://localhost:3000
+
+# Frontend (PUBLIC_ prefix for client-side access)
+PUBLIC_API_URL=http://localhost:8081
+```
 
 ---
 

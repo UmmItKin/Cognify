@@ -111,11 +111,13 @@ server/                         # Go Backend
 │   ├── models/                # Data models
 │   │   ├── user.go
 │   │   ├── flashcard.go
+│   │   ├── invite_code.go
 │   │   └── history.go
 │   └── repository/
 │       ├── user.go            # User CRUD operations
 │       ├── admin.go           # Admin stats & user management
-│       └── flashcard.go       # Flashcard CRUD operations
+│       ├── flashcard.go       # Flashcard CRUD operations
+│       └── invite_code.go     # Invite code CRUD (bcrypt hashed)
 ├── docker-compose.yml         # Database only
 ├── Dockerfile.dev             # Development with air
 ├── go.mod, go.sum
@@ -441,14 +443,33 @@ const transcriptRef = useRef<TranscriptState>({ ... })  // All transcript state
 | GET | `/stats` | Admin | Get platform statistics |
 | GET | `/users` | Admin | List all users with pagination |
 | DELETE | `/users/:id` | Admin | Delete a user (cascades to flashcards) |
+| GET | `/invite-codes` | Admin | List all invite codes |
+| POST | `/invite-codes` | Admin | Create new invite code |
+| PUT | `/invite-codes/:id` | Admin | Update invite code |
+| DELETE | `/invite-codes/:id` | Admin | Delete invite code |
+
+#### Invite Code System
+
+Registration requires a valid invite code. Codes are **bcrypt hashed** in the database for security.
+
+**Features:**
+- `code_hint`: Shows first 3 characters + `***` (e.g., `WEL***`) for identification
+- `max_uses`: 0 = unlimited, otherwise limits usage count
+- `is_active`: Can be toggled to disable without deleting
+- Default code `WELCOME2025` created on first startup if no codes exist
+
+**Security:**
+- Plaintext code shown **only once** when created (copy immediately!)
+- Hash stored in database, original code cannot be recovered
+- Usage tracked per user in `invite_code_usage` table
 
 #### Request/Response Examples
 
 ```bash
-# Register (display_name is optional)
+# Register (requires invite_code, display_name is optional)
 curl -X POST http://localhost:8081/api/v1/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"SecurePass123!","display_name":"User Name"}'
+  -d '{"email":"user@example.com","password":"SecurePass123!","invite_code":"WELCOME2025","display_name":"User Name"}'
 
 # Login
 curl -X POST http://localhost:8081/api/v1/auth/login \
@@ -458,6 +479,13 @@ curl -X POST http://localhost:8081/api/v1/auth/login \
 # Get current user (with JWT)
 curl http://localhost:8081/api/v1/auth/me \
   -H "Authorization: Bearer <token>"
+
+# Create invite code (admin only)
+curl -X POST http://localhost:8081/api/v1/admin/invite-codes \
+  -H "Authorization: Bearer <admin-token>" \
+  -H "Content-Type: application/json" \
+  -d '{"code":"NEWCODE2025","description":"For beta testers","max_uses":50}'
+# Response includes plaintext code (only time it's shown!)
 ```
 
 ### Frontend Auth Integration
@@ -506,6 +534,29 @@ CREATE TABLE flashcards (
     back TEXT NOT NULL,
     position INTEGER DEFAULT 0,
     created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Invite codes (hashed)
+CREATE TABLE invite_codes (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    code_hash VARCHAR(255) NOT NULL UNIQUE,
+    code_hint VARCHAR(10),         -- First 3 chars + *** (e.g., "WEL***")
+    description VARCHAR(255),
+    max_uses INT DEFAULT 0,        -- 0 = unlimited
+    current_uses INT DEFAULT 0,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Track invite code usage per user
+CREATE TABLE invite_code_usage (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    invite_code_id UUID NOT NULL REFERENCES invite_codes(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    used_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(user_id)  -- Each user can only use one invite code
 );
 ```
 

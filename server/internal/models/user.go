@@ -1,0 +1,51 @@
+package models
+
+import (
+	"time"
+
+	"github.com/go-playground/validator/v10"
+)
+
+// Validate is a shared validator instance
+var Validate = validator.New()
+
+// User represents a user in the database
+type User struct {
+	ID           string    `json:"id"`
+	Email        string    `json:"email" validate:"required,email"`
+	PasswordHash string    `json:"-"` // Never expose in JSON
+	DisplayName  string    `json:"display_name" validate:"max=100"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+// UserSetting represents a user's API settings
+type UserSetting struct {
+	ID              string    `json:"id"`
+	UserID          string    `json:"user_id"`
+	Provider        string    `json:"provider" validate:"required,oneof=grok openai deepseek perplexity gemini"`
+	EncryptedAPIKey string    `json:"-"` // Never expose in JSON
+	Model           string    `json:"model"`
+	Priority        int       `json:"priority"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
+}
+
+// RegisterRequest represents registration payload
+type RegisterRequest struct {
+	Email       string `json:"email" validate:"required,email"`
+	Password    string `json:"password" validate:"required,min=8"`
+	DisplayName string `json:"display_name" validate:"max=100"`
+}
+
+// LoginRequest represents login payload
+type LoginRequest struct {
+	Email    string `json:"email" validate:"required,email"`
+	Password string `json:"password" validate:"required"`
+}
+
+// AuthResponse represents authentication response
+type AuthResponse struct {
+	Token string `json:"token"`
+	User  *User  `json:"user"`
+}

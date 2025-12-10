@@ -1,0 +1,146 @@
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/cors"
+	"github.com/gofiber/fiber/v2/middleware/logger"
+	"github.com/gofiber/fiber/v2/middleware/recover"
+
+	"github.com/UmmItKin/humanizeAI/server/internal/config"
+	"github.com/UmmItKin/humanizeAI/server/internal/database"
+)
+
+func main() {
+	// Load configuration
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("Failed to load config: %v", err)
+	}
+
+	// Connect to database
+	db, err := database.New(cfg.DatabaseURL)
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
+	defer db.Close()
+
+	log.Println("✅ Connected to PostgreSQL")
+
+	// Run migrations
+	if err := db.Migrate(context.Background()); err != nil {
+		log.Fatalf("Failed to run migrations: %v", err)
+	}
+	log.Println("✅ Database migrations completed")
+
+	// Create Fiber app
+	app := fiber.New(fiber.Config{
+		AppName:      "HumanizeAI API",
+		ErrorHandler: errorHandler,
+	})
+
+	// Middleware
+	app.Use(recover.New())
+	app.Use(logger.New(logger.Config{
+		Format: "${time} | ${status} | ${latency} | ${method} ${path}\n",
+	}))
+	app.Use(cors.New(cors.Config{
+		AllowOrigins:     cfg.CORSOrigins,
+		AllowHeaders:     "Origin, Content-Type, Accept, Authorization",
+		AllowMethods:     "GET, POST, PUT, DELETE, OPTIONS",
+		AllowCredentials: true,
+	}))
+
+	// Root endpoint
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{
+			"name":    "HumanizeAI API",
+			"version": "1.0.0",
+			"status":  "running",
+			"docs": fiber.Map{
+				"health": "/health",
+				"api":    "/api/v1",
+			},
+		})
+	})
+
+	// Health check
+	app.Get("/health", func(c *fiber.Ctx) error {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+
+		if err := db.Health(ctx); err != nil {
+			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+				"status":   "unhealthy",
+				"database": "disconnected",
+			})
+		}
+
+		return c.JSON(fiber.Map{
+			"status":   "healthy",
+			"database": "connected",
+		})
+	})
+
+	// API v1 routes
+	v1 := app.Group("/api/v1")
+	
+	// Public routes (no auth required)
+	v1.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{
+			"message": "HumanizeAI API v1",
+			"version": "1.0.0",
+		})
+	})
+
+	// TODO: Add routes
+	// setupAuthRoutes(v1, db, cfg)
+	// setupUserRoutes(v1, db, cfg)
+	// setupFlashcardRoutes(v1, db, cfg)
+	// setupHistoryRoutes(v1, db, cfg)
+
+	// Graceful shutdown
+	go func() {
+		if err := app.Listen(":" + cfg.Port); err != nil {
+			log.Fatalf("Failed to start server: %v", err)
+		}
+	}()
+
+	log.Printf("🚀 Server running on http://localhost:%s", cfg.Port)
+	log.Printf("📖 Environment: %s", cfg.Env)
+
+	// Wait for interrupt signal
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+
+	log.Println("Shutting down server...")
+
+	if err := app.ShutdownWithTimeout(10 * time.Second); err != nil {
+		log.Fatalf("Server forced to shutdown: %v", err)
+	}
+
+	log.Println("Server exited")
+}
+
+// errorHandler handles errors globally
+func errorHandler(c *fiber.Ctx, err error) error {
+	code := fiber.StatusInternalServerError
+	message := "Internal Server Error"
+
+	if e, ok := err.(*fiber.Error); ok {
+		code = e.Code
+		message = e.Message
+	}
+
+	return c.Status(code).JSON(fiber.Map{
+		"error":   true,
+		"message": message,
+	})
+}

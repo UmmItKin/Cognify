@@ -1,4 +1,6 @@
-import { GalleryVerticalEnd } from "lucide-react"
+import { useState } from "react"
+import { GalleryVerticalEnd, Loader2 } from "lucide-react"
+import { toast } from "sonner"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -10,6 +12,7 @@ import {
   FieldSeparator,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { useAuth } from "@/hooks/use-auth"
 
 interface LoginFormProps extends React.ComponentProps<"div"> {
   onLoginSuccess?: () => void
@@ -22,10 +25,33 @@ export function LoginForm({
   onNavigateSignup,
   ...props
 }: LoginFormProps) {
-  const handleSubmit = (e: React.FormEvent) => {
+  const { login } = useAuth()
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [isLoading, setIsLoading] = useState(false)
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Hardcoded: just go to OTP
-    onLoginSuccess?.()
+    console.log("Login form submitted", { email, password: "***" })
+    
+    if (!email || !password) {
+      toast.error("Please enter email and password")
+      return
+    }
+
+    setIsLoading(true)
+    try {
+      console.log("Calling login API...")
+      await login(email, password)
+      console.log("Login successful!")
+      toast.success("Login successful!")
+      onLoginSuccess?.()
+    } catch (error) {
+      console.error("Login error:", error)
+      toast.error(error instanceof Error ? error.message : "Login failed")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -56,11 +82,31 @@ export function LoginForm({
               id="email"
               type="email"
               placeholder="m@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={isLoading}
               required
+              autoComplete="email"
             />
           </Field>
           <Field>
-            <Button type="submit">Login</Button>
+            <FieldLabel htmlFor="password">Password</FieldLabel>
+            <Input
+              id="password"
+              type="password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={isLoading}
+              required
+              autoComplete="current-password"
+            />
+          </Field>
+          <Field>
+            <Button type="submit" disabled={isLoading} className="w-full">
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Login
+            </Button>
           </Field>
           <FieldSeparator>Or</FieldSeparator>
           <Field className="grid gap-4 grid-cols-2">

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, UserRound, Layers, Sparkles, Mic } from "lucide-react"
+import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, UserRound, Layers, Sparkles, Mic, LogOut } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -19,6 +19,7 @@ import { Footer } from "@/components/layout/FooterReact"
 import { Toaster } from "sonner"
 import { useState } from "react"
 import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from "react-router-dom"
+import { AuthProvider, useAuth } from "@/hooks/use-auth"
 
 // Import all section components
 import { HomePage } from "@/components/layout/HomePage"
@@ -158,12 +159,8 @@ function LoginPageWrapper() {
       navigate("/signup")
       return
     }
-    if (section === "otp") {
-      navigate("/otp")
-      return
-    }
-    const path = allMenuItems.find(item => item.id === section)?.href || "/"
-    navigate(path)
+    // After successful login, go to home
+    navigate("/")
   }} />
 }
 
@@ -174,13 +171,60 @@ function SignupPageWrapper() {
       navigate("/login")
       return
     }
-    if (section === "otp") {
-      navigate("/otp")
-      return
-    }
-    const path = allMenuItems.find(item => item.id === section)?.href || "/"
-    navigate(path)
+    // After successful signup, go to home
+    navigate("/")
   }} />
+}
+
+function SidebarFooterContent() {
+  const { user, isAuthenticated, logout } = useAuth()
+  const location = useLocation()
+  const currentPath = location.pathname
+  const navigate = useNavigate()
+
+  const handleLogout = () => {
+    logout()
+    navigate("/")
+  }
+
+  if (isAuthenticated && user) {
+    return (
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <div className="flex items-center gap-2 px-2 py-1.5 text-sm">
+              <UserRound className="h-4 w-4" />
+              <span className="truncate">{user.display_name || user.email}</span>
+            </div>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={handleLogout}>
+              <LogOut className="h-4 w-4" />
+              <span>Logout</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    )
+  }
+
+  return (
+    <SidebarFooter>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton 
+            asChild
+            isActive={currentPath === "/login"}
+          >
+            <Link to="/login">
+              <UserRound />
+              <span>Login</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    </SidebarFooter>
+  )
 }
 
 function AppContent() {
@@ -197,21 +241,7 @@ function AppContent() {
     >
       <Sidebar>
         <SidebarContentWrapper />
-        <SidebarFooter>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton 
-                asChild
-                isActive={currentPath === "/login"}
-              >
-                <Link to="/login">
-                  <UserRound />
-                  <span>Login</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarFooter>
+        <SidebarFooterContent />
       </Sidebar>
       <SidebarInset className="flex flex-col min-h-screen">
         <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
@@ -248,7 +278,9 @@ function AppContent() {
 export function AppWrapper() {
   return (
     <BrowserRouter>
-      <AppContent />
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
     </BrowserRouter>
   )
 }

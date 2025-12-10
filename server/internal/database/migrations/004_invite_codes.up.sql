@@ -5,6 +5,7 @@
 CREATE TABLE IF NOT EXISTS invite_codes (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     code_hash VARCHAR(255) NOT NULL UNIQUE,
+    code_hint VARCHAR(10),         -- First 3 chars + *** for identification
     description VARCHAR(255),
     max_uses INT DEFAULT 0,        -- 0 = unlimited
     current_uses INT DEFAULT 0,
@@ -13,6 +14,9 @@ CREATE TABLE IF NOT EXISTS invite_codes (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Add code_hint column if table already exists (for existing databases)
+ALTER TABLE invite_codes ADD COLUMN IF NOT EXISTS code_hint VARCHAR(10);
 
 -- Track which user used which invite code
 CREATE TABLE IF NOT EXISTS invite_code_usage (

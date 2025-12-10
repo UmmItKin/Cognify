@@ -6,6 +6,7 @@ import "time"
 type InviteCode struct {
 	ID          string    `json:"id"`
 	CodeHash    string    `json:"-"` // Never expose hash
+	CodeHint    string    `json:"code_hint"` // First 3 chars + *** for identification
 	Description string    `json:"description"`
 	MaxUses     int       `json:"max_uses"`     // 0 = unlimited
 	CurrentUses int       `json:"current_uses"`
@@ -41,6 +42,7 @@ type UpdateInviteCodeRequest struct {
 // InviteCodeResponse represents invite code response (with masked code info)
 type InviteCodeResponse struct {
 	ID          string    `json:"id"`
+	CodeHint    string    `json:"code_hint"` // e.g. "WEL***"
 	Description string    `json:"description"`
 	MaxUses     int       `json:"max_uses"`
 	CurrentUses int       `json:"current_uses"`

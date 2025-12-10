@@ -554,6 +554,7 @@ export function AdminDashboard() {
             <table className="w-full">
               <thead className="border-b bg-muted/50">
                 <tr>
+                  <th className="px-4 py-3 text-left text-sm font-medium">Code</th>
                   <th className="px-4 py-3 text-left text-sm font-medium">Description</th>
                   <th className="px-4 py-3 text-center text-sm font-medium">Usage</th>
                   <th className="px-4 py-3 text-center text-sm font-medium">Status</th>
@@ -569,10 +570,13 @@ export function AdminDashboard() {
                         <div className="rounded-full bg-primary/10 p-2">
                           <Icon icon="lucide:ticket" className="size-4 text-primary" />
                         </div>
-                        <span className="font-medium">
-                          {code.description || "No description"}
-                        </span>
+                        <code className="rounded bg-muted px-2 py-1 font-mono text-sm">
+                          {code.code_hint || "???***"}
+                        </code>
                       </div>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">
+                      {code.description || "-"}
                     </td>
                     <td className="px-4 py-3 text-center">
                       <span className="inline-flex items-center rounded-full bg-blue-500/10 px-2 py-1 text-xs font-medium text-blue-500">

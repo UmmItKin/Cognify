@@ -43,6 +43,14 @@ func verifyCode(code, hash string) bool {
 	return err == nil
 }
 
+// generateCodeHint creates a hint from the code (e.g., "WELCOME" -> "WEL***")
+func generateCodeHint(code string) string {
+	if len(code) <= 3 {
+		return code + "***"
+	}
+	return code[:3] + "***"
+}
+
 // Create creates a new invite code
 func (r *InviteCodeRepository) Create(ctx context.Context, code string, description string, maxUses int, createdBy *string) (*models.InviteCode, error) {
 	// Hash the code
@@ -51,7 +59,11 @@ func (r *InviteCodeRepository) Create(ctx context.Context, code string, descript
 		return nil, err
 	}
 
+	// Generate code hint for identification
+	codeHint := generateCodeHint(code)
+
 	inviteCode := &models.InviteCode{
+		CodeHint:    codeHint,
 		Description: description,
 		MaxUses:     maxUses,
 		CurrentUses: 0,
@@ -60,12 +72,12 @@ func (r *InviteCodeRepository) Create(ctx context.Context, code string, descript
 	}
 
 	query := `
-		INSERT INTO invite_codes (code_hash, description, max_uses, current_uses, is_active, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		INSERT INTO invite_codes (code_hash, code_hint, description, max_uses, current_uses, is_active, created_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING id, created_at, updated_at`
 
 	err = r.db.QueryRowContext(ctx, query,
-		codeHash, description, maxUses, 0, true, createdBy,
+		codeHash, codeHint, description, maxUses, 0, true, createdBy,
 	).Scan(&inviteCode.ID, &inviteCode.CreatedAt, &inviteCode.UpdatedAt)
 
 	if err != nil {
@@ -162,7 +174,7 @@ func (r *InviteCodeRepository) GetAll(ctx context.Context, limit, offset int) ([
 	}
 
 	query := `
-		SELECT id, description, max_uses, current_uses, is_active, created_by, created_at, updated_at
+		SELECT id, code_hint, description, max_uses, current_uses, is_active, created_by, created_at, updated_at
 		FROM invite_codes
 		ORDER BY created_at DESC
 		LIMIT $1 OFFSET $2`
@@ -176,8 +188,10 @@ func (r *InviteCodeRepository) GetAll(ctx context.Context, limit, offset int) ([
 	var codes []models.InviteCode
 	for rows.Next() {
 		var code models.InviteCode
+		var codeHint *string
 		err := rows.Scan(
 			&code.ID,
+			&codeHint,
 			&code.Description,
 			&code.MaxUses,
 			&code.CurrentUses,
@@ -189,6 +203,9 @@ func (r *InviteCodeRepository) GetAll(ctx context.Context, limit, offset int) ([
 		if err != nil {
 			return nil, 0, err
 		}
+		if codeHint != nil {
+			code.CodeHint = *codeHint
+		}
 		codes = append(codes, code)
 	}
 
@@ -198,13 +215,15 @@ func (r *InviteCodeRepository) GetAll(ctx context.Context, limit, offset int) ([
 // GetByID returns a specific invite code
 func (r *InviteCodeRepository) GetByID(ctx context.Context, id string) (*models.InviteCode, error) {
 	query := `
-		SELECT id, description, max_uses, current_uses, is_active, created_by, created_at, updated_at
+		SELECT id, code_hint, description, max_uses, current_uses, is_active, created_by, created_at, updated_at
 		FROM invite_codes
 		WHERE id = $1`
 
 	var code models.InviteCode
+	var codeHint *string
 	err := r.db.QueryRowContext(ctx, query, id).Scan(
 		&code.ID,
+		&codeHint,
 		&code.Description,
 		&code.MaxUses,
 		&code.CurrentUses,
@@ -218,6 +237,9 @@ func (r *InviteCodeRepository) GetByID(ctx context.Context, id string) (*models.
 	}
 	if err != nil {
 		return nil, err
+	}
+	if codeHint != nil {
+		code.CodeHint = *codeHint
 	}
 
 	return &code, nil

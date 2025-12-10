@@ -114,6 +114,7 @@ func (h *AdminHandler) GetInviteCodes(c *fiber.Ctx) error {
 	for _, code := range codes {
 		response = append(response, models.InviteCodeResponse{
 			ID:          code.ID,
+			CodeHint:    code.CodeHint,
 			Description: code.Description,
 			MaxUses:     code.MaxUses,
 			CurrentUses: code.CurrentUses,
@@ -162,6 +163,7 @@ func (h *AdminHandler) CreateInviteCode(c *fiber.Ctx) error {
 		"invite_code": models.InviteCodeWithCode{
 			InviteCodeResponse: models.InviteCodeResponse{
 				ID:          code.ID,
+				CodeHint:    code.CodeHint,
 				Description: code.Description,
 				MaxUses:     code.MaxUses,
 				CurrentUses: code.CurrentUses,
@@ -211,6 +213,7 @@ func (h *AdminHandler) UpdateInviteCode(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{
 		"invite_code": models.InviteCodeResponse{
 			ID:          code.ID,
+			CodeHint:    code.CodeHint,
 			Description: code.Description,
 			MaxUses:     code.MaxUses,
 			CurrentUses: code.CurrentUses,

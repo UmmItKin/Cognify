@@ -106,6 +106,7 @@ export async function deleteAdminUser(userId: string): Promise<void> {
 
 export interface InviteCode {
   id: string
+  code_hint: string  // e.g., "WEL***"
   description: string
   max_uses: number
   current_uses: number

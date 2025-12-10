@@ -25,7 +25,7 @@ import { AuthProvider, useAuth } from "@/hooks/use-auth"
 import { HomePage } from "@/components/layout/HomePage"
 import { DocumentTools } from "@/components/features/document/DocumentTools"
 import { HistoryList } from "@/components/features/history/HistoryList"
-import { SettingsForm } from "@/components/features/settings/SettingsForm"
+import { AdminSettings } from "@/components/features/settings/AdminSettings"
 import { WordFinder } from "@/components/features/word-finder/WordFinder"
 import { TranslateInterface } from "@/components/features/translate/TranslateInterface"
 import { RegexHelper } from "@/components/features/regex/RegexHelper"
@@ -80,7 +80,6 @@ const menuGroups = [
     label: "You",
     items: [
       { id: "history", title: "History", icon: History, href: "/history" },
-      { id: "settings", title: "Settings", icon: Settings, href: "/settings" },
     ],
   },
 ]
@@ -193,19 +192,32 @@ function SidebarFooterContent() {
     return (
       <SidebarFooter>
         <SidebarMenu>
-          {/* Admin link for admin users */}
+          {/* Admin links for admin users */}
           {user.is_admin && (
-            <SidebarMenuItem>
-              <SidebarMenuButton 
-                asChild
-                isActive={currentPath === "/admin"}
-              >
-                <Link to="/admin">
-                  <Shield className="h-4 w-4" />
-                  <span>Admin Dashboard</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            <>
+              <SidebarMenuItem>
+                <SidebarMenuButton 
+                  asChild
+                  isActive={currentPath === "/settings"}
+                >
+                  <Link to="/settings">
+                    <Settings className="h-4 w-4" />
+                    <span>System Settings</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton 
+                  asChild
+                  isActive={currentPath === "/admin"}
+                >
+                  <Link to="/admin">
+                    <Shield className="h-4 w-4" />
+                    <span>Admin Dashboard</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </>
           )}
           <SidebarMenuItem>
             <div className="flex items-center gap-2 px-2 py-1.5 text-sm">
@@ -282,7 +294,7 @@ function AppContent() {
             <Route path="/lecture" element={<LectureMode />} />
             <Route path="/boy-to-girl" element={<BoyToGirl />} />
             <Route path="/history" element={<HistoryList />} />
-            <Route path="/settings" element={<SettingsForm />} />
+            <Route path="/settings" element={<AdminSettings />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/login" element={<LoginPageWrapper />} />
             <Route path="/signup" element={<SignupPageWrapper />} />

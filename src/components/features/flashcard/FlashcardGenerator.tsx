@@ -8,6 +8,7 @@ import { callLLM, getActiveConfig, hasValidApiKey } from "@/lib/api/config"
 import flashcardPrompt from "@/prompts/flashcard-generator.md?raw"
 import { GoogleGenAI } from "@google/genai"
 import { isAuthenticated } from "@/lib/api/auth"
+import { getGeminiKey } from "@/lib/api/settings"
 import {
   getFlashcardSets,
   getFlashcardSet,
@@ -220,11 +221,13 @@ export function FlashcardGenerator() {
     }
 
     // Check API key based on mode
+    let geminiApiKey: string | null = null
     if (pdfFile) {
-      const geminiApiKey = localStorage.getItem("gemini-api-key")
-      if (!geminiApiKey) {
-        toast.error("Please set your Gemini API key in Settings first", {
-          description: "Gemini API is required for PDF processing"
+      try {
+        geminiApiKey = await getGeminiKey()
+      } catch {
+        toast.error("Gemini API key not configured", {
+          description: "Please ask admin to set up Gemini API key in Settings"
         })
         return
       }
@@ -251,10 +254,9 @@ export function FlashcardGenerator() {
       
       if (pdfFile) {
         // PDF mode: Use Gemini API with base64-encoded PDF
-        const geminiApiKey = localStorage.getItem("gemini-api-key")!
-        const geminiModel = localStorage.getItem("gemini-flashcard-model") || "gemini-2.5-flash-preview-09-2025"
+        const geminiModel = "gemini-2.5-flash-preview-05-20"
         
-        const ai = new GoogleGenAI({ apiKey: geminiApiKey })
+        const ai = new GoogleGenAI({ apiKey: geminiApiKey! })
         
         const contents = [
           {

@@ -166,18 +166,60 @@ export function getActiveConfig(): ProviderConfig & { provider: Provider; provid
 
 /**
  * Check if the active provider has a valid API key
+ * NOTE: This now checks the server-side configuration when authenticated
  */
 export function hasValidApiKey(provider?: Provider): boolean {
+  // If authenticated, we assume server has API keys configured
+  // The actual check happens on the server
+  const token = localStorage.getItem("auth-token")
+  if (token) {
+    return true // Let the server handle it
+  }
+  
+  // Fallback to localStorage check for unauthenticated users (shouldn't happen)
   const p = provider ?? getActiveProvider()
   const config = getProviderConfig(p)
   return config.apiKey.length > 0
 }
 
+const API_URL = import.meta.env.PUBLIC_API_URL || "http://localhost:8081"
+
 /**
- * Make an API request to the active provider
- * All providers use OpenAI-compatible format
+ * Make an API request through the backend proxy
+ * Uses server-configured API keys (admin-managed)
  */
 export async function callLLM(
+  systemPrompt: string,
+  userContent: string,
+  options?: { temperature?: number; stream?: boolean }
+): Promise<Response> {
+  const token = localStorage.getItem("auth-token")
+  
+  if (!token) {
+    throw new Error("Please login to use AI features")
+  }
+  
+  return fetch(`${API_URL}/api/v1/llm/chat`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userContent },
+      ],
+      temperature: options?.temperature ?? 0.7,
+    }),
+  })
+}
+
+/**
+ * Legacy: Make direct API request (for backwards compatibility)
+ * Uses localStorage API keys - only use if not authenticated
+ */
+export async function callLLMDirect(
   systemPrompt: string,
   userContent: string,
   options?: { temperature?: number; stream?: boolean }

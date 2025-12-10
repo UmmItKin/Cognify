@@ -47,6 +47,7 @@ func main() {
 	flashcardRepo := repository.NewFlashcardRepository(db.Pool)
 	adminRepo := repository.NewAdminRepository(db.Pool)
 	inviteCodeRepo := repository.NewInviteCodeRepository(db.StdDB())
+	settingsRepo := repository.NewSystemSettingRepository(db.StdDB())
 
 	// Create default invite code if none exists
 	if err := inviteCodeRepo.CreateDefaultIfNone(context.Background()); err != nil {
@@ -63,6 +64,7 @@ func main() {
 	authHandler := handlers.NewAuthHandler(userRepo, inviteCodeRepo, jwtConfig)
 	flashcardHandler := handlers.NewFlashcardHandler(flashcardRepo)
 	adminHandler := handlers.NewAdminHandler(adminRepo, inviteCodeRepo)
+	settingsHandler := handlers.NewSettingsHandler(settingsRepo)
 
 	// Create Fiber app
 	app := fiber.New(fiber.Config{
@@ -170,6 +172,20 @@ func main() {
 	admin.Post("/invite-codes", adminHandler.CreateInviteCode)
 	admin.Put("/invite-codes/:id", adminHandler.UpdateInviteCode)
 	admin.Delete("/invite-codes/:id", adminHandler.DeleteInviteCode)
+	
+	// Admin settings routes (LLM config)
+	admin.Get("/settings/llm", settingsHandler.GetAdminLLMConfig)
+	admin.Put("/settings/llm/provider", settingsHandler.SetActiveProvider)
+	admin.Put("/settings/llm/:provider", settingsHandler.UpdateLLMProvider)
+	admin.Put("/settings/gemini", settingsHandler.UpdateGeminiKey)
+
+	// Settings routes (for all authenticated users)
+	settings := v1.Group("/settings", middleware.Protected(jwtConfig))
+	settings.Get("/llm", settingsHandler.GetLLMConfig)
+	settings.Get("/gemini", settingsHandler.GetGeminiKey)
+
+	// LLM Proxy route (for all authenticated users)
+	v1.Post("/llm/chat", middleware.Protected(jwtConfig), settingsHandler.ProxyLLM)
 
 	// Graceful shutdown
 	go func() {

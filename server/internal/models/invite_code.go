@@ -1,0 +1,55 @@
+package models
+
+import "time"
+
+// InviteCode represents an invite code in the database
+type InviteCode struct {
+	ID          string    `json:"id"`
+	CodeHash    string    `json:"-"` // Never expose hash
+	Description string    `json:"description"`
+	MaxUses     int       `json:"max_uses"`     // 0 = unlimited
+	CurrentUses int       `json:"current_uses"`
+	IsActive    bool      `json:"is_active"`
+	CreatedBy   *string   `json:"created_by,omitempty"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+// InviteCodeUsage tracks which user used which invite code
+type InviteCodeUsage struct {
+	ID           string    `json:"id"`
+	InviteCodeID string    `json:"invite_code_id"`
+	UserID       string    `json:"user_id"`
+	UsedAt       time.Time `json:"used_at"`
+}
+
+// CreateInviteCodeRequest represents request to create an invite code
+type CreateInviteCodeRequest struct {
+	Code        string `json:"code" validate:"required,min=4,max=50"`
+	Description string `json:"description" validate:"max=255"`
+	MaxUses     int    `json:"max_uses" validate:"gte=0"` // 0 = unlimited
+}
+
+// UpdateInviteCodeRequest represents request to update an invite code
+type UpdateInviteCodeRequest struct {
+	Code        *string `json:"code,omitempty" validate:"omitempty,min=4,max=50"`
+	Description *string `json:"description,omitempty" validate:"omitempty,max=255"`
+	MaxUses     *int    `json:"max_uses,omitempty" validate:"omitempty,gte=0"`
+	IsActive    *bool   `json:"is_active,omitempty"`
+}
+
+// InviteCodeResponse represents invite code response (with masked code info)
+type InviteCodeResponse struct {
+	ID          string    `json:"id"`
+	Description string    `json:"description"`
+	MaxUses     int       `json:"max_uses"`
+	CurrentUses int       `json:"current_uses"`
+	IsActive    bool      `json:"is_active"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+// InviteCodeWithCode is returned only when creating a new code
+type InviteCodeWithCode struct {
+	InviteCodeResponse
+	Code string `json:"code"` // Only shown on creation
+}

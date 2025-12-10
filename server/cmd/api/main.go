@@ -46,6 +46,12 @@ func main() {
 	userRepo := repository.NewUserRepository(db.Pool)
 	flashcardRepo := repository.NewFlashcardRepository(db.Pool)
 	adminRepo := repository.NewAdminRepository(db.Pool)
+	inviteCodeRepo := repository.NewInviteCodeRepository(db.StdDB())
+
+	// Create default invite code if none exists
+	if err := inviteCodeRepo.CreateDefaultIfNone(context.Background()); err != nil {
+		log.Printf("Warning: Failed to create default invite code: %v", err)
+	}
 
 	// Initialize JWT config
 	jwtConfig := &middleware.JWTConfig{
@@ -54,9 +60,9 @@ func main() {
 	}
 
 	// Initialize handlers
-	authHandler := handlers.NewAuthHandler(userRepo, jwtConfig)
+	authHandler := handlers.NewAuthHandler(userRepo, inviteCodeRepo, jwtConfig)
 	flashcardHandler := handlers.NewFlashcardHandler(flashcardRepo)
-	adminHandler := handlers.NewAdminHandler(adminRepo)
+	adminHandler := handlers.NewAdminHandler(adminRepo, inviteCodeRepo)
 
 	// Create Fiber app
 	app := fiber.New(fiber.Config{
@@ -158,6 +164,12 @@ func main() {
 	admin.Get("/stats", adminHandler.GetStats)
 	admin.Get("/users", adminHandler.GetUsers)
 	admin.Delete("/users/:id", adminHandler.DeleteUser)
+	
+	// Admin invite code routes
+	admin.Get("/invite-codes", adminHandler.GetInviteCodes)
+	admin.Post("/invite-codes", adminHandler.CreateInviteCode)
+	admin.Put("/invite-codes/:id", adminHandler.UpdateInviteCode)
+	admin.Delete("/invite-codes/:id", adminHandler.DeleteInviteCode)
 
 	// Graceful shutdown
 	go func() {

@@ -30,12 +30,13 @@ export function SignupForm({
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
+  const [inviteCode, setInviteCode] = useState("")
   const [isLoading, setIsLoading] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
-    if (!name || !email || !password) {
+    if (!name || !email || !password || !inviteCode) {
       toast.error("Please fill in all fields")
       return
     }
@@ -50,9 +51,14 @@ export function SignupForm({
       return
     }
 
+    if (inviteCode.length < 4) {
+      toast.error("Invalid invite code")
+      return
+    }
+
     setIsLoading(true)
     try {
-      await register(email, password, name)
+      await register(email, password, inviteCode, name)
       toast.success("Account created successfully!")
       onSignupSuccess?.()
     } catch (error) {
@@ -135,6 +141,22 @@ export function SignupForm({
               required
               autoComplete="new-password"
             />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="invite-code">Invite Code</FieldLabel>
+            <Input
+              id="invite-code"
+              type="text"
+              placeholder="Enter your invite code"
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+              disabled={isLoading}
+              required
+              autoComplete="off"
+            />
+            <FieldDescription>
+              An invite code is required to create an account.
+            </FieldDescription>
           </Field>
           <Field>
             <Button type="submit" disabled={isLoading} className="w-full">

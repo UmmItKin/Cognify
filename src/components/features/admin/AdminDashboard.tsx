@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from "react"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
 import {
   AlertDialog,
@@ -11,6 +13,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Icon } from "@iconify/react"
 import { toast } from "sonner"
 import { useNavigate } from "react-router-dom"
@@ -19,8 +29,13 @@ import {
   getAdminStats,
   getAdminUsers,
   deleteAdminUser,
+  getInviteCodes,
+  createInviteCode,
+  updateInviteCode,
+  deleteInviteCode,
   type AdminStats,
   type UserSummary,
+  type InviteCode,
 } from "@/lib/api/admin"
 
 interface StatCardProps {
@@ -76,6 +91,21 @@ export function AdminDashboard() {
   const [userToDelete, setUserToDelete] = useState<{ id: string; email: string } | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
+  // Invite code state
+  const [inviteCodes, setInviteCodes] = useState<InviteCode[]>([])
+  const [isLoadingInviteCodes, setIsLoadingInviteCodes] = useState(false)
+  const [createCodeDialogOpen, setCreateCodeDialogOpen] = useState(false)
+  const [editCodeDialogOpen, setEditCodeDialogOpen] = useState(false)
+  const [deleteCodeDialogOpen, setDeleteCodeDialogOpen] = useState(false)
+  const [codeToDelete, setCodeToDelete] = useState<InviteCode | null>(null)
+  const [codeToEdit, setCodeToEdit] = useState<InviteCode | null>(null)
+  const [isDeletingCode, setIsDeletingCode] = useState(false)
+  const [isCreatingCode, setIsCreatingCode] = useState(false)
+  const [isUpdatingCode, setIsUpdatingCode] = useState(false)
+  const [newCode, setNewCode] = useState({ code: "", description: "", max_uses: 0 })
+  const [editCode, setEditCode] = useState({ description: "", max_uses: 0, is_active: true })
+  const [createdCodeResult, setCreatedCodeResult] = useState<string | null>(null)
+
   const USERS_PER_PAGE = 10
 
   // Check admin access
@@ -115,15 +145,30 @@ export function AdminDashboard() {
     }
   }, [])
 
+  // Load invite codes
+  const loadInviteCodes = useCallback(async () => {
+    setIsLoadingInviteCodes(true)
+    try {
+      const data = await getInviteCodes()
+      setInviteCodes(data.invite_codes || [])
+    } catch (error) {
+      toast.error("Failed to load invite codes", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+    } finally {
+      setIsLoadingInviteCodes(false)
+    }
+  }, [])
+
   // Initial load
   useEffect(() => {
     const init = async () => {
       setIsLoading(true)
-      await Promise.all([loadStats(), loadUsers(0)])
+      await Promise.all([loadStats(), loadUsers(0), loadInviteCodes()])
       setIsLoading(false)
     }
     init()
-  }, [loadStats, loadUsers])
+  }, [loadStats, loadUsers, loadInviteCodes])
 
   // Handle page change
   const handlePageChange = (newPage: number) => {
@@ -164,6 +209,94 @@ export function AdminDashboard() {
     }
   }
 
+  // Invite Code CRUD functions
+  const handleCreateCode = async () => {
+    if (!newCode.code.trim()) {
+      toast.error("Please enter an invite code")
+      return
+    }
+    if (newCode.code.length < 4) {
+      toast.error("Invite code must be at least 4 characters")
+      return
+    }
+
+    setIsCreatingCode(true)
+    try {
+      const result = await createInviteCode(
+        newCode.code,
+        newCode.description,
+        newCode.max_uses
+      )
+      toast.success("Invite code created successfully")
+      setCreatedCodeResult(result.code)
+      setNewCode({ code: "", description: "", max_uses: 0 })
+      loadInviteCodes()
+    } catch (error) {
+      toast.error("Failed to create invite code", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+    } finally {
+      setIsCreatingCode(false)
+    }
+  }
+
+  const openEditCodeDialog = (code: InviteCode) => {
+    setCodeToEdit(code)
+    setEditCode({
+      description: code.description || "",
+      max_uses: code.max_uses,
+      is_active: code.is_active,
+    })
+    setEditCodeDialogOpen(true)
+  }
+
+  const handleUpdateCode = async () => {
+    if (!codeToEdit) return
+
+    setIsUpdatingCode(true)
+    try {
+      await updateInviteCode(codeToEdit.id, {
+        description: editCode.description || undefined,
+        max_uses: editCode.max_uses,
+        is_active: editCode.is_active,
+      })
+      toast.success("Invite code updated successfully")
+      setEditCodeDialogOpen(false)
+      setCodeToEdit(null)
+      loadInviteCodes()
+    } catch (error) {
+      toast.error("Failed to update invite code", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+    } finally {
+      setIsUpdatingCode(false)
+    }
+  }
+
+  const openDeleteCodeDialog = (code: InviteCode) => {
+    setCodeToDelete(code)
+    setDeleteCodeDialogOpen(true)
+  }
+
+  const confirmDeleteCode = async () => {
+    if (!codeToDelete) return
+
+    setIsDeletingCode(true)
+    try {
+      await deleteInviteCode(codeToDelete.id)
+      toast.success("Invite code deleted successfully")
+      setDeleteCodeDialogOpen(false)
+      setCodeToDelete(null)
+      loadInviteCodes()
+    } catch (error) {
+      toast.error("Failed to delete invite code", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+    } finally {
+      setIsDeletingCode(false)
+    }
+  }
+
   if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
@@ -189,6 +322,7 @@ export function AdminDashboard() {
           onClick={() => {
             loadStats()
             loadUsers(usersPage)
+            loadInviteCodes()
           }}
         >
           <Icon icon="lucide:refresh-cw" className="mr-2 size-4" />
@@ -391,6 +525,107 @@ export function AdminDashboard() {
         )}
       </div>
 
+      {/* Invite Codes Section */}
+      <div className="rounded-xl border bg-card">
+        <div className="flex items-center justify-between border-b p-4">
+          <div>
+            <h2 className="text-lg font-semibold">Invite Codes</h2>
+            <p className="text-sm text-muted-foreground">
+              Manage registration invite codes
+            </p>
+          </div>
+          <Button onClick={() => setCreateCodeDialogOpen(true)}>
+            <Icon icon="lucide:plus" className="mr-2 size-4" />
+            New Code
+          </Button>
+        </div>
+
+        {isLoadingInviteCodes ? (
+          <div className="flex items-center justify-center p-8">
+            <Spinner className="size-6" />
+          </div>
+        ) : inviteCodes.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-2 p-8 text-muted-foreground">
+            <Icon icon="lucide:ticket" className="size-12 opacity-50" />
+            <p>No invite codes found</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="border-b bg-muted/50">
+                <tr>
+                  <th className="px-4 py-3 text-left text-sm font-medium">Description</th>
+                  <th className="px-4 py-3 text-center text-sm font-medium">Usage</th>
+                  <th className="px-4 py-3 text-center text-sm font-medium">Status</th>
+                  <th className="px-4 py-3 text-left text-sm font-medium">Created</th>
+                  <th className="px-4 py-3 text-center text-sm font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {inviteCodes.map((code) => (
+                  <tr key={code.id} className="hover:bg-muted/50">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <div className="rounded-full bg-primary/10 p-2">
+                          <Icon icon="lucide:ticket" className="size-4 text-primary" />
+                        </div>
+                        <span className="font-medium">
+                          {code.description || "No description"}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      <span className="inline-flex items-center rounded-full bg-blue-500/10 px-2 py-1 text-xs font-medium text-blue-500">
+                        {code.current_uses} / {code.max_uses === 0 ? "∞" : code.max_uses}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${
+                          code.is_active
+                            ? "bg-green-500/10 text-green-500"
+                            : "bg-red-500/10 text-red-500"
+                        }`}
+                      >
+                        {code.is_active ? "Active" : "Inactive"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">
+                      {new Date(code.created_at).toLocaleDateString("zh-TW", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openEditCodeDialog(code)}
+                          title="Edit invite code"
+                        >
+                          <Icon icon="lucide:pencil" className="size-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openDeleteCodeDialog(code)}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          title="Delete invite code"
+                        >
+                          <Icon icon="lucide:trash-2" className="size-4" />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
       {/* Delete User Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
@@ -413,6 +648,241 @@ export function AdminDashboard() {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {isDeleting ? (
+                <>
+                  <Spinner className="mr-2 size-4" />
+                  刪除中...
+                </>
+              ) : (
+                <>
+                  <Icon icon="lucide:trash-2" className="mr-2 size-4" />
+                  確認刪除
+                </>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Create Invite Code Dialog */}
+      <Dialog open={createCodeDialogOpen} onOpenChange={(open) => {
+        setCreateCodeDialogOpen(open)
+        if (!open) {
+          setCreatedCodeResult(null)
+          setNewCode({ code: "", description: "", max_uses: 0 })
+        }
+      }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>建立新的邀請碼</DialogTitle>
+            <DialogDescription>
+              建立一個新的邀請碼供用戶註冊使用。邀請碼將被安全地 hash 存儲。
+            </DialogDescription>
+          </DialogHeader>
+          
+          {createdCodeResult ? (
+            <div className="space-y-4">
+              <div className="rounded-lg border border-green-500/20 bg-green-500/10 p-4">
+                <div className="flex items-center gap-2 text-green-500">
+                  <Icon icon="lucide:check-circle" className="size-5" />
+                  <span className="font-medium">邀請碼建立成功！</span>
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  請立即複製此邀請碼，關閉後將無法再次查看。
+                </p>
+              </div>
+              <div className="flex items-center gap-2 rounded-lg border bg-muted p-3">
+                <code className="flex-1 font-mono text-lg">{createdCodeResult}</code>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    navigator.clipboard.writeText(createdCodeResult)
+                    toast.success("已複製到剪貼簿")
+                  }}
+                >
+                  <Icon icon="lucide:copy" className="size-4" />
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="newCode">邀請碼 *</Label>
+                <Input
+                  id="newCode"
+                  value={newCode.code}
+                  onChange={(e) => setNewCode({ ...newCode, code: e.target.value })}
+                  placeholder="例如：WELCOME2025"
+                  disabled={isCreatingCode}
+                />
+                <p className="text-xs text-muted-foreground">
+                  至少 4 個字元。建議使用大寫字母和數字的組合。
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="newCodeDescription">描述</Label>
+                <Input
+                  id="newCodeDescription"
+                  value={newCode.description}
+                  onChange={(e) => setNewCode({ ...newCode, description: e.target.value })}
+                  placeholder="例如：首批用戶專用"
+                  disabled={isCreatingCode}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="newCodeMaxUses">最大使用次數</Label>
+                <Input
+                  id="newCodeMaxUses"
+                  type="number"
+                  min="0"
+                  value={newCode.max_uses}
+                  onChange={(e) => setNewCode({ ...newCode, max_uses: parseInt(e.target.value) || 0 })}
+                  disabled={isCreatingCode}
+                />
+                <p className="text-xs text-muted-foreground">
+                  設為 0 表示無限制使用次數。
+                </p>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            {createdCodeResult ? (
+              <Button onClick={() => {
+                setCreateCodeDialogOpen(false)
+                setCreatedCodeResult(null)
+                setNewCode({ code: "", description: "", max_uses: 0 })
+              }}>
+                完成
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => setCreateCodeDialogOpen(false)}
+                  disabled={isCreatingCode}
+                >
+                  取消
+                </Button>
+                <Button onClick={handleCreateCode} disabled={isCreatingCode}>
+                  {isCreatingCode ? (
+                    <>
+                      <Spinner className="mr-2 size-4" />
+                      建立中...
+                    </>
+                  ) : (
+                    "建立邀請碼"
+                  )}
+                </Button>
+              </>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Invite Code Dialog */}
+      <Dialog open={editCodeDialogOpen} onOpenChange={setEditCodeDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>編輯邀請碼</DialogTitle>
+            <DialogDescription>
+              修改邀請碼的設定。注意：無法更改邀請碼本身。
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="editCodeDescription">描述</Label>
+              <Input
+                id="editCodeDescription"
+                value={editCode.description}
+                onChange={(e) => setEditCode({ ...editCode, description: e.target.value })}
+                placeholder="例如：首批用戶專用"
+                disabled={isUpdatingCode}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="editCodeMaxUses">最大使用次數</Label>
+              <Input
+                id="editCodeMaxUses"
+                type="number"
+                min="0"
+                value={editCode.max_uses}
+                onChange={(e) => setEditCode({ ...editCode, max_uses: parseInt(e.target.value) || 0 })}
+                disabled={isUpdatingCode}
+              />
+              <p className="text-xs text-muted-foreground">
+                設為 0 表示無限制。目前已使用: {codeToEdit?.current_uses ?? 0} 次
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Label htmlFor="editCodeActive">狀態</Label>
+              <Button
+                id="editCodeActive"
+                variant={editCode.is_active ? "default" : "outline"}
+                size="sm"
+                onClick={() => setEditCode({ ...editCode, is_active: !editCode.is_active })}
+                disabled={isUpdatingCode}
+              >
+                {editCode.is_active ? (
+                  <>
+                    <Icon icon="lucide:check" className="mr-1 size-4" />
+                    啟用
+                  </>
+                ) : (
+                  <>
+                    <Icon icon="lucide:x" className="mr-1 size-4" />
+                    停用
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setEditCodeDialogOpen(false)}
+              disabled={isUpdatingCode}
+            >
+              取消
+            </Button>
+            <Button onClick={handleUpdateCode} disabled={isUpdatingCode}>
+              {isUpdatingCode ? (
+                <>
+                  <Spinner className="mr-2 size-4" />
+                  更新中...
+                </>
+              ) : (
+                "儲存變更"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Invite Code Confirmation Dialog */}
+      <AlertDialog open={deleteCodeDialogOpen} onOpenChange={setDeleteCodeDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>確定要刪除此邀請碼？</AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2">
+              <p>
+                你即將刪除邀請碼 <span className="font-medium text-foreground">「{codeToDelete?.description || "無描述"}」</span>
+              </p>
+              <p className="text-muted-foreground">
+                此邀請碼已被使用 {codeToDelete?.current_uses ?? 0} 次。刪除後，新用戶將無法再使用此邀請碼註冊。
+              </p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeletingCode}>取消</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDeleteCode}
+              disabled={isDeletingCode}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeletingCode ? (
                 <>
                   <Spinner className="mr-2 size-4" />
                   刪除中...

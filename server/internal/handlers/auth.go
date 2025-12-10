@@ -16,15 +16,17 @@ import (
 
 // AuthHandler handles authentication endpoints
 type AuthHandler struct {
-	userRepo  *repository.UserRepository
-	jwtConfig *middleware.JWTConfig
+	userRepo       *repository.UserRepository
+	inviteCodeRepo *repository.InviteCodeRepository
+	jwtConfig      *middleware.JWTConfig
 }
 
 // NewAuthHandler creates a new AuthHandler
-func NewAuthHandler(userRepo *repository.UserRepository, jwtConfig *middleware.JWTConfig) *AuthHandler {
+func NewAuthHandler(userRepo *repository.UserRepository, inviteCodeRepo *repository.InviteCodeRepository, jwtConfig *middleware.JWTConfig) *AuthHandler {
 	return &AuthHandler{
-		userRepo:  userRepo,
-		jwtConfig: jwtConfig,
+		userRepo:       userRepo,
+		inviteCodeRepo: inviteCodeRepo,
+		jwtConfig:      jwtConfig,
 	}
 }
 
@@ -75,7 +77,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		})
 	}
 
-	// Create user
+	// Create user first (we need the user ID for invite code usage tracking)
 	user := &models.User{
 		Email:        req.Email,
 		PasswordHash: string(hashedPassword),
@@ -93,6 +95,36 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 			"error":   true,
 			"message": "Failed to create user",
 		})
+	}
+
+	// Validate and use invite code
+	_, err = h.inviteCodeRepo.ValidateAndUse(ctx, req.InviteCode, user.ID)
+	if err != nil {
+		// Delete the user if invite code is invalid
+		_ = h.userRepo.Delete(ctx, user.ID)
+
+		switch {
+		case errors.Is(err, repository.ErrInviteCodeInvalid):
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"error":   true,
+				"message": "Invalid invite code",
+			})
+		case errors.Is(err, repository.ErrInviteCodeExhausted):
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"error":   true,
+				"message": "Invite code has reached maximum uses",
+			})
+		case errors.Is(err, repository.ErrInviteCodeInactive):
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"error":   true,
+				"message": "Invite code is no longer active",
+			})
+		default:
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"error":   true,
+				"message": "Failed to validate invite code",
+			})
+		}
 	}
 
 	// Generate JWT token

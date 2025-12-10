@@ -95,17 +95,23 @@ async function authFetch(
 export async function register(
   email: string,
   password: string,
+  inviteCode: string,
   name?: string
 ): Promise<AuthResponse> {
   const response = await authFetch("/api/v1/auth/register", {
     method: "POST",
-    body: JSON.stringify({ email, password, display_name: name }),
+    body: JSON.stringify({ 
+      email, 
+      password, 
+      invite_code: inviteCode,
+      display_name: name 
+    }),
   })
   
   const data = await response.json()
   
   if (!response.ok) {
-    throw new Error((data as ApiError).error || "Registration failed")
+    throw new Error((data as ApiError).message || "Registration failed")
   }
   
   const authData = data as AuthResponse

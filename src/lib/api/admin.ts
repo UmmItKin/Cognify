@@ -101,3 +101,108 @@ export async function deleteAdminUser(userId: string): Promise<void> {
     throw new Error(result.error || result.message || "Failed to delete user")
   }
 }
+
+// ==================== Invite Code API ====================
+
+export interface InviteCode {
+  id: string
+  description: string
+  max_uses: number
+  current_uses: number
+  is_active: boolean
+  created_at: string
+}
+
+export interface InviteCodeWithCode extends InviteCode {
+  code: string
+}
+
+export interface InviteCodesListResponse {
+  invite_codes: InviteCode[]
+  total: number
+  limit: number
+  offset: number
+}
+
+/**
+ * Get all invite codes (admin only)
+ */
+export async function getInviteCodes(
+  limit = 20,
+  offset = 0
+): Promise<InviteCodesListResponse> {
+  const response = await adminFetch(
+    `/api/v1/admin/invite-codes?limit=${limit}&offset=${offset}`
+  )
+  const result = await response.json()
+
+  if (!response.ok) {
+    throw new Error(result.error || result.message || "Failed to fetch invite codes")
+  }
+
+  return result
+}
+
+/**
+ * Create a new invite code (admin only)
+ */
+export async function createInviteCode(
+  code: string,
+  description: string,
+  maxUses: number
+): Promise<InviteCodeWithCode> {
+  const response = await adminFetch("/api/v1/admin/invite-codes", {
+    method: "POST",
+    body: JSON.stringify({
+      code,
+      description,
+      max_uses: maxUses,
+    }),
+  })
+  const result = await response.json()
+
+  if (!response.ok) {
+    throw new Error(result.error || result.message || "Failed to create invite code")
+  }
+
+  return result.invite_code
+}
+
+/**
+ * Update an invite code (admin only)
+ */
+export async function updateInviteCode(
+  id: string,
+  updates: {
+    code?: string
+    description?: string
+    max_uses?: number
+    is_active?: boolean
+  }
+): Promise<InviteCode> {
+  const response = await adminFetch(`/api/v1/admin/invite-codes/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(updates),
+  })
+  const result = await response.json()
+
+  if (!response.ok) {
+    throw new Error(result.error || result.message || "Failed to update invite code")
+  }
+
+  return result.invite_code
+}
+
+/**
+ * Delete an invite code (admin only)
+ */
+export async function deleteInviteCode(id: string): Promise<void> {
+  const response = await adminFetch(`/api/v1/admin/invite-codes/${id}`, {
+    method: "DELETE",
+  })
+
+  if (!response.ok) {
+    const result = await response.json()
+    throw new Error(result.error || result.message || "Failed to delete invite code")
+  }
+}

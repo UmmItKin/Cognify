@@ -2,19 +2,31 @@ package database
 
 import (
 	"context"
+	"database/sql"
 	_ "embed"
 	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
 )
 
 //go:embed migrations/001_init.up.sql
-var initMigration string
+var migration001 string
+
+//go:embed migrations/002_flashcard_updates.up.sql
+var migration002 string
+
+//go:embed migrations/003_admin_role.up.sql
+var migration003 string
+
+//go:embed migrations/004_invite_codes.up.sql
+var migration004 string
 
 // DB holds the database connection pool
 type DB struct {
-	Pool *pgxpool.Pool
+	Pool  *pgxpool.Pool
+	stdDB *sql.DB // Standard database/sql connection
 }
 
 // New creates a new database connection pool
@@ -46,14 +58,25 @@ func New(databaseURL string) (*DB, error) {
 		return nil, fmt.Errorf("failed to ping database: %w", err)
 	}
 
-	return &DB{Pool: pool}, nil
+	// Create standard database/sql connection from pgx pool
+	stdDB := stdlib.OpenDBFromPool(pool)
+
+	return &DB{Pool: pool, stdDB: stdDB}, nil
 }
 
 // Close closes the database connection pool
 func (db *DB) Close() {
+	if db.stdDB != nil {
+		db.stdDB.Close()
+	}
 	if db.Pool != nil {
 		db.Pool.Close()
 	}
+}
+
+// StdDB returns the standard database/sql connection
+func (db *DB) StdDB() *sql.DB {
+	return db.stdDB
 }
 
 // Health checks if the database is healthy
@@ -63,9 +86,21 @@ func (db *DB) Health(ctx context.Context) error {
 
 // Migrate runs database migrations
 func (db *DB) Migrate(ctx context.Context) error {
-	_, err := db.Pool.Exec(ctx, initMigration)
-	if err != nil {
-		return fmt.Errorf("failed to run migration: %w", err)
+	migrations := []struct {
+		name string
+		sql  string
+	}{
+		{"001_init", migration001},
+		{"002_flashcard_updates", migration002},
+		{"003_admin_role", migration003},
+		{"004_invite_codes", migration004},
+	}
+
+	for _, m := range migrations {
+		_, err := db.Pool.Exec(ctx, m.sql)
+		if err != nil {
+			return fmt.Errorf("failed to run migration %s: %w", m.name, err)
+		}
 	}
 	return nil
 }

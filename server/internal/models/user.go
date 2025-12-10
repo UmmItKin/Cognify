@@ -37,6 +37,7 @@ type RegisterRequest struct {
 	Email       string `json:"email" validate:"required,email"`
 	Password    string `json:"password" validate:"required,min=8"`
 	DisplayName string `json:"display_name" validate:"max=100"`
+	InviteCode  string `json:"invite_code" validate:"required,min=4"`
 }
 
 // LoginRequest represents login payload

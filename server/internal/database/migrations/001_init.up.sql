@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS flashcards (
     back TEXT NOT NULL,
     hint TEXT,
     category VARCHAR(100),
-    order_index INT DEFAULT 0,
+    position INT DEFAULT 0,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
@@ -69,7 +69,7 @@ CREATE INDEX IF NOT EXISTS idx_user_settings_user_id ON user_settings(user_id);
 CREATE INDEX IF NOT EXISTS idx_flashcard_sets_user_id ON flashcard_sets(user_id);
 CREATE INDEX IF NOT EXISTS idx_flashcard_sets_created ON flashcard_sets(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_flashcards_set_id ON flashcards(set_id);
-CREATE INDEX IF NOT EXISTS idx_flashcards_order ON flashcards(set_id, order_index);
+CREATE INDEX IF NOT EXISTS idx_flashcards_position ON flashcards(set_id, position);
 CREATE INDEX IF NOT EXISTS idx_document_history_user_id ON document_history(user_id);
 CREATE INDEX IF NOT EXISTS idx_document_history_created ON document_history(created_at DESC);
 

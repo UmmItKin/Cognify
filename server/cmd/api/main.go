@@ -44,6 +44,7 @@ func main() {
 
 	// Initialize repositories
 	userRepo := repository.NewUserRepository(db.Pool)
+	flashcardRepo := repository.NewFlashcardRepository(db.Pool)
 
 	// Initialize JWT config
 	jwtConfig := &middleware.JWTConfig{
@@ -53,6 +54,7 @@ func main() {
 
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(userRepo, jwtConfig)
+	flashcardHandler := handlers.NewFlashcardHandler(flashcardRepo)
 
 	// Create Fiber app
 	app := fiber.New(fiber.Config{
@@ -117,6 +119,13 @@ func main() {
 					"login":    "POST /api/v1/auth/login",
 					"me":       "GET /api/v1/auth/me (requires auth)",
 				},
+				"flashcards": fiber.Map{
+					"create": "POST /api/v1/flashcards (requires auth)",
+					"list":   "GET /api/v1/flashcards (requires auth)",
+					"get":    "GET /api/v1/flashcards/:id (requires auth)",
+					"update": "PUT /api/v1/flashcards/:id (requires auth)",
+					"delete": "DELETE /api/v1/flashcards/:id (requires auth)",
+				},
 			},
 		})
 	})
@@ -130,6 +139,17 @@ func main() {
 	auth.Get("/me", middleware.Protected(jwtConfig), authHandler.Me)
 	auth.Put("/me", middleware.Protected(jwtConfig), authHandler.UpdateProfile)
 	auth.Put("/password", middleware.Protected(jwtConfig), authHandler.ChangePassword)
+
+	// Flashcard routes (all protected)
+	flashcards := v1.Group("/flashcards", middleware.Protected(jwtConfig))
+	flashcards.Post("/", flashcardHandler.CreateSet)
+	flashcards.Get("/", flashcardHandler.ListSets)
+	flashcards.Get("/:id", flashcardHandler.GetSet)
+	flashcards.Put("/:id", flashcardHandler.UpdateSet)
+	flashcards.Delete("/:id", flashcardHandler.DeleteSet)
+	flashcards.Post("/:id/cards", flashcardHandler.AddCard)
+	flashcards.Put("/:id/cards/:cardId", flashcardHandler.UpdateCard)
+	flashcards.Delete("/:id/cards/:cardId", flashcardHandler.DeleteCard)
 
 	// Graceful shutdown
 	go func() {

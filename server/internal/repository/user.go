@@ -54,7 +54,7 @@ func (r *UserRepository) Create(ctx context.Context, user *models.User) error {
 // GetByID retrieves a user by ID
 func (r *UserRepository) GetByID(ctx context.Context, id string) (*models.User, error) {
 	query := `
-		SELECT id, email, password_hash, display_name, created_at, updated_at
+		SELECT id, email, password_hash, display_name, COALESCE(is_admin, false), created_at, updated_at
 		FROM users
 		WHERE id = $1
 	`
@@ -65,6 +65,7 @@ func (r *UserRepository) GetByID(ctx context.Context, id string) (*models.User, 
 		&user.Email,
 		&user.PasswordHash,
 		&user.DisplayName,
+		&user.IsAdmin,
 		&user.CreatedAt,
 		&user.UpdatedAt,
 	)
@@ -82,7 +83,7 @@ func (r *UserRepository) GetByID(ctx context.Context, id string) (*models.User, 
 // GetByEmail retrieves a user by email
 func (r *UserRepository) GetByEmail(ctx context.Context, email string) (*models.User, error) {
 	query := `
-		SELECT id, email, password_hash, display_name, created_at, updated_at
+		SELECT id, email, password_hash, display_name, COALESCE(is_admin, false), created_at, updated_at
 		FROM users
 		WHERE email = $1
 	`
@@ -93,6 +94,7 @@ func (r *UserRepository) GetByEmail(ctx context.Context, email string) (*models.
 		&user.Email,
 		&user.PasswordHash,
 		&user.DisplayName,
+		&user.IsAdmin,
 		&user.CreatedAt,
 		&user.UpdatedAt,
 	)

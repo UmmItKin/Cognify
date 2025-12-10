@@ -45,6 +45,7 @@ func main() {
 	// Initialize repositories
 	userRepo := repository.NewUserRepository(db.Pool)
 	flashcardRepo := repository.NewFlashcardRepository(db.Pool)
+	adminRepo := repository.NewAdminRepository(db.Pool)
 
 	// Initialize JWT config
 	jwtConfig := &middleware.JWTConfig{
@@ -55,6 +56,7 @@ func main() {
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(userRepo, jwtConfig)
 	flashcardHandler := handlers.NewFlashcardHandler(flashcardRepo)
+	adminHandler := handlers.NewAdminHandler(adminRepo)
 
 	// Create Fiber app
 	app := fiber.New(fiber.Config{
@@ -150,6 +152,11 @@ func main() {
 	flashcards.Post("/:id/cards", flashcardHandler.AddCard)
 	flashcards.Put("/:id/cards/:cardId", flashcardHandler.UpdateCard)
 	flashcards.Delete("/:id/cards/:cardId", flashcardHandler.DeleteCard)
+
+	// Admin routes (protected + admin only)
+	admin := v1.Group("/admin", middleware.Protected(jwtConfig), middleware.AdminOnly())
+	admin.Get("/stats", adminHandler.GetStats)
+	admin.Get("/users", adminHandler.GetUsers)
 
 	// Graceful shutdown
 	go func() {

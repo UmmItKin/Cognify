@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, UserRound, Layers, Sparkles, Mic, LogOut } from "lucide-react"
+import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, UserRound, Layers, Sparkles, Mic, LogOut, Shield } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -37,6 +37,7 @@ import { OtpPage } from "@/components/features/auth/OtpPage"
 import { FlashcardGenerator } from "@/components/features/flashcard/FlashcardGenerator"
 import { BoyToGirl } from "@/components/features/boy-to-girl/BoyToGirl"
 import { LectureMode } from "@/components/features/lecture/LectureMode"
+import { AdminDashboard } from "@/components/features/admin/AdminDashboard"
 import { NotFound } from "@/components/layout/NotFound"
 
 // Menu items grouped by category
@@ -103,6 +104,7 @@ const routeTitles: Record<string, string> = {
   "/login": "Login",
   "/signup": "Sign Up",
   "/otp": "Verify OTP",
+  "/admin": "Admin Dashboard",
 }
 
 function getPageTitle(pathname: string): string {
@@ -191,10 +193,29 @@ function SidebarFooterContent() {
     return (
       <SidebarFooter>
         <SidebarMenu>
+          {/* Admin link for admin users */}
+          {user.is_admin && (
+            <SidebarMenuItem>
+              <SidebarMenuButton 
+                asChild
+                isActive={currentPath === "/admin"}
+              >
+                <Link to="/admin">
+                  <Shield className="h-4 w-4" />
+                  <span>Admin Dashboard</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             <div className="flex items-center gap-2 px-2 py-1.5 text-sm">
               <UserRound className="h-4 w-4" />
               <span className="truncate">{user.display_name || user.email}</span>
+              {user.is_admin && (
+                <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                  Admin
+                </span>
+              )}
             </div>
           </SidebarMenuItem>
           <SidebarMenuItem>
@@ -262,6 +283,7 @@ function AppContent() {
             <Route path="/boy-to-girl" element={<BoyToGirl />} />
             <Route path="/history" element={<HistoryList />} />
             <Route path="/settings" element={<SettingsForm />} />
+            <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/login" element={<LoginPageWrapper />} />
             <Route path="/signup" element={<SignupPageWrapper />} />
             <Route path="/otp" element={<OtpPage />} />

@@ -17,16 +17,18 @@ type JWTConfig struct {
 
 // Claims represents JWT claims
 type Claims struct {
-	UserID string `json:"user_id"`
-	Email  string `json:"email"`
+	UserID  string `json:"user_id"`
+	Email   string `json:"email"`
+	IsAdmin bool   `json:"is_admin"`
 	jwt.RegisteredClaims
 }
 
 // GenerateToken creates a new JWT token
-func GenerateToken(cfg *JWTConfig, userID, email string) (string, error) {
+func GenerateToken(cfg *JWTConfig, userID, email string, isAdmin bool) (string, error) {
 	claims := &Claims{
-		UserID: userID,
-		Email:  email,
+		UserID:  userID,
+		Email:   email,
+		IsAdmin: isAdmin,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(cfg.Expiry)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -94,7 +96,23 @@ func Protected(cfg *JWTConfig) fiber.Handler {
 		// Store user info in context
 		c.Locals("userID", userID)
 		c.Locals("email", claims.Email)
+		c.Locals("isAdmin", claims.IsAdmin)
 
+		return c.Next()
+	}
+}
+
+// AdminOnly creates a middleware that requires admin privileges
+// Must be used after Protected middleware
+func AdminOnly() fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		isAdmin, ok := c.Locals("isAdmin").(bool)
+		if !ok || !isAdmin {
+			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+				"error":   true,
+				"message": "Admin access required",
+			})
+		}
 		return c.Next()
 	}
 }

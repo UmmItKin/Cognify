@@ -1,0 +1,143 @@
+package repository
+
+import (
+	"context"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// AdminStats represents dashboard statistics
+type AdminStats struct {
+	TotalUsers       int `json:"total_users"`
+	TotalFlashcards  int `json:"total_flashcard_sets"`
+	TotalCards       int `json:"total_cards"`
+	UsersToday       int `json:"users_today"`
+	UsersThisWeek    int `json:"users_this_week"`
+	UsersThisMonth   int `json:"users_this_month"`
+}
+
+// UserSummary represents a user in the admin list
+type UserSummary struct {
+	ID           string `json:"id"`
+	Email        string `json:"email"`
+	DisplayName  string `json:"display_name"`
+	CreatedAt    string `json:"created_at"`
+	FlashcardSets int   `json:"flashcard_sets"`
+	TotalCards   int    `json:"total_cards"`
+}
+
+// AdminRepository handles admin-related database operations
+type AdminRepository struct {
+	pool *pgxpool.Pool
+}
+
+// NewAdminRepository creates a new admin repository
+func NewAdminRepository(pool *pgxpool.Pool) *AdminRepository {
+	return &AdminRepository{pool: pool}
+}
+
+// GetStats retrieves dashboard statistics
+func (r *AdminRepository) GetStats(ctx context.Context) (*AdminStats, error) {
+	stats := &AdminStats{}
+
+	// Total users
+	err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM users`).Scan(&stats.TotalUsers)
+	if err != nil {
+		return nil, err
+	}
+
+	// Total flashcard sets
+	err = r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM flashcard_sets`).Scan(&stats.TotalFlashcards)
+	if err != nil {
+		return nil, err
+	}
+
+	// Total cards
+	err = r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM flashcards`).Scan(&stats.TotalCards)
+	if err != nil {
+		return nil, err
+	}
+
+	// Users registered today
+	err = r.pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM users 
+		WHERE created_at >= CURRENT_DATE
+	`).Scan(&stats.UsersToday)
+	if err != nil {
+		return nil, err
+	}
+
+	// Users registered this week
+	err = r.pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM users 
+		WHERE created_at >= DATE_TRUNC('week', CURRENT_DATE)
+	`).Scan(&stats.UsersThisWeek)
+	if err != nil {
+		return nil, err
+	}
+
+	// Users registered this month
+	err = r.pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM users 
+		WHERE created_at >= DATE_TRUNC('month', CURRENT_DATE)
+	`).Scan(&stats.UsersThisMonth)
+	if err != nil {
+		return nil, err
+	}
+
+	return stats, nil
+}
+
+// GetUsers retrieves all users with their stats
+func (r *AdminRepository) GetUsers(ctx context.Context, limit, offset int) ([]UserSummary, int, error) {
+	// Get total count
+	var total int
+	err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM users`).Scan(&total)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// Get users with flashcard counts
+	rows, err := r.pool.Query(ctx, `
+		SELECT 
+			u.id,
+			u.email,
+			COALESCE(u.display_name, '') as display_name,
+			u.created_at,
+			COUNT(DISTINCT fs.id) as flashcard_sets,
+			COALESCE(SUM(fs.total_cards), 0) as total_cards
+		FROM users u
+		LEFT JOIN flashcard_sets fs ON fs.user_id = u.id
+		GROUP BY u.id
+		ORDER BY u.created_at DESC
+		LIMIT $1 OFFSET $2
+	`, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	var users []UserSummary
+	for rows.Next() {
+		var user UserSummary
+		var createdAt interface{}
+		err := rows.Scan(
+			&user.ID,
+			&user.Email,
+			&user.DisplayName,
+			&createdAt,
+			&user.FlashcardSets,
+			&user.TotalCards,
+		)
+		if err != nil {
+			return nil, 0, err
+		}
+		// Format created_at
+		if t, ok := createdAt.(interface{ String() string }); ok {
+			user.CreatedAt = t.String()
+		}
+		users = append(users, user)
+	}
+
+	return users, total, nil
+}

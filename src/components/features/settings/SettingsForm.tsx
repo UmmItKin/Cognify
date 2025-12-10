@@ -179,7 +179,7 @@ export function SettingsForm() {
 
   // Gemini API key and model (for Lecture Mode and Flashcard PDF)
   const [geminiApiKey, setGeminiApiKey] = useState("")
-  const [geminiFlashcardModel, setGeminiFlashcardModel] = useState("gemini-2.0-flash-exp")
+  const [geminiFlashcardModel, setGeminiFlashcardModel] = useState("gemini-2.5-flash-preview-09-2025")
 
   const [customUrl, setCustomUrl] = useState("")
   const [useCustom, setUseCustom] = useState(false)
@@ -201,7 +201,7 @@ export function SettingsForm() {
     
     // Load Gemini API key and model separately
     setGeminiApiKey(localStorage.getItem("gemini-api-key") || "")
-    setGeminiFlashcardModel(localStorage.getItem("gemini-flashcard-model") || "gemini-2.0-flash-exp")
+    setGeminiFlashcardModel(localStorage.getItem("gemini-flashcard-model") || "gemini-2.5-flash-preview-09-2025")
   }, [])
 
   const updateConfig = (provider: Provider, field: "apiKey" | "model", value: string) => {
@@ -396,11 +396,13 @@ export function SettingsForm() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="gemini-2.5-flash-preview-09-2025">Gemini 2.5 Flash Preview (Latest) ⭐</SelectItem>
+                <SelectItem value="gemini-1.5-pro-002">Gemini 1.5 Pro (Latest)</SelectItem>
+                <SelectItem value="gemini-1.5-pro">Gemini 1.5 Pro</SelectItem>
                 <SelectItem value="gemini-2.0-flash-exp">Gemini 2.0 Flash (Experimental)</SelectItem>
                 <SelectItem value="gemini-2.0-flash-thinking-exp">Gemini 2.0 Flash Thinking</SelectItem>
                 <SelectItem value="gemini-1.5-flash">Gemini 1.5 Flash</SelectItem>
                 <SelectItem value="gemini-1.5-flash-8b">Gemini 1.5 Flash-8B</SelectItem>
-                <SelectItem value="gemini-1.5-pro">Gemini 1.5 Pro</SelectItem>
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">Model used for PDF flashcard generation</p>

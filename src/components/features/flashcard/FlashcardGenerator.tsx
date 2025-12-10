@@ -134,7 +134,7 @@ export function FlashcardGenerator() {
       if (pdfFile) {
         // PDF mode: Use Gemini API with base64-encoded PDF
         const geminiApiKey = localStorage.getItem("gemini-api-key")!
-        const geminiModel = localStorage.getItem("gemini-flashcard-model") || "gemini-2.0-flash-exp"
+        const geminiModel = localStorage.getItem("gemini-flashcard-model") || "gemini-2.5-flash-preview-09-2025"
         
         const ai = new GoogleGenAI({ apiKey: geminiApiKey })
         

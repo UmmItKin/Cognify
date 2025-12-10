@@ -177,8 +177,9 @@ export function SettingsForm() {
     perplexity: { apiKey: "", model: PROVIDERS.perplexity.defaultModel },
   })
 
-  // Gemini API key is separate (only for Lecture Mode)
+  // Gemini API key and model (for Lecture Mode and Flashcard PDF)
   const [geminiApiKey, setGeminiApiKey] = useState("")
+  const [geminiFlashcardModel, setGeminiFlashcardModel] = useState("gemini-2.0-flash-exp")
 
   const [customUrl, setCustomUrl] = useState("")
   const [useCustom, setUseCustom] = useState(false)
@@ -198,8 +199,9 @@ export function SettingsForm() {
     }
     setConfigs(loaded)
     
-    // Load Gemini API key separately
+    // Load Gemini API key and model separately
     setGeminiApiKey(localStorage.getItem("gemini-api-key") || "")
+    setGeminiFlashcardModel(localStorage.getItem("gemini-flashcard-model") || "gemini-2.0-flash-exp")
   }, [])
 
   const updateConfig = (provider: Provider, field: "apiKey" | "model", value: string) => {
@@ -222,8 +224,9 @@ export function SettingsForm() {
     setUseCustomUrl(useCustom)
     setActiveProvider(priority)
     
-    // Save Gemini API key separately
+    // Save Gemini API key and model separately
     localStorage.setItem("gemini-api-key", geminiApiKey)
+    localStorage.setItem("gemini-flashcard-model", geminiFlashcardModel)
 
     // Check if at least one API is configured
     const hasAnyKey = Object.values(configs).some((c) => c.apiKey.trim())
@@ -353,18 +356,18 @@ export function SettingsForm() {
           onUseCustomChange={setUseCustom}
         />
 
-        {/* Gemini for Lecture Mode - Separate Section */}
+        {/* Gemini - Separate Section */}
         <div className="border border-border rounded-lg p-4 space-y-4 bg-card/50">
           <div className="flex items-start justify-between">
             <div>
               <h3 className="font-medium flex items-center gap-2">
                 Google Gemini
                 <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30">
-                  Lecture Mode Only
+                  Lecture + Flashcard PDF
                 </span>
               </h3>
               <p className="text-xs text-muted-foreground mt-1">
-                Required for real-time voice conversation in Lecture Mode
+                Required for Lecture Mode voice chat and Flashcard PDF processing
               </p>
             </div>
             <a
@@ -385,6 +388,22 @@ export function SettingsForm() {
               placeholder="Enter Gemini API key..."
               className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             />
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm text-muted-foreground">Flashcard Model</label>
+            <Select value={geminiFlashcardModel} onValueChange={setGeminiFlashcardModel}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="gemini-2.0-flash-exp">Gemini 2.0 Flash (Experimental)</SelectItem>
+                <SelectItem value="gemini-2.0-flash-thinking-exp">Gemini 2.0 Flash Thinking</SelectItem>
+                <SelectItem value="gemini-1.5-flash">Gemini 1.5 Flash</SelectItem>
+                <SelectItem value="gemini-1.5-flash-8b">Gemini 1.5 Flash-8B</SelectItem>
+                <SelectItem value="gemini-1.5-pro">Gemini 1.5 Pro</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">Model used for PDF flashcard generation</p>
           </div>
         </div>
 

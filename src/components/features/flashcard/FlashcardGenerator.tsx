@@ -6,6 +6,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Icon } from "@iconify/react"
 import { callLLM, getActiveConfig, hasValidApiKey } from "@/lib/api/config"
 import flashcardPrompt from "@/prompts/flashcard-generator.md?raw"
+import { GoogleGenAI } from "@google/genai"
 
 interface Flashcard {
   id: number
@@ -43,8 +44,9 @@ export function FlashcardGenerator() {
   const [isAnimating, setIsAnimating] = useState(false)
   const [cardCount, setCardCount] = useState<number>(10)
   const [difficulty, setDifficulty] = useState<string>("random")
+  const [pdfFile, setPdfFile] = useState<{ name: string; base64: string } | null>(null)
 
-  // Text file upload
+  // Text and PDF file upload
   const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -52,13 +54,41 @@ export function FlashcardGenerator() {
     if (file.type === "text/plain" || file.name.endsWith(".txt") || file.name.endsWith(".md")) {
       const text = await file.text()
       setInputText(text)
+      setPdfFile(null)
       toast.success("File loaded")
     } else if (file.type === "application/pdf") {
-      toast.error("PDF not supported", { 
-        description: "Please copy text from your PDF and paste it here." 
-      })
+      // Check file size (50MB limit)
+      const maxSize = 50 * 1024 * 1024 // 50MB in bytes
+      if (file.size > maxSize) {
+        toast.error("PDF too large", { description: "Maximum file size is 50 MB" })
+        e.target.value = ""
+        return
+      }
+
+      toast.info("Processing PDF...", { description: "This may take a moment" })
+      
+      try {
+        // Convert PDF to base64
+        const reader = new FileReader()
+        reader.onload = (event) => {
+          const base64 = event.target?.result as string
+          // Remove data:application/pdf;base64, prefix
+          const base64Data = base64.split(",")[1]
+          setPdfFile({ name: file.name, base64: base64Data })
+          setInputText("") // Clear text input when PDF is loaded
+          toast.success("PDF loaded", { description: file.name })
+        }
+        reader.onerror = () => {
+          toast.error("Failed to read PDF", { description: "Please try again" })
+        }
+        reader.readAsDataURL(file)
+      } catch (error) {
+        toast.error("Failed to process PDF", { 
+          description: error instanceof Error ? error.message : "Unknown error" 
+        })
+      }
     } else {
-      toast.error("Unsupported file type", { description: "Please upload TXT or MD files, or paste text directly." })
+      toast.error("Unsupported file type", { description: "Please upload TXT, MD, or PDF files" })
     }
     
     // Reset input
@@ -66,15 +96,26 @@ export function FlashcardGenerator() {
   }, [])
 
   const generateFlashcards = async () => {
-    if (!inputText.trim()) {
+    if (!inputText.trim() && !pdfFile) {
       toast.warning("Please provide some content")
       return
     }
 
-    if (!hasValidApiKey()) {
-      const { providerName } = getActiveConfig()
-      toast.error(`Please set your ${providerName} API key in Settings first`)
-      return
+    // Check API key based on mode
+    if (pdfFile) {
+      const geminiApiKey = localStorage.getItem("gemini-api-key")
+      if (!geminiApiKey) {
+        toast.error("Please set your Gemini API key in Settings first", {
+          description: "Gemini API is required for PDF processing"
+        })
+        return
+      }
+    } else {
+      if (!hasValidApiKey()) {
+        const { providerName } = getActiveConfig()
+        toast.error(`Please set your ${providerName} API key in Settings first`)
+        return
+      }
     }
 
     setIsLoading(true)
@@ -86,18 +127,52 @@ export function FlashcardGenerator() {
     try {
       // Build user prompt with settings
       const difficultyLabel = DIFFICULTY_LEVELS.find(d => d.id === difficulty)?.label || "Random Mix"
-      const userPrompt = `SETTINGS:\n- Number of cards: ${cardCount}\n- Difficulty: ${difficultyLabel}\n\nCONTENT:\n${inputText}`
+      const settingsText = `SETTINGS:\n- Number of cards: ${cardCount}\n- Difficulty: ${difficultyLabel}`
       
-      const response = await callLLM(flashcardPrompt, userPrompt, { temperature: 0.7 })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        toast.error("API Error", { description: errorData.error?.message || "Request failed" })
-        return
+      let content: string
+      
+      if (pdfFile) {
+        // PDF mode: Use Gemini API with base64-encoded PDF
+        const geminiApiKey = localStorage.getItem("gemini-api-key")!
+        const geminiModel = localStorage.getItem("gemini-flashcard-model") || "gemini-2.0-flash-exp"
+        
+        const ai = new GoogleGenAI({ apiKey: geminiApiKey })
+        
+        const contents = [
+          {
+            role: "user",
+            parts: [
+              { text: `${flashcardPrompt}\n\n${settingsText}\n\nGenerate flashcards from the following PDF document.` },
+              {
+                inlineData: {
+                  mimeType: "application/pdf",
+                  data: pdfFile.base64,
+                },
+              },
+            ],
+          },
+        ]
+        
+        const response = await ai.models.generateContent({
+          model: geminiModel,
+          contents,
+        })
+        
+        content = response.text || ""
+      } else {
+        // Text mode: Standard API call
+        const userPrompt = `${settingsText}\n\nCONTENT:\n${inputText}`
+        const response = await callLLM(flashcardPrompt, userPrompt, { temperature: 0.7 })
+        
+        if (!response.ok) {
+          const errorData = await response.json()
+          toast.error("API Error", { description: errorData.error?.message || "Request failed" })
+          return
+        }
+        
+        const data = await response.json()
+        content = data.choices?.[0]?.message?.content || ""
       }
-
-      const data = await response.json()
-      let content = data.choices?.[0]?.message?.content || ""
 
       if (!content) {
         toast.error("No response from API")
@@ -242,24 +317,45 @@ export function FlashcardGenerator() {
                 <Icon icon="lucide:upload" className="size-8 text-muted-foreground group-hover:text-primary transition-colors" />
                 <div className="text-center">
                   <p className="font-medium">Upload your notes</p>
-                  <p className="text-sm text-muted-foreground">TXT, MD files</p>
+                  <p className="text-sm text-muted-foreground">TXT, MD, or PDF files (max 50MB)</p>
                 </div>
                 <input
                   type="file"
-                  accept=".txt,.md"
+                  accept=".txt,.md,.pdf"
                   onChange={handleFileUpload}
                   className="hidden"
                 />
               </label>
+              
+              {/* Show loaded PDF */}
+              {pdfFile && (
+                <div className="mt-3 flex items-center gap-2 p-3 rounded-lg bg-primary/10 border border-primary/20">
+                  <Icon icon="lucide:file-text" className="size-5 text-primary" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{pdfFile.name}</p>
+                    <p className="text-xs text-muted-foreground">PDF loaded</p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 shrink-0"
+                    onClick={() => setPdfFile(null)}
+                  >
+                    <Icon icon="lucide:x" className="size-4" />
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Text Input */}
-            <textarea
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              placeholder="Or type / paste your notes here..."
-              className="w-full min-h-[150px] rounded-xl border-2 bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none mb-4"
-            />
+            {!pdfFile && (
+              <textarea
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                placeholder="Or type / paste your notes here..."
+                className="w-full min-h-[150px] rounded-xl border-2 bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none mb-4"
+              />
+            )}
 
             {/* Settings */}
             <div className="flex gap-3 mb-4">
@@ -297,7 +393,7 @@ export function FlashcardGenerator() {
             {/* Generate Button */}
             <Button 
               onClick={generateFlashcards} 
-              disabled={isLoading || !inputText.trim()}
+              disabled={isLoading || (!inputText.trim() && !pdfFile)}
               className="w-full"
               size="lg"
             >
@@ -314,7 +410,7 @@ export function FlashcardGenerator() {
               )}
             </Button>
 
-            {inputText.trim() && (
+            {inputText.trim() && !pdfFile && (
               <p className="text-xs text-muted-foreground text-center mt-2">
                 {inputText.length} characters
               </p>

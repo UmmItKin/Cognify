@@ -15,6 +15,9 @@ import (
 
 	"github.com/UmmItKin/humanizeAI/server/internal/config"
 	"github.com/UmmItKin/humanizeAI/server/internal/database"
+	"github.com/UmmItKin/humanizeAI/server/internal/handlers"
+	"github.com/UmmItKin/humanizeAI/server/internal/middleware"
+	"github.com/UmmItKin/humanizeAI/server/internal/repository"
 )
 
 func main() {
@@ -38,6 +41,18 @@ func main() {
 		log.Fatalf("Failed to run migrations: %v", err)
 	}
 	log.Println("✅ Database migrations completed")
+
+	// Initialize repositories
+	userRepo := repository.NewUserRepository(db.Pool)
+
+	// Initialize JWT config
+	jwtConfig := &middleware.JWTConfig{
+		Secret: cfg.JWTSecret,
+		Expiry: cfg.JWTExpiry,
+	}
+
+	// Initialize handlers
+	authHandler := handlers.NewAuthHandler(userRepo, jwtConfig)
 
 	// Create Fiber app
 	app := fiber.New(fiber.Config{
@@ -96,14 +111,25 @@ func main() {
 		return c.JSON(fiber.Map{
 			"message": "HumanizeAI API v1",
 			"version": "1.0.0",
+			"endpoints": fiber.Map{
+				"auth": fiber.Map{
+					"register": "POST /api/v1/auth/register",
+					"login":    "POST /api/v1/auth/login",
+					"me":       "GET /api/v1/auth/me (requires auth)",
+				},
+			},
 		})
 	})
 
-	// TODO: Add routes
-	// setupAuthRoutes(v1, db, cfg)
-	// setupUserRoutes(v1, db, cfg)
-	// setupFlashcardRoutes(v1, db, cfg)
-	// setupHistoryRoutes(v1, db, cfg)
+	// Auth routes
+	auth := v1.Group("/auth")
+	auth.Post("/register", authHandler.Register)
+	auth.Post("/login", authHandler.Login)
+	
+	// Protected auth routes
+	auth.Get("/me", middleware.Protected(jwtConfig), authHandler.Me)
+	auth.Put("/me", middleware.Protected(jwtConfig), authHandler.UpdateProfile)
+	auth.Put("/password", middleware.Protected(jwtConfig), authHandler.ChangePassword)
 
 	// Graceful shutdown
 	go func() {

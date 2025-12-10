@@ -175,13 +175,14 @@ export function hasValidApiKey(provider?: Provider): boolean {
 
 /**
  * Make an API request to the active provider
+ * All providers use OpenAI-compatible format
  */
 export async function callLLM(
   systemPrompt: string,
   userContent: string,
   options?: { temperature?: number; stream?: boolean }
 ): Promise<Response> {
-  const { provider, apiKey, model, baseUrl, providerName } = getActiveConfig()
+  const { apiKey, model, baseUrl, providerName } = getActiveConfig()
   
   if (!apiKey) {
     throw new Error(`Please set your ${providerName} API key in Settings first`)

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, UserRound, Layers, Sparkles } from "lucide-react"
+import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, UserRound, Layers, Sparkles, Mic } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -35,6 +35,7 @@ import { SignupPage } from "@/components/features/auth/SignupPage"
 import { OtpPage } from "@/components/features/auth/OtpPage"
 import { FlashcardGenerator } from "@/components/features/flashcard/FlashcardGenerator"
 import { BoyToGirl } from "@/components/features/boy-to-girl/BoyToGirl"
+import { LectureMode } from "@/components/features/lecture/LectureMode"
 import { NotFound } from "@/components/layout/NotFound"
 
 // Menu items grouped by category
@@ -51,6 +52,7 @@ const menuGroups = [
     label: "Study Tools",
     items: [
       { id: "flashcard", title: "Flashcard Generator", icon: Layers, href: "/flashcard" },
+      { id: "lecture", title: "Lecture Mode 🎓", icon: Mic, href: "/lecture" },
     ],
   },
   {
@@ -93,6 +95,7 @@ const routeTitles: Record<string, string> = {
   "/linux-command": "GNU/Linux Command Helper",
   "/apa-reference": "APA 7th Reference Generator",
   "/flashcard": "Flashcard Generator",
+  "/lecture": "Lecture Mode",
   "/boy-to-girl": "Boy to Girl",
   "/history": "History",
   "/settings": "Settings",
@@ -225,6 +228,7 @@ function AppContent() {
             <Route path="/linux-command" element={<LinuxCommandAgent />} />
             <Route path="/apa-reference" element={<ApaReferenceGenerator />} />
             <Route path="/flashcard" element={<FlashcardGenerator />} />
+            <Route path="/lecture" element={<LectureMode />} />
             <Route path="/boy-to-girl" element={<BoyToGirl />} />
             <Route path="/history" element={<HistoryList />} />
             <Route path="/settings" element={<SettingsForm />} />

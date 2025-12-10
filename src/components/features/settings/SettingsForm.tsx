@@ -177,6 +177,9 @@ export function SettingsForm() {
     perplexity: { apiKey: "", model: PROVIDERS.perplexity.defaultModel },
   })
 
+  // Gemini API key is separate (only for Lecture Mode)
+  const [geminiApiKey, setGeminiApiKey] = useState("")
+
   const [customUrl, setCustomUrl] = useState("")
   const [useCustom, setUseCustom] = useState(false)
 
@@ -194,6 +197,9 @@ export function SettingsForm() {
       }
     }
     setConfigs(loaded)
+    
+    // Load Gemini API key separately
+    setGeminiApiKey(localStorage.getItem("gemini-api-key") || "")
   }, [])
 
   const updateConfig = (provider: Provider, field: "apiKey" | "model", value: string) => {
@@ -215,6 +221,9 @@ export function SettingsForm() {
     }
     setUseCustomUrl(useCustom)
     setActiveProvider(priority)
+    
+    // Save Gemini API key separately
+    localStorage.setItem("gemini-api-key", geminiApiKey)
 
     // Check if at least one API is configured
     const hasAnyKey = Object.values(configs).some((c) => c.apiKey.trim())
@@ -343,6 +352,41 @@ export function SettingsForm() {
           onCustomUrlChange={setCustomUrl}
           onUseCustomChange={setUseCustom}
         />
+
+        {/* Gemini for Lecture Mode - Separate Section */}
+        <div className="border border-border rounded-lg p-4 space-y-4 bg-card/50">
+          <div className="flex items-start justify-between">
+            <div>
+              <h3 className="font-medium flex items-center gap-2">
+                Google Gemini
+                <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                  Lecture Mode Only
+                </span>
+              </h3>
+              <p className="text-xs text-muted-foreground mt-1">
+                Required for real-time voice conversation in Lecture Mode
+              </p>
+            </div>
+            <a
+              href="https://aistudio.google.com/apikey"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-primary hover:underline"
+            >
+              aistudio.google.com/apikey
+            </a>
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm text-muted-foreground">API Key</label>
+            <input
+              type="password"
+              value={geminiApiKey}
+              onChange={(e) => setGeminiApiKey(e.target.value)}
+              placeholder="Enter Gemini API key..."
+              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+          </div>
+        </div>
 
         {/* Actions */}
         <div className="flex gap-3">

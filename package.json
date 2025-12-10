@@ -13,6 +13,7 @@
     "@astrojs/mdx": "^4.3.12",
     "@astrojs/node": "^9.5.1",
     "@astrojs/react": "^4.4.2",
+    "@google/genai": "^1.32.0",
     "@iconify-json/mdi": "^1.2.3",
     "@iconify/react": "^6.0.2",
     "@icons-pack/react-simple-icons": "^13.8.0",

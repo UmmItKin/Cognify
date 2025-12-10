@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
@@ -7,6 +7,14 @@ import { Icon } from "@iconify/react"
 import { callLLM, getActiveConfig, hasValidApiKey } from "@/lib/api/config"
 import flashcardPrompt from "@/prompts/flashcard-generator.md?raw"
 import { GoogleGenAI } from "@google/genai"
+import { isAuthenticated } from "@/lib/api/auth"
+import {
+  getFlashcardSets,
+  getFlashcardSet,
+  createFlashcardSet,
+  deleteFlashcardSet,
+  type FlashcardSet as SavedFlashcardSet,
+} from "@/lib/api/flashcard"
 
 interface Flashcard {
   id: number
@@ -22,6 +30,8 @@ interface FlashcardSet {
   flashcards: Flashcard[]
   error?: string
 }
+
+type ViewMode = "input" | "study" | "history"
 
 const DIFFICULTY_LEVELS = [
   { id: "random", label: "Random Mix", description: "Varied difficulty" },
@@ -39,12 +49,120 @@ export function FlashcardGenerator() {
   const [isLoading, setIsLoading] = useState(false)
   const [currentCardIndex, setCurrentCardIndex] = useState(0)
   const [isFlipped, setIsFlipped] = useState(false)
-  const [studyMode, setStudyMode] = useState(false)
+  const [viewMode, setViewMode] = useState<ViewMode>("input")
   const [slideDirection, setSlideDirection] = useState<"left" | "right" | null>(null)
   const [isAnimating, setIsAnimating] = useState(false)
   const [cardCount, setCardCount] = useState<number>(10)
   const [difficulty, setDifficulty] = useState<string>("random")
   const [pdfFile, setPdfFile] = useState<{ name: string; base64: string } | null>(null)
+
+  // History state
+  const [savedSets, setSavedSets] = useState<SavedFlashcardSet[]>([])
+  const [isLoadingSets, setIsLoadingSets] = useState(false)
+  const [currentSavedSetId, setCurrentSavedSetId] = useState<string | null>(null)
+
+  // Load saved flashcard sets
+  const loadSavedSets = useCallback(async () => {
+    if (!isAuthenticated()) return
+
+    setIsLoadingSets(true)
+    try {
+      const response = await getFlashcardSets(50, 0)
+      setSavedSets(response.sets || [])
+    } catch (error) {
+      console.error("Failed to load saved sets:", error)
+    } finally {
+      setIsLoadingSets(false)
+    }
+  }, [])
+
+  // Load saved sets on mount if authenticated
+  useEffect(() => {
+    if (isAuthenticated()) {
+      loadSavedSets()
+    }
+  }, [loadSavedSets])
+
+  // Load a saved flashcard set for study
+  const loadSavedSet = async (setId: string) => {
+    try {
+      setIsLoading(true)
+      const savedSet = await getFlashcardSet(setId)
+      
+      // Convert to local format
+      const localSet: FlashcardSet = {
+        title: savedSet.title,
+        totalCards: savedSet.total_cards,
+        flashcards: (savedSet.flashcards || []).map((card, index) => ({
+          id: index + 1,
+          front: card.front,
+          back: card.back,
+          hint: card.hint || null,
+          category: card.category || null,
+        })),
+      }
+      
+      setFlashcardSet(localSet)
+      setCurrentSavedSetId(setId)
+      setCurrentCardIndex(0)
+      setIsFlipped(false)
+      setViewMode("study")
+      toast.success(`Loaded: ${savedSet.title}`)
+    } catch (error) {
+      toast.error("Failed to load flashcard set", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  // Delete a saved flashcard set
+  const handleDeleteSet = async (setId: string) => {
+    if (!confirm("確定要刪除這個 flashcard set 嗎？")) return
+
+    try {
+      await deleteFlashcardSet(setId)
+      setSavedSets((prev) => prev.filter((s) => s.id !== setId))
+      toast.success("Flashcard set deleted")
+    } catch (error) {
+      toast.error("Failed to delete", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+    }
+  }
+
+  // Save current flashcard set to backend
+  const saveCurrentSet = async () => {
+    if (!flashcardSet || !isAuthenticated()) {
+      toast.error("Please login to save flashcards")
+      return
+    }
+
+    try {
+      const difficultyLabel = DIFFICULTY_LEVELS.find((d) => d.id === difficulty)?.label || "Random Mix"
+      
+      await createFlashcardSet({
+        title: flashcardSet.title,
+        source_type: pdfFile ? "pdf" : "text",
+        source_name: pdfFile?.name,
+        difficulty: difficultyLabel,
+        flashcards: flashcardSet.flashcards.map((card) => ({
+          front: card.front,
+          back: card.back,
+          hint: card.hint || undefined,
+          category: card.category || undefined,
+        })),
+      })
+      
+      toast.success("Flashcards saved!")
+      loadSavedSets() // Refresh the list
+    } catch (error) {
+      toast.error("Failed to save", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+    }
+  }
 
   // Text and PDF file upload
   const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -122,7 +240,7 @@ export function FlashcardGenerator() {
     setFlashcardSet(null)
     setCurrentCardIndex(0)
     setIsFlipped(false)
-    setStudyMode(false)
+    setViewMode("input")
 
     try {
       // Build user prompt with settings
@@ -196,7 +314,8 @@ export function FlashcardGenerator() {
         }
 
         setFlashcardSet(parsed)
-        setStudyMode(true)  // Auto-start study mode
+        setCurrentSavedSetId(null) // Clear any saved set reference
+        setViewMode("study")  // Auto-start study mode
         toast.success(`Generated ${parsed.flashcards.length} flashcards!`)
       } catch {
         toast.error("Failed to parse response", { description: "The AI response was not in the expected format." })
@@ -237,7 +356,7 @@ export function FlashcardGenerator() {
   }
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (!studyMode || !flashcardSet) return
+    if (viewMode !== "study" || !flashcardSet) return
     
     switch (e.key) {
       case " ":
@@ -254,10 +373,10 @@ export function FlashcardGenerator() {
         handlePrevCard()
         break
       case "Escape":
-        setStudyMode(false)
+        setViewMode("input")
         break
     }
-  }, [studyMode, flashcardSet, isFlipped])
+  }, [viewMode, flashcardSet, isFlipped])
 
   // Download as CSV (Anki/Quizlet compatible)
   const downloadCSV = useCallback(() => {
@@ -302,13 +421,25 @@ export function FlashcardGenerator() {
 
   return (
     <div className="flex flex-col gap-4 h-full" onKeyDown={handleKeyDown} tabIndex={0}>
-      {!studyMode ? (
+      {viewMode === "input" ? (
         /* Input Screen */
         <div className="flex-1 flex flex-col items-center justify-center gap-6 py-8">
           <div className="text-center space-y-2">
             <h2 className="text-2xl font-semibold">Turn your materials into flashcards</h2>
             <p className="text-muted-foreground">Upload or paste your study materials to generate flashcards</p>
           </div>
+
+          {/* History Button - Show if authenticated and has saved sets */}
+          {isAuthenticated() && savedSets.length > 0 && (
+            <Button
+              variant="outline"
+              onClick={() => setViewMode("history")}
+              className="mb-2"
+            >
+              <Icon icon="lucide:history" className="mr-2 size-4" />
+              View Saved Sets ({savedSets.length})
+            </Button>
+          )}
 
           <div className="w-full max-w-xl px-4">
             {/* Upload Card */}
@@ -417,6 +548,85 @@ export function FlashcardGenerator() {
             )}
           </div>
         </div>
+      ) : viewMode === "history" ? (
+        /* History View */
+        <div className="flex-1 flex flex-col gap-4 p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Button variant="ghost" size="icon" onClick={() => setViewMode("input")}>
+                <Icon icon="lucide:arrow-left" className="size-5" />
+              </Button>
+              <h2 className="text-xl font-semibold">Saved Flashcard Sets</h2>
+            </div>
+            <Button variant="outline" size="sm" onClick={loadSavedSets} disabled={isLoadingSets}>
+              <Icon icon="lucide:refresh-cw" className={`size-4 mr-2 ${isLoadingSets ? "animate-spin" : ""}`} />
+              Refresh
+            </Button>
+          </div>
+
+          {isLoadingSets ? (
+            <div className="flex-1 flex items-center justify-center">
+              <Spinner className="size-8" />
+            </div>
+          ) : savedSets.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center gap-4 text-muted-foreground">
+              <Icon icon="lucide:folder-open" className="size-16 opacity-50" />
+              <p>No saved flashcard sets yet</p>
+              <Button variant="outline" onClick={() => setViewMode("input")}>
+                Create your first set
+              </Button>
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {savedSets.map((set) => (
+                <div
+                  key={set.id}
+                  className="group relative rounded-xl border bg-card p-4 hover:border-primary/50 hover:shadow-md transition-all cursor-pointer"
+                  onClick={() => loadSavedSet(set.id)}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-medium truncate">{set.title}</h3>
+                      <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
+                        <span>{set.total_cards} cards</span>
+                        {set.difficulty && (
+                          <>
+                            <span>•</span>
+                            <span>{set.difficulty}</span>
+                          </>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        {new Date(set.created_at).toLocaleDateString("zh-TW", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleDeleteSet(set.id)
+                      }}
+                    >
+                      <Icon icon="lucide:trash-2" className="size-4 text-destructive" />
+                    </Button>
+                  </div>
+                  {set.source_name && (
+                    <div className="flex items-center gap-1 mt-2 text-xs text-muted-foreground">
+                      <Icon icon={set.source_type === "pdf" ? "lucide:file-text" : "lucide:file"} className="size-3" />
+                      <span className="truncate">{set.source_name}</span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       ) : (
         /* Study Mode */
         <div className="flex-1 flex flex-col items-center justify-center gap-6 p-4">
@@ -480,10 +690,23 @@ export function FlashcardGenerator() {
             </Button>
             
             <div className="flex items-center gap-1">
-              <Button variant="ghost" onClick={() => setStudyMode(false)}>
-                <Icon icon="lucide:list" className="mr-2 size-4" />
-                All Cards
+              <Button variant="ghost" onClick={() => setViewMode("input")}>
+                <Icon icon="lucide:plus" className="mr-2 size-4" />
+                New
               </Button>
+              {isAuthenticated() && savedSets.length > 0 && (
+                <Button variant="ghost" onClick={() => setViewMode("history")}>
+                  <Icon icon="lucide:history" className="mr-2 size-4" />
+                  History
+                </Button>
+              )}
+              {/* Save button - only show if not already saved */}
+              {isAuthenticated() && !currentSavedSetId && (
+                <Button variant="ghost" onClick={saveCurrentSet}>
+                  <Icon icon="lucide:save" className="mr-2 size-4" />
+                  Save
+                </Button>
+              )}
               <Button variant="ghost" size="icon" onClick={downloadCSV} title="Download CSV (Anki/Quizlet)">
                 <Icon icon="lucide:download" className="size-4" />
               </Button>

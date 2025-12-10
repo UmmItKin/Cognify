@@ -30,6 +30,8 @@ Astro + React SPA for AI-powered text/document tools using multiple LLM backends
 src/
 ├── components/
 │   ├── features/              # Feature modules (grouped by function)
+│   │   ├── admin/             # Admin dashboard (admin only)
+│   │   │   └── AdminDashboard.tsx
 │   │   ├── apa/               # APA reference generator
 │   │   │   └── ApaReferenceGenerator.tsx
 │   │   ├── auth/              # Authentication pages
@@ -73,7 +75,8 @@ src/
 ├── lib/
 │   ├── api/
 │   │   ├── config.ts          # LLM API provider management
-│   │   └── auth.ts            # Backend auth API client
+│   │   ├── auth.ts            # Backend auth API client
+│   │   └── admin.ts           # Admin API client (stats, users, delete)
 │   ├── audio-utils.ts         # Audio encoding/decoding for Gemini Live
 │   ├── lecture-types.ts       # Types for Lecture Mode
 │   └── utils.ts
@@ -100,15 +103,19 @@ server/                         # Go Backend
 │   │   ├── database.go        # PostgreSQL connection pool
 │   │   └── migrations/        # SQL migration files
 │   ├── handlers/
-│   │   └── auth.go            # Auth HTTP handlers
+│   │   ├── auth.go            # Auth HTTP handlers
+│   │   ├── admin.go           # Admin HTTP handlers
+│   │   └── flashcard.go       # Flashcard HTTP handlers
 │   ├── middleware/
-│   │   └── auth.go            # JWT middleware
+│   │   └── auth.go            # JWT middleware + AdminOnly
 │   ├── models/                # Data models
 │   │   ├── user.go
 │   │   ├── flashcard.go
 │   │   └── history.go
 │   └── repository/
-│       └── user.go            # User CRUD operations
+│       ├── user.go            # User CRUD operations
+│       ├── admin.go           # Admin stats & user management
+│       └── flashcard.go       # Flashcard CRUD operations
 ├── docker-compose.yml         # Database only
 ├── Dockerfile.dev             # Development with air
 ├── go.mod, go.sum
@@ -133,6 +140,7 @@ server/                         # Go Backend
 | `/signup` | SignupPage | User registration |
 | `/otp` | OtpPage | OTP verification |
 | `/flashcard` | FlashcardGenerator | Flashcard generator |
+| `/admin` | AdminDashboard | Admin dashboard (admin only) |
 
 ## Development Commands
 
@@ -167,6 +175,23 @@ docker compose --profile dev down
 # Production mode (with nginx)
 docker compose --profile prod up -d --build
 ```
+
+### Adding New npm Packages (Docker Development)
+
+When using Docker Compose for development, follow these steps to add new packages:
+
+```bash
+# 1. Add package locally (updates package.json and bun.lock)
+bun add <package-name>
+# Or for shadcn components:
+bunx --bun shadcn@latest add <component-name>
+
+# 2. Rebuild frontend container with --no-cache to force bun install
+docker compose --profile dev build --no-cache frontend
+docker compose --profile dev up -d frontend
+```
+
+**Important**: The Dockerfile uses `bun install --frozen-lockfile` which requires an up-to-date `bun.lock` file. Always run `bun add` locally first before rebuilding the container.
 
 ### Backend Only (Go)
 
@@ -400,13 +425,30 @@ const transcriptRef = useRef<TranscriptState>({ ... })  // All transcript state
 | PUT | `/profile` | JWT | Update display name |
 | PUT | `/password` | JWT | Change password |
 
+#### Flashcards (`/api/v1/flashcards`)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| GET | `/` | JWT | List user's flashcard sets |
+| GET | `/:id` | JWT | Get flashcard set with cards |
+| POST | `/` | JWT | Create flashcard set |
+| DELETE | `/:id` | JWT | Delete flashcard set |
+
+#### Admin (`/api/v1/admin`) - Requires `is_admin = true`
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| GET | `/stats` | Admin | Get platform statistics |
+| GET | `/users` | Admin | List all users with pagination |
+| DELETE | `/users/:id` | Admin | Delete a user (cascades to flashcards) |
+
 #### Request/Response Examples
 
 ```bash
-# Register
+# Register (display_name is optional)
 curl -X POST http://localhost:8081/api/v1/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"SecurePass123!","name":"User Name"}'
+  -d '{"email":"user@example.com","password":"SecurePass123!","display_name":"User Name"}'
 
 # Login
 curl -X POST http://localhost:8081/api/v1/auth/login \
@@ -440,6 +482,7 @@ CREATE TABLE users (
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     display_name VARCHAR(100),
+    is_admin BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );

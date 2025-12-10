@@ -99,7 +99,7 @@ export async function register(
 ): Promise<AuthResponse> {
   const response = await authFetch("/api/v1/auth/register", {
     method: "POST",
-    body: JSON.stringify({ email, password, name }),
+    body: JSON.stringify({ email, password, display_name: name }),
   })
   
   const data = await response.json()

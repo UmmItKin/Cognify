@@ -1,6 +1,16 @@
 import { useState, useEffect, useCallback } from "react"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Icon } from "@iconify/react"
 import { toast } from "sonner"
 import { useNavigate } from "react-router-dom"
@@ -60,6 +70,11 @@ export function AdminDashboard() {
   const [usersTotal, setUsersTotal] = useState(0)
   const [usersPage, setUsersPage] = useState(0)
   const [isLoadingUsers, setIsLoadingUsers] = useState(false)
+  
+  // Delete dialog state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [userToDelete, setUserToDelete] = useState<{ id: string; email: string } | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   const USERS_PER_PAGE = 10
 
@@ -116,21 +131,27 @@ export function AdminDashboard() {
     loadUsers(newPage)
   }
 
-  // Delete user
-  const handleDeleteUser = async (userId: string, email: string) => {
+  // Open delete confirmation dialog
+  const openDeleteDialog = (userId: string, email: string) => {
     const currentUser = getStoredUser()
     if (currentUser?.id === userId) {
       toast.error("Cannot delete your own account")
       return
     }
+    setUserToDelete({ id: userId, email })
+    setDeleteDialogOpen(true)
+  }
 
-    if (!confirm(`確定要刪除用戶 ${email} 嗎？\n\n此操作會刪除該用戶的所有數據，包括 flashcards。此操作無法撤銷。`)) {
-      return
-    }
+  // Confirm delete user
+  const confirmDeleteUser = async () => {
+    if (!userToDelete) return
 
+    setIsDeleting(true)
     try {
-      await deleteAdminUser(userId)
+      await deleteAdminUser(userToDelete.id)
       toast.success("User deleted successfully")
+      setDeleteDialogOpen(false)
+      setUserToDelete(null)
       // Refresh data
       loadStats()
       loadUsers(usersPage)
@@ -138,6 +159,8 @@ export function AdminDashboard() {
       toast.error("Failed to delete user", {
         description: error instanceof Error ? error.message : "Unknown error",
       })
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -320,7 +343,7 @@ export function AdminDashboard() {
                           variant="ghost"
                           size="sm"
                           disabled={isCurrentUser}
-                          onClick={() => handleDeleteUser(user.id, user.email)}
+                          onClick={() => openDeleteDialog(user.id, user.email)}
                           className="text-destructive hover:text-destructive hover:bg-destructive/10"
                           title={isCurrentUser ? "Cannot delete yourself" : "Delete user"}
                         >
@@ -367,6 +390,43 @@ export function AdminDashboard() {
           </>
         )}
       </div>
+
+      {/* Delete User Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>確定要刪除此用戶？</AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2">
+              <p>
+                你即將刪除用戶 <span className="font-medium text-foreground">{userToDelete?.email}</span>
+              </p>
+              <p className="text-destructive">
+                此操作會永久刪除該用戶的所有數據，包括所有 flashcard sets 和 flashcards。此操作無法撤銷。
+              </p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>取消</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDeleteUser}
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeleting ? (
+                <>
+                  <Spinner className="mr-2 size-4" />
+                  刪除中...
+                </>
+              ) : (
+                <>
+                  <Icon icon="lucide:trash-2" className="mr-2 size-4" />
+                  確認刪除
+                </>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

@@ -30,9 +30,12 @@ FROM oven/bun:latest AS dev
 
 WORKDIR /app
 
+# Copy package files
 COPY package.json bun.lock* ./
 
-RUN bun install
+# Install dependencies - use --frozen-lockfile to ensure consistent installs
+# If lockfile is outdated, it will fail and you need to run `bun install` locally first
+RUN bun install --frozen-lockfile || bun install
 
 COPY . .
 

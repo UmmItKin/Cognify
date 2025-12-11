@@ -91,9 +91,21 @@ restart_all() {
 # Rebuild and restart a service
 rebuild_service() {
     local service=$1
+    local no_cache=$2
     print_status "Rebuilding and restarting $service..."
     
-    docker compose --profile dev up -d --build "$service"
+    if [ "$no_cache" = "true" ]; then
+        print_status "Using --no-cache (full rebuild)..."
+        # Stop container first
+        docker compose --profile dev stop "$service" 2>/dev/null || true
+        # Remove old image to force full rebuild
+        docker rmi "humanizeai-$service" 2>/dev/null || true
+        # Build with no cache
+        docker compose --profile dev build --no-cache "$service"
+        docker compose --profile dev up -d "$service"
+    else
+        docker compose --profile dev up -d --build "$service"
+    fi
     
     if [ $? -eq 0 ]; then
         print_success "$service rebuilt and restarted successfully"
@@ -118,6 +130,7 @@ usage() {
     echo "Commands:"
     echo "  (no command)     Restart specified services (or all if none specified)"
     echo "  --rebuild, -r    Rebuild and restart service(s)"
+    echo "  --fresh, -f      Full rebuild with --no-cache (use after adding npm packages)"
     echo "  --logs, -l       Show logs for service(s)"
     echo "  --status, -s     Show status of all services"
     echo "  --help, -h       Show this help message"
@@ -133,6 +146,7 @@ usage() {
     echo "  $0 api                # Restart only API"
     echo "  $0 api frontend       # Restart API and frontend"
     echo "  $0 -r api             # Rebuild and restart API"
+    echo "  $0 -f frontend        # Full rebuild frontend (after bun add)"
     echo "  $0 -l api             # Show API logs"
     echo "  $0 -s                 # Show status"
 }
@@ -149,6 +163,10 @@ main() {
         case $1 in
             --rebuild|-r)
                 command="rebuild"
+                shift
+                ;;
+            --fresh|-f)
+                command="fresh"
                 shift
                 ;;
             --logs|-l)
@@ -196,7 +214,16 @@ main() {
                 exit 1
             fi
             for service in "${services[@]}"; do
-                rebuild_service "$service"
+                rebuild_service "$service" "false"
+            done
+            ;;
+        fresh)
+            if [ ${#services[@]} -eq 0 ]; then
+                print_error "Please specify service(s) for fresh rebuild"
+                exit 1
+            fi
+            for service in "${services[@]}"; do
+                rebuild_service "$service" "true"
             done
             ;;
         logs)

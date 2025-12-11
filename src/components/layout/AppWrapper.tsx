@@ -39,6 +39,7 @@ import { FlashcardViewer } from "@/components/features/flashcard/FlashcardViewer
 import { BoyToGirl } from "@/components/features/boy-to-girl/BoyToGirl"
 import { LectureMode } from "@/components/features/lecture/LectureMode"
 import { AdminDashboard } from "@/components/features/admin/AdminDashboard"
+import { PricingPage } from "@/components/features/pricing/PricingPage"
 import { NotFound } from "@/components/layout/NotFound"
 
 // Menu items grouped by category
@@ -100,6 +101,7 @@ const routeTitles: Record<string, string> = {
   "/lecture": "Lecture Mode",
   "/boy-to-girl": "Boy to Girl",
   "/history": "History",
+  "/pricing": "Pricing",
   "/settings": "Settings",
   "/login": "Login",
   "/signup": "Sign Up",
@@ -360,6 +362,7 @@ function AppContent() {
             <Route path="/lecture" element={<LectureMode />} />
             <Route path="/boy-to-girl" element={<BoyToGirl />} />
             <Route path="/history" element={<HistoryList />} />
+            <Route path="/pricing" element={<PricingPage />} />
             <Route path="/settings" element={<AdminSettings />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/login" element={<LoginPageWrapper />} />

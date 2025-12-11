@@ -973,3 +973,75 @@ Located at `/settings` → `src/components/features/settings/AdminSettings.tsx`
 - `system_settings` table
 - Keys: `gemini_api_key`, `gemini_flashcard_model`
 
+---
+
+## Admin User Management
+
+### Web UI (Admin Dashboard)
+
+The Admin Dashboard at `/admin` includes user management:
+- View all users with their flashcard stats
+- **Toggle admin status** - Click shield icon to grant/remove admin privileges
+- Delete users (with confirmation)
+
+### API Endpoints
+
+```typescript
+// Get all users
+GET /api/v1/admin/users?limit=20&offset=0
+
+// Toggle admin status
+PUT /api/v1/admin/users/:id/admin
+Body: { is_admin: boolean }
+
+// Delete user
+DELETE /api/v1/admin/users/:id
+```
+
+### Python CLI Tool
+
+Located at `scripts/admin_cli.py`. Requires: `pip install psycopg2-binary rich`
+
+```bash
+# List all users
+python scripts/admin_cli.py list
+
+# Make user an admin
+python scripts/admin_cli.py set-admin user@example.com
+
+# Remove admin privileges
+python scripts/admin_cli.py remove-admin user@example.com
+
+# Show platform statistics
+python scripts/admin_cli.py stats
+
+# Search for users
+python scripts/admin_cli.py find john
+
+# Delete a user (with confirmation)
+python scripts/admin_cli.py delete user@example.com
+
+# Delete without confirmation
+python scripts/admin_cli.py delete user@example.com --force
+```
+
+**Environment:**
+- `DATABASE_URL` - PostgreSQL connection string
+- Default: `postgres://humanize:humanize_secret@localhost:5432/humanizeai`
+
+### Direct SQL (Docker)
+
+```bash
+# Enter PostgreSQL container
+docker exec -it humanizeai-db psql -U humanize -d humanizeai
+
+# List all users
+SELECT email, is_admin FROM users;
+
+# Make user admin
+UPDATE users SET is_admin = true WHERE email = 'user@example.com';
+
+# Remove admin
+UPDATE users SET is_admin = false WHERE email = 'user@example.com';
+```
+

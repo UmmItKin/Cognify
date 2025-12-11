@@ -78,6 +78,7 @@ export interface CreateExamPaperRequest {
       options?: string[]
       answer: string
       explanation?: string
+      hint?: string
       key_points?: string[]
       rubric?: {
         excellent?: string

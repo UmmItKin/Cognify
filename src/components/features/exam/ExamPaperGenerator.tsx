@@ -23,6 +23,7 @@ interface MCQuestion {
   options: string[]
   answer: string
   explanation?: string
+  hint?: string
 }
 
 interface TFQuestion {
@@ -31,6 +32,7 @@ interface TFQuestion {
   question: string
   answer: boolean
   explanation?: string
+  hint?: string
 }
 
 interface FillBlankQuestion {
@@ -40,6 +42,7 @@ interface FillBlankQuestion {
   answer: string
   acceptableAnswers?: string[]
   explanation?: string
+  hint?: string
 }
 
 interface ShortAnswerQuestion {
@@ -48,6 +51,7 @@ interface ShortAnswerQuestion {
   question: string
   answer: string
   keyPoints?: string[]
+  hint?: string
 }
 
 interface EssayQuestion {
@@ -61,6 +65,7 @@ interface EssayQuestion {
     satisfactory?: string
     poor?: string
   }
+  hint?: string
 }
 
 type ExamQuestion = MCQuestion | TFQuestion | FillBlankQuestion | ShortAnswerQuestion | EssayQuestion
@@ -323,6 +328,7 @@ export function ExamPaperGenerator() {
                   options: q.type === "multiple-choice" ? (q as MCQuestion).options : undefined,
                   answer: q.type === "true-false" ? String((q as TFQuestion).answer) : (q as MCQuestion | FillBlankQuestion | ShortAnswerQuestion | EssayQuestion).answer,
                   explanation: "explanation" in q ? q.explanation : undefined,
+                  hint: "hint" in q ? q.hint : undefined,
                   key_points: q.type === "short-answer" ? (q as ShortAnswerQuestion).keyPoints : undefined,
                   rubric: q.type === "essay" ? (q as EssayQuestion).rubric : undefined,
                 })),

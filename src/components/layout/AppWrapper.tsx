@@ -205,98 +205,100 @@ function SidebarFooterContent() {
       .join("")
 
     return (
-      <SidebarFooter>
-        {/* User Plan Badge */}
-        <div className="mx-2 mb-1 rounded-full border border-green-500/50 bg-green-500/10 px-3 py-1 text-center text-xs text-green-400">
-          Free Plan
-        </div>
-        
-        {/* Collapsible Menu */}
+      <SidebarFooter className="relative">
+        {/* Overlay Menu - positioned above the button */}
         {isOpen && (
-          <div className="mx-2 mb-2 rounded-lg border bg-card p-1">
-            <SidebarMenu>
-              {/* Admin links */}
-              {user.is_admin && (
-                <>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton 
-                      asChild
-                      isActive={currentPath === "/settings"}
-                    >
-                      <Link to="/settings">
-                        <Settings className="h-4 w-4" />
-                        <span>Settings</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton 
-                      asChild
-                      isActive={currentPath === "/admin"}
-                    >
-                      <Link to="/admin">
-                        <Shield className="h-4 w-4" />
-                        <span>Admin Dashboard</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </>
-              )}
-              {/* Pricing */}
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link to="/pricing">
-                    <CreditCard className="h-4 w-4" />
-                    <span>Pricing</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              {/* History */}
-              <SidebarMenuItem>
-                <SidebarMenuButton 
-                  asChild
-                  isActive={currentPath === "/history"}
-                >
-                  <Link to="/history">
-                    <History className="h-4 w-4" />
-                    <span>History</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              {/* Separator */}
-              <SidebarSeparator />
-              {/* Logout */}
-              <SidebarMenuItem>
-                <SidebarMenuButton onClick={handleLogout}>
-                  <LogOut className="h-4 w-4" />
-                  <span>Log out</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </div>
+          <>
+            {/* Backdrop to close menu */}
+            <div 
+              className="fixed inset-0 z-40" 
+              onClick={() => setIsOpen(false)} 
+            />
+            {/* Menu popup */}
+            <div className="absolute bottom-full left-2 right-2 z-50 mb-2 rounded-lg border bg-card p-1 shadow-lg">
+              <SidebarMenu>
+                {/* Admin links */}
+                {user.is_admin && (
+                  <>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton 
+                        asChild
+                        isActive={currentPath === "/settings"}
+                      >
+                        <Link to="/settings" onClick={() => setIsOpen(false)}>
+                          <Settings className="h-4 w-4" />
+                          <span>Settings</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton 
+                        asChild
+                        isActive={currentPath === "/admin"}
+                      >
+                        <Link to="/admin" onClick={() => setIsOpen(false)}>
+                          <Shield className="h-4 w-4" />
+                          <span>Admin Dashboard</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </>
+                )}
+                {/* Pricing */}
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <Link to="/pricing" onClick={() => setIsOpen(false)}>
+                      <CreditCard className="h-4 w-4" />
+                      <span>Pricing</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                {/* History */}
+                <SidebarMenuItem>
+                  <SidebarMenuButton 
+                    asChild
+                    isActive={currentPath === "/history"}
+                  >
+                    <Link to="/history" onClick={() => setIsOpen(false)}>
+                      <History className="h-4 w-4" />
+                      <span>History</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                {/* Separator */}
+                <SidebarSeparator />
+                {/* Logout */}
+                <SidebarMenuItem>
+                  <SidebarMenuButton onClick={() => { setIsOpen(false); handleLogout(); }}>
+                    <LogOut className="h-4 w-4" />
+                    <span>Log out</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </div>
+          </>
         )}
         
-        {/* User Button (Trigger) */}
+        {/* User Button (Trigger) - always in same position */}
         <button
           onClick={() => setIsOpen(!isOpen)}
           className="mx-2 flex items-center gap-2 rounded-lg border bg-card p-2 transition-colors hover:bg-accent"
         >
           {/* Avatar */}
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-medium">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">
             {initials}
           </div>
-          {/* Name */}
-          <span className="flex-1 truncate text-left text-sm font-medium">
-            {displayName}
-          </span>
-          {/* Admin badge */}
-          {user.is_admin && (
-            <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-              Admin
+          {/* Name + Plan */}
+          <div className="flex flex-1 flex-col items-start overflow-hidden">
+            <span className="w-full truncate text-left text-sm font-medium">
+              {displayName}
             </span>
-          )}
+            <span className="text-xs text-green-400">
+              Free Plan
+            </span>
+          </div>
           {/* Chevron */}
-          <ChevronUp className={`h-4 w-4 text-muted-foreground transition-transform ${isOpen ? "" : "rotate-180"}`} />
+          <ChevronUp className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${isOpen ? "" : "rotate-180"}`} />
         </button>
       </SidebarFooter>
     )

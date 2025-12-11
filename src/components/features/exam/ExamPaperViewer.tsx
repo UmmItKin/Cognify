@@ -5,11 +5,18 @@ import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
 import { Icon } from "@iconify/react"
 import { getExamPaper, type ExamPaperSet, type ExamQuestion } from "@/lib/api/exam-paper"
+import { callLLM, hasValidApiKey } from "@/lib/api/config"
 
 interface UserAnswer {
   questionId: string
   answer: string | null
   isCorrect: boolean | null
+  aiScore?: number | null      // AI score for essay/short-answer (0-100)
+  aiFeedback?: string | null   // AI feedback text
+}
+
+interface TextInputState {
+  [questionId: string]: string
 }
 
 export function ExamPaperViewer() {
@@ -22,7 +29,10 @@ export function ExamPaperViewer() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
   const [userAnswers, setUserAnswers] = useState<Record<string, UserAnswer>>({})
   const [showHint, setShowHint] = useState(false)
-  const [showExplanation, setShowExplanation] = useState(false)
+  
+  // Text input for essay/short-answer questions
+  const [textInputs, setTextInputs] = useState<TextInputState>({})
+  const [isGrading, setIsGrading] = useState(false)
   
   // Touch/swipe handling
   const containerRef = useRef<HTMLDivElement>(null)
@@ -72,7 +82,6 @@ export function ExamPaperViewer() {
     if (currentQuestionIndex < totalQuestions - 1) {
       setCurrentQuestionIndex(prev => prev + 1)
       setShowHint(false)
-      setShowExplanation(false)
     }
   }, [currentQuestionIndex, totalQuestions])
 
@@ -80,7 +89,6 @@ export function ExamPaperViewer() {
     if (currentQuestionIndex > 0) {
       setCurrentQuestionIndex(prev => prev - 1)
       setShowHint(false)
-      setShowExplanation(false)
     }
   }, [currentQuestionIndex])
 
@@ -122,9 +130,9 @@ export function ExamPaperViewer() {
     }
   }
 
-  // Handle answer selection
+  // Handle answer selection for MCQ/TF
   const handleSelectAnswer = (questionId: string, answer: string, correctAnswer: string) => {
-    const isCorrect = answer === correctAnswer || correctAnswer.startsWith(answer)
+    const isCorrect = answer === correctAnswer || correctAnswer.startsWith(answer) || answer.startsWith(correctAnswer)
     
     setUserAnswers(prev => ({
       ...prev,
@@ -134,9 +142,73 @@ export function ExamPaperViewer() {
         isCorrect,
       },
     }))
-    
-    // Auto-show explanation after answering
-    setShowExplanation(true)
+  }
+
+  // Handle AI grading for essay/short-answer
+  const handleAIGrade = async (question: ExamQuestion) => {
+    const userText = textInputs[question.id]?.trim()
+    if (!userText) {
+      toast.error("Please enter your answer first")
+      return
+    }
+
+    if (!hasValidApiKey()) {
+      toast.error("Please configure your API key in Settings first")
+      return
+    }
+
+    setIsGrading(true)
+
+    try {
+      const systemPrompt = `You are an exam grader. Grade the student's answer based on the question and model answer.
+
+Question: ${question.question}
+Model Answer: ${question.answer}
+${question.key_points ? `Key Points to cover: ${question.key_points.join(", ")}` : ""}
+
+Student's Answer: ${userText}
+
+Evaluate the answer and respond in this exact JSON format:
+{
+  "score": <number from 0-100>,
+  "feedback": "<brief feedback explaining the score, what was good, what was missing>"
+}
+
+Be fair but thorough. Give partial credit for partially correct answers.`
+
+      const response = await callLLM(systemPrompt, userText, { temperature: 0.3 })
+      const data = await response.json()
+      const content = data.choices?.[0]?.message?.content || ""
+
+      // Parse AI response
+      const jsonMatch = content.match(/\{[\s\S]*\}/)
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0])
+        const score = Math.min(100, Math.max(0, Number(parsed.score) || 0))
+        const feedback = parsed.feedback || "No feedback provided"
+
+        setUserAnswers(prev => ({
+          ...prev,
+          [question.id]: {
+            questionId: question.id,
+            answer: userText,
+            isCorrect: score >= 60,
+            aiScore: score,
+            aiFeedback: feedback,
+          },
+        }))
+
+        toast.success(`Score: ${score}/100`)
+      } else {
+        throw new Error("Failed to parse AI response")
+      }
+    } catch (error) {
+      toast.error("Failed to grade answer", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+    } finally {
+      setIsGrading(false)
+    }
   }
 
   // Get current answer state
@@ -479,44 +551,138 @@ export function ExamPaperViewer() {
               </div>
             )}
 
-            {/* Fill-blank / Short Answer / Essay - Show answer button */}
+            {/* Fill-blank / Short Answer / Essay - Text input with AI grading */}
             {(q.type === "fill-blank" || q.type === "short-answer" || q.type === "essay") && (
               <div className="space-y-4">
-                {!showExplanation ? (
-                  <Button
-                    className="w-full"
-                    onClick={() => {
-                      setUserAnswers(prev => ({
-                        ...prev,
-                        [q.id]: { questionId: q.id, answer: "viewed", isCorrect: null },
-                      }))
-                      setShowExplanation(true)
-                    }}
-                  >
-                    <Icon icon="lucide:eye" className="mr-2 size-4" />
-                    Show Answer
-                  </Button>
-                ) : (
-                  <div className="p-4 rounded-xl bg-green-500/20 border-2 border-green-500 space-y-2">
-                    <p className="font-medium text-green-400">Model Answer:</p>
-                    <p className="text-sm">{q.answer}</p>
-                    {q.key_points && q.key_points.length > 0 && (
-                      <div className="pt-2 border-t border-green-500/30">
-                        <p className="text-xs text-muted-foreground font-medium">Key Points:</p>
-                        <ul className="text-sm list-disc list-inside">
-                          {q.key_points.map((kp, i) => (
-                            <li key={i}>{kp}</li>
-                          ))}
-                        </ul>
+                {/* Text Input */}
+                {!answerState?.aiScore && (
+                  <>
+                    {q.type === "essay" ? (
+                      <textarea
+                        className="w-full min-h-[200px] p-4 rounded-xl border-2 border-muted bg-muted/30 resize-none focus:border-primary focus:outline-none transition-colors"
+                        placeholder="Type your answer here..."
+                        value={textInputs[q.id] || ""}
+                        onChange={(e) => setTextInputs(prev => ({ ...prev, [q.id]: e.target.value }))}
+                        disabled={isGrading}
+                      />
+                    ) : (
+                      <textarea
+                        className="w-full min-h-[100px] p-4 rounded-xl border-2 border-muted bg-muted/30 resize-none focus:border-primary focus:outline-none transition-colors"
+                        placeholder={q.type === "fill-blank" ? "Type the missing word(s)..." : "Type your short answer..."}
+                        value={textInputs[q.id] || ""}
+                        onChange={(e) => setTextInputs(prev => ({ ...prev, [q.id]: e.target.value }))}
+                        disabled={isGrading}
+                      />
+                    )}
+                    
+                    <Button
+                      className="w-full"
+                      onClick={() => handleAIGrade(q)}
+                      disabled={isGrading || !textInputs[q.id]?.trim()}
+                    >
+                      {isGrading ? (
+                        <>
+                          <Spinner className="mr-2 size-4" />
+                          AI Grading...
+                        </>
+                      ) : (
+                        <>
+                          <Icon icon="lucide:sparkles" className="mr-2 size-4" />
+                          Submit for AI Grading
+                        </>
+                      )}
+                    </Button>
+                  </>
+                )}
+
+                {/* AI Grading Result */}
+                {answerState?.aiScore != null && (
+                  <div className="space-y-4">
+                    {/* Score Badge */}
+                    <div className={`p-4 rounded-xl border-2 ${
+                      answerState.aiScore >= 80 ? "bg-green-500/20 border-green-500" :
+                      answerState.aiScore >= 60 ? "bg-yellow-500/20 border-yellow-500" :
+                      "bg-red-500/20 border-red-500"
+                    }`}>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-medium">AI Score</span>
+                        <span className={`text-2xl font-bold ${
+                          answerState.aiScore >= 80 ? "text-green-400" :
+                          answerState.aiScore >= 60 ? "text-yellow-400" :
+                          "text-red-400"
+                        }`}>
+                          {answerState.aiScore}/100
+                        </span>
+                      </div>
+                      {/* Progress bar */}
+                      <div className="w-full bg-muted rounded-full h-2">
+                        <div 
+                          className={`h-2 rounded-full transition-all ${
+                            answerState.aiScore >= 80 ? "bg-green-500" :
+                            answerState.aiScore >= 60 ? "bg-yellow-500" :
+                            "bg-red-500"
+                          }`}
+                          style={{ width: `${answerState.aiScore}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Your Answer */}
+                    <div className="p-4 rounded-xl bg-muted/30 border border-muted">
+                      <p className="text-xs text-muted-foreground font-medium mb-1">Your Answer:</p>
+                      <p className="text-sm">{answerState.answer}</p>
+                    </div>
+
+                    {/* AI Feedback */}
+                    {answerState.aiFeedback && (
+                      <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30">
+                        <div className="flex items-start gap-2">
+                          <Icon icon="lucide:message-circle" className="size-5 text-blue-400 shrink-0 mt-0.5" />
+                          <div>
+                            <p className="font-medium text-blue-400 text-sm">AI Feedback</p>
+                            <p className="text-sm mt-1">{answerState.aiFeedback}</p>
+                          </div>
+                        </div>
                       </div>
                     )}
+
+                    {/* Model Answer */}
+                    <div className="p-4 rounded-xl bg-green-500/10 border border-green-500/30">
+                      <p className="font-medium text-green-400 text-sm mb-2">Model Answer:</p>
+                      <p className="text-sm">{q.answer}</p>
+                      {q.key_points && q.key_points.length > 0 && (
+                        <div className="mt-3 pt-2 border-t border-green-500/30">
+                          <p className="text-xs text-muted-foreground font-medium">Key Points:</p>
+                          <ul className="text-sm list-disc list-inside mt-1">
+                            {q.key_points.map((kp, i) => (
+                              <li key={i}>{kp}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Retry Button */}
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => {
+                        setUserAnswers(prev => {
+                          const { [q.id]: _, ...rest } = prev
+                          return rest
+                        })
+                      }}
+                    >
+                      <Icon icon="lucide:refresh-cw" className="mr-2 size-4" />
+                      Try Again
+                    </Button>
                   </div>
                 )}
               </div>
             )}
 
             {/* Explanation (for MCQ/TF after answering) */}
-            {showExplanation && q.explanation && (q.type === "multiple-choice" || q.type === "true-false") && (
+            {answerState?.answer != null && q.explanation && (q.type === "multiple-choice" || q.type === "true-false") && (
               <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30">
                 <div className="flex items-start gap-2">
                   <Icon icon="lucide:lightbulb" className="size-5 text-blue-400 shrink-0 mt-0.5" />
@@ -536,9 +702,14 @@ export function ExamPaperViewer() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setShowHint(!showHint)}
-            disabled={!q.hint}
-            className="gap-2"
+            onClick={() => {
+              if (q.hint) {
+                setShowHint(!showHint)
+              } else {
+                toast.info("No hint available for this question")
+              }
+            }}
+            className={`gap-2 ${!q.hint ? "opacity-50" : ""}`}
           >
             <Icon icon={showHint ? "lucide:chevron-up" : "lucide:chevron-down"} className="size-4" />
             Hint

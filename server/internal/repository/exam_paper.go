@@ -46,7 +46,8 @@ type ExamQuestion struct {
 	Question     string          `json:"question"`
 	Options      json.RawMessage `json:"options,omitempty"`
 	Answer       string          `json:"answer"`
-	Explanation  string          `json:"explanation,omitempty"`
+	Explanation  *string         `json:"explanation,omitempty"`
+	Hint         *string         `json:"hint,omitempty"`
 	KeyPoints    json.RawMessage `json:"key_points,omitempty"`
 	Rubric       json.RawMessage `json:"rubric,omitempty"`
 	Position     int             `json:"position"`
@@ -114,10 +115,10 @@ func (r *ExamPaperRepository) CreatePaper(ctx context.Context, paper *ExamPaperS
 			q.Position = j
 
 			err = tx.QueryRow(ctx, `
-				INSERT INTO exam_questions (section_id, question_type, question, options, answer, explanation, key_points, rubric, position)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+				INSERT INTO exam_questions (section_id, question_type, question, options, answer, explanation, hint, key_points, rubric, position)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 				RETURNING id, created_at
-			`, q.SectionID, q.QuestionType, q.Question, q.Options, q.Answer, q.Explanation, q.KeyPoints, q.Rubric, q.Position).Scan(
+			`, q.SectionID, q.QuestionType, q.Question, q.Options, q.Answer, q.Explanation, q.Hint, q.KeyPoints, q.Rubric, q.Position).Scan(
 				&q.ID, &q.CreatedAt,
 			)
 			if err != nil {
@@ -179,7 +180,7 @@ func (r *ExamPaperRepository) GetPaperByID(ctx context.Context, paperID, userID 
 		section := &paper.Sections[i]
 
 		questionRows, err := r.pool.Query(ctx, `
-			SELECT id, section_id, question_type, question, options, answer, explanation, key_points, rubric, position, created_at
+			SELECT id, section_id, question_type, question, options, answer, explanation, key_points, rubric, position, created_at, hint
 			FROM exam_questions
 			WHERE section_id = $1
 			ORDER BY position
@@ -192,7 +193,7 @@ func (r *ExamPaperRepository) GetPaperByID(ctx context.Context, paperID, userID 
 			var q ExamQuestion
 			err := questionRows.Scan(
 				&q.ID, &q.SectionID, &q.QuestionType, &q.Question, &q.Options,
-				&q.Answer, &q.Explanation, &q.KeyPoints, &q.Rubric, &q.Position, &q.CreatedAt,
+				&q.Answer, &q.Explanation, &q.KeyPoints, &q.Rubric, &q.Position, &q.CreatedAt, &q.Hint,
 			)
 			if err != nil {
 				questionRows.Close()

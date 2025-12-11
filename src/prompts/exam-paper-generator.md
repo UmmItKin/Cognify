@@ -53,6 +53,7 @@ Return a valid JSON object with this exact structure:
             "D. Storage of genetic material"
           ],
           "answer": "B",
+          "hint": "Think about where the cell gets its energy from.",
           "explanation": "Mitochondria are known as the powerhouse of the cell, producing ATP through cellular respiration."
         }
       ]
@@ -68,6 +69,7 @@ Return a valid JSON object with this exact structure:
           "type": "true-false",
           "question": "DNA replication occurs during the S phase of the cell cycle.",
           "answer": true,
+          "hint": "S stands for a word related to making copies.",
           "explanation": "The S (Synthesis) phase is when DNA replication takes place."
         }
       ]
@@ -84,6 +86,7 @@ Return a valid JSON object with this exact structure:
           "question": "The process by which plants convert sunlight into chemical energy is called _______.",
           "answer": "photosynthesis",
           "acceptableAnswers": ["photosynthesis", "photo-synthesis"],
+          "hint": "The word starts with 'photo' meaning light.",
           "explanation": "Photosynthesis converts light energy to chemical energy stored in glucose."
         }
       ]
@@ -99,6 +102,7 @@ Return a valid JSON object with this exact structure:
           "type": "short-answer",
           "question": "Explain the difference between mitosis and meiosis.",
           "answer": "Mitosis produces two identical diploid daughter cells for growth and repair. Meiosis produces four genetically different haploid gametes for sexual reproduction. Mitosis involves one division while meiosis involves two divisions.",
+          "hint": "Consider the number of daughter cells and their purpose.",
           "keyPoints": [
             "Number of daughter cells",
             "Ploidy level",
@@ -119,6 +123,7 @@ Return a valid JSON object with this exact structure:
           "type": "essay",
           "question": "Discuss the importance of the cell membrane in maintaining homeostasis. Include at least three specific mechanisms.",
           "answer": "Model answer covering selective permeability, transport proteins, receptor proteins, and maintaining ion gradients.",
+          "hint": "Think about how cells control what enters and exits.",
           "rubric": {
             "excellent": "Comprehensive discussion with 3+ mechanisms, examples, and clear explanations (13-15 marks)",
             "good": "Good discussion with 2-3 mechanisms and some examples (10-12 marks)",
@@ -147,25 +152,30 @@ Based on SETTINGS, generate appropriate question types:
 - One correct answer
 - Distractors should be plausible
 - Include brief explanation
+- Include helpful hint (without giving away the answer)
 
 ### 2. True or False
 - Clear, unambiguous statements
 - Include explanation for the correct answer
+- Include helpful hint
 
 ### 3. Fill in the Blanks
 - Key terms and definitions
 - Provide acceptable variations
 - Context should make answer clear
+- Include helpful hint
 
 ### 4. Short Answer
 - Require 2-4 sentences
 - Include key points for marking
 - Test understanding, not just recall
+- Include helpful hint
 
 ### 5. Essay Questions
 - Open-ended, require analysis
 - Include marking rubric
 - Test higher-order thinking
+- Include helpful hint
 
 ### 6. Matching
 - Two columns to match
@@ -265,6 +275,7 @@ Based on SETTINGS difficulty level:
           "question": "有絲分裂產生多少個子細胞？",
           "options": ["A. 1個", "B. 2個", "C. 4個", "D. 8個"],
           "answer": "B",
+          "hint": "想想「有絲分裂」這個詞的含義。",
           "explanation": "有絲分裂產生兩個相同的子細胞"
         }
       ]

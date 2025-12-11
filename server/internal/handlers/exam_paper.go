@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"log"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
@@ -38,6 +39,7 @@ type CreatePaperRequest struct {
 			Options     json.RawMessage `json:"options"`
 			Answer      string          `json:"answer" validate:"required"`
 			Explanation string          `json:"explanation"`
+			Hint        string          `json:"hint"`
 			KeyPoints   json.RawMessage `json:"key_points"`
 			Rubric      json.RawMessage `json:"rubric"`
 		} `json:"questions" validate:"required,min=1,dive"`
@@ -87,12 +89,21 @@ func (h *ExamPaperHandler) CreatePaper(c *fiber.Ctx) error {
 		}
 
 		for _, q := range s.Questions {
+			var explanation *string
+			if q.Explanation != "" {
+				explanation = &q.Explanation
+			}
+			var hint *string
+			if q.Hint != "" {
+				hint = &q.Hint
+			}
 			question := repository.ExamQuestion{
 				QuestionType: q.Type,
 				Question:     q.Question,
 				Options:      q.Options,
 				Answer:       q.Answer,
-				Explanation:  q.Explanation,
+				Explanation:  explanation,
+				Hint:         hint,
 				KeyPoints:    q.KeyPoints,
 				Rubric:       q.Rubric,
 			}
@@ -133,8 +144,10 @@ func (h *ExamPaperHandler) GetPaper(c *fiber.Ctx) error {
 
 	paper, err := h.repo.GetPaperByID(c.Context(), paperID, userID)
 	if err != nil {
+		log.Printf("❌ GetPaper error for ID %s: %v", paperID, err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "Failed to retrieve exam paper",
+			"error":   "Failed to retrieve exam paper",
+			"details": err.Error(),
 		})
 	}
 

@@ -40,7 +40,8 @@ src/
 │   │   ├── document/          # Document processing
 │   │   │   └── DocumentTools.tsx
 │   │   ├── exam/              # Exam paper generator (PDF + Gemini)
-│   │   │   └── ExamPaperGenerator.tsx
+│   │   │   ├── ExamPaperGenerator.tsx  # Generate exam papers from PDF/text
+│   │   │   └── ExamPaperViewer.tsx     # Interactive quiz mode + paper view
 │   │   ├── flashcard/         # Flashcard generator (PDF + Gemini)
 │   │   │   ├── FlashcardGenerator.tsx  # Create flashcards from PDF/text
 │   │   │   └── FlashcardViewer.tsx     # View/study saved flashcard sets
@@ -84,7 +85,8 @@ src/
 │   │   ├── auth.ts            # Backend auth API client
 │   │   ├── admin.ts           # Admin API client (stats, users, delete)
 │   │   ├── settings.ts        # System settings API (Gemini, LLM providers)
-│   │   └── flashcard.ts       # Flashcard CRUD API
+│   │   ├── flashcard.ts       # Flashcard CRUD API
+│   │   └── exam-paper.ts      # Exam paper CRUD API
 │   ├── audio-utils.ts         # Audio encoding/decoding for Gemini Live
 │   ├── lecture-types.ts       # Types for Lecture Mode
 │   └── utils.ts
@@ -147,6 +149,7 @@ server/                         # Go Backend
 | `/flashcard` | FlashcardGenerator | Flashcard generator |
 | `/flashcard/:id` | FlashcardViewer | View/study a specific flashcard set |
 | `/exam-paper` | ExamPaperGenerator | Exam paper generator |
+| `/exam-paper/:id` | ExamPaperViewer | Interactive quiz / paper view |
 | `/history` | HistoryList | Processing history |
 | `/pricing` | PricingPage | Subscription pricing plans |
 | `/settings` | AdminSettings | System settings (admin only) |
@@ -1015,6 +1018,8 @@ Located at `/exam-paper` → `src/components/features/exam/ExamPaperGenerator.ts
   - Essay Questions
 - **Answer Key** - Toggle to show/hide answers with explanations
 - **PDF Download** - Print-friendly format via browser print dialog
+- **Auto-save** - Saves to database after generation
+- **Auto Question Supplement** - If AI generates fewer questions than requested, automatically requests more (up to 3 retries)
 
 ### Architecture
 
@@ -1028,6 +1033,8 @@ ExamPaperGenerator.tsx
 │   ├── Exam paper display
 │   ├── Show/Hide answers toggle
 │   └── PDF download
+├── Auto-save to backend after generation
+├── Auto-navigate to ExamPaperViewer
 └── Uses Gemini API (same as Flashcard)
 ```
 
@@ -1057,6 +1064,112 @@ interface ExamSection {
 
 ---
 
+## Exam Paper Viewer (Interactive Quiz)
+
+Located at `/exam-paper/:id` → `src/components/features/exam/ExamPaperViewer.tsx`
+
+### Two Viewing Modes
+
+| Mode | Description |
+|------|-------------|
+| **Practice** | Interactive card-based quiz with swipe navigation |
+| **Paper** | Traditional exam paper view (scrollable, printable) |
+
+### Practice Mode Features
+
+- **Swipeable Cards** - Navigate questions with swipe gestures or arrows
+- **Keyboard Shortcuts**:
+  - `←` / `→` - Previous / Next question
+  - `H` - Toggle hint (only when not in input field)
+  - `Space` - Flip card (if applicable)
+- **MCQ / True-False** - Click options, instant correct/incorrect feedback
+- **Essay / Short Answer** - Text input with AI grading (using Gemini)
+- **Hints** - Collapsible hint panel for each question
+- **Progress Tracking** - Shows correct count and total questions
+
+### AI Grading (Essay/Short Answer)
+
+Uses Gemini API to grade free-text answers:
+
+```typescript
+// Grading scale:
+// 90-100: Matches or very similar to model answer
+// 70-89: Covers most key concepts
+// 50-69: Covers some key concepts
+// 20-49: Too brief or misses major points
+// 0-19: Wrong or irrelevant
+
+const handleAIGrade = async (question) => {
+  const apiKey = await getGeminiKey()
+  const ai = new GoogleGenAI({ apiKey })
+  // ... grading prompt with scoring rules
+}
+```
+
+### Database Schema
+
+```sql
+-- Exam paper sets
+CREATE TABLE exam_paper_sets (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    subject VARCHAR(100),
+    duration VARCHAR(50),
+    total_marks INTEGER NOT NULL,
+    difficulty VARCHAR(20),
+    source_type VARCHAR(50),
+    source_name VARCHAR(255),
+    total_questions INTEGER DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Exam sections
+CREATE TABLE exam_sections (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    paper_id UUID REFERENCES exam_paper_sets(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    marks_per_question INTEGER DEFAULT 1,
+    position INTEGER DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Exam questions
+CREATE TABLE exam_questions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    section_id UUID REFERENCES exam_sections(id) ON DELETE CASCADE,
+    question_type VARCHAR(50) NOT NULL,
+    question TEXT NOT NULL,
+    options JSONB,
+    answer TEXT NOT NULL,
+    explanation TEXT,
+    hint TEXT,
+    key_points JSONB,
+    rubric JSONB,
+    position INTEGER DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+```
+
+### API Endpoints
+
+```typescript
+// List user's exam papers
+GET /api/v1/exam-papers
+
+// Get single exam paper with sections and questions
+GET /api/v1/exam-papers/:id
+
+// Create new exam paper
+POST /api/v1/exam-papers
+
+// Delete exam paper
+DELETE /api/v1/exam-papers/:id
+```
+
+---
+
 ## Admin Settings (Tabbed UI)
 
 Located at `/settings` → `src/components/features/settings/AdminSettings.tsx`
@@ -1067,6 +1180,7 @@ Located at `/settings` → `src/components/features/settings/AdminSettings.tsx`
 |-----|---------|----------|
 | **LLM Providers** | Text processing tools | Grok, OpenAI, DeepSeek, Perplexity API keys + models |
 | **Flashcard** | PDF flashcard generation | Gemini API key + Flashcard model |
+| **Exam Paper** | Exam paper generation + AI grading | Gemini API key (shared) + Exam model |
 | **Lecture Mode** | Voice chat | Gemini API key (shared) + Live audio model |
 
 ### API Endpoints

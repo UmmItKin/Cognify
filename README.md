@@ -23,6 +23,10 @@ A full-stack web application for AI-powered text processing and humanization. Tr
 - **APA Reference** - APA 7th edition citation generator
 - **Flashcard Generator** - Create flashcards from PDF/text using Gemini AI
 - **Exam Paper Generator** - Generate professional exam papers with various question types
+  - Interactive quiz mode with instant feedback
+  - AI grading for essay/short-answer questions (Gemini)
+  - Practice mode (swipeable cards) and Paper mode (traditional view)
+  - Hints for each question
 - **Lecture Mode** - Real-time voice-to-voice AI tutoring with Gemini Live
 
 ### Platform Features

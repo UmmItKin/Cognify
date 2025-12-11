@@ -2,6 +2,16 @@ import { useState, useCallback, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
 import { Icon } from "@iconify/react"
@@ -61,6 +71,10 @@ export function FlashcardGenerator() {
   // History state
   const [savedSets, setSavedSets] = useState<SavedFlashcardSet[]>([])
   const [isLoadingSets, setIsLoadingSets] = useState(false)
+  
+  // Delete confirmation dialog state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [setToDelete, setSetToDelete] = useState<string | null>(null)
 
   // Load saved flashcard sets
   const loadSavedSets = useCallback(async () => {
@@ -89,18 +103,27 @@ export function FlashcardGenerator() {
     navigate(`/flashcard/${setId}`)
   }
 
-  // Delete a saved flashcard set
-  const handleDeleteSet = async (setId: string) => {
-    if (!confirm("確定要刪除這個 flashcard set 嗎？")) return
+  // Open delete confirmation dialog
+  const openDeleteDialog = (setId: string) => {
+    setSetToDelete(setId)
+    setDeleteDialogOpen(true)
+  }
+
+  // Confirm delete a saved flashcard set
+  const confirmDeleteSet = async () => {
+    if (!setToDelete) return
 
     try {
-      await deleteFlashcardSet(setId)
-      setSavedSets((prev) => prev.filter((s) => s.id !== setId))
+      await deleteFlashcardSet(setToDelete)
+      setSavedSets((prev) => prev.filter((s) => s.id !== setToDelete))
       toast.success("Flashcard set deleted")
     } catch (error) {
       toast.error("Failed to delete", {
         description: error instanceof Error ? error.message : "Unknown error",
       })
+    } finally {
+      setDeleteDialogOpen(false)
+      setSetToDelete(null)
     }
   }
 
@@ -612,7 +635,7 @@ export function FlashcardGenerator() {
                       className="size-8 opacity-0 group-hover:opacity-100 transition-opacity"
                       onClick={(e) => {
                         e.stopPropagation()
-                        handleDeleteSet(set.id)
+                        openDeleteDialog(set.id)
                       }}
                     >
                       <Icon icon="lucide:trash-2" className="size-4 text-destructive" />
@@ -727,6 +750,24 @@ export function FlashcardGenerator() {
           </div>
         </div>
       )}
+      
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>刪除 Flashcard Set</AlertDialogTitle>
+            <AlertDialogDescription>
+              確定要刪除這個 flashcard set 嗎？此操作無法復原。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDeleteSet} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              刪除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

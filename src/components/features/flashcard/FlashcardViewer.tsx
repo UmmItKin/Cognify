@@ -1,6 +1,16 @@
 import { useState, useCallback, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
 import { Icon } from "@iconify/react"
@@ -42,6 +52,9 @@ export function FlashcardViewer() {
   const [slideDirection, setSlideDirection] = useState<"left" | "right" | null>(null)
   const [isAnimating, setIsAnimating] = useState(false)
   const [showHint, setShowHint] = useState(false)
+  
+  // Delete confirmation dialog state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
   // Load the flashcard set
   const loadFlashcardSet = useCallback(async () => {
@@ -94,10 +107,9 @@ export function FlashcardViewer() {
     loadFlashcardSet()
   }, [loadFlashcardSet])
 
-  // Delete the flashcard set
-  const handleDelete = async () => {
+  // Confirm delete the flashcard set
+  const confirmDelete = async () => {
     if (!id) return
-    if (!confirm("確定要刪除這個 flashcard set 嗎？")) return
 
     try {
       await deleteFlashcardSet(id)
@@ -107,6 +119,8 @@ export function FlashcardViewer() {
       toast.error("Failed to delete", {
         description: err instanceof Error ? err.message : "Unknown error",
       })
+    } finally {
+      setDeleteDialogOpen(false)
     }
   }
 
@@ -244,7 +258,7 @@ export function FlashcardViewer() {
           </div>
         </div>
         
-        <Button variant="ghost" size="icon" onClick={handleDelete} className="text-destructive hover:text-destructive">
+        <Button variant="ghost" size="icon" onClick={() => setDeleteDialogOpen(true)} className="text-destructive hover:text-destructive">
           <Icon icon="lucide:trash-2" className="h-5 w-5" />
         </Button>
       </div>
@@ -391,6 +405,24 @@ export function FlashcardViewer() {
           </Button>
         </div>
       )}
+      
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Flashcard Set</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this flashcard set? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

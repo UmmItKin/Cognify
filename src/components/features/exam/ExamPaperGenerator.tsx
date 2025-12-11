@@ -1102,6 +1102,7 @@ Return ONLY the JSON array, nothing else.`
                 <Icon icon="lucide:arrow-left" className="size-5" />
               </Button>
               <h2 className="text-xl font-semibold">Saved Exam Papers</h2>
+              <p className="text-sm text-muted-foreground">Manage your previously generated exam papers</p>
             </div>
             <Button variant="outline" size="sm" onClick={loadSavedPapers} disabled={isLoadingPapers}>
               <Icon icon="lucide:refresh-cw" className={`size-4 mr-2 ${isLoadingPapers ? "animate-spin" : ""}`} />

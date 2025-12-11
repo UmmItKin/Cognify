@@ -263,38 +263,50 @@ export function FlashcardViewer() {
       </div>
 
       {/* Flashcard */}
-      <div className="perspective-1000 w-full">
+      <div
+        className="relative w-full max-w-2xl mx-auto aspect-[3/2] cursor-pointer overflow-hidden"
+        onClick={flipCard}
+      >
         <div
-          className={`relative w-full min-h-[300px] cursor-pointer transition-all duration-200 transform-style-3d ${
-            isFlipped ? "rotate-y-180" : ""
-          } ${slideDirection === "left" ? "-translate-x-full opacity-0" : ""} ${
-            slideDirection === "right" ? "translate-x-full opacity-0" : ""
-          }`}
-          onClick={flipCard}
+          className="absolute inset-0 transition-all duration-200 ease-out"
+          style={{
+            transform: slideDirection === "left" 
+              ? "translateX(-100%) scale(0.9)" 
+              : slideDirection === "right" 
+                ? "translateX(100%) scale(0.9)" 
+                : "translateX(0) scale(1)",
+            opacity: slideDirection ? 0 : 1
+          }}
         >
-          {/* Front of card */}
-          <div
-            className={`absolute inset-0 backface-hidden rounded-2xl border-2 p-8 flex flex-col items-center justify-center text-center transition-colors ${
-              isFlipped ? "invisible" : "visible"
-            } bg-card border-border hover:border-primary/50`}
+          {/* Front */}
+          <div 
+            className="absolute inset-0 rounded-2xl border-2 bg-card p-8 flex flex-col items-center justify-center text-center shadow-lg transition-all duration-300"
+            style={{ 
+              opacity: isFlipped ? 0 : 1,
+              transform: isFlipped ? "scale(0.95)" : "scale(1)",
+              pointerEvents: isFlipped ? "none" : "auto"
+            }}
           >
             {currentCard.category && (
               <span className="absolute top-4 left-4 text-xs px-2 py-1 bg-muted rounded-full text-muted-foreground">
                 {currentCard.category}
               </span>
             )}
-            <Icon icon="lucide:help-circle" className="absolute top-4 right-4 h-5 w-5 text-muted-foreground" />
+            <Icon icon="lucide:help-circle" className="h-10 w-10 text-primary mb-4" />
             <p className="text-xl md:text-2xl font-medium leading-relaxed">{currentCard.front}</p>
             <p className="mt-4 text-sm text-muted-foreground">Click to flip</p>
           </div>
 
-          {/* Back of card */}
-          <div
-            className={`absolute inset-0 backface-hidden rotate-y-180 rounded-2xl border-2 p-8 flex flex-col items-center justify-center text-center transition-colors ${
-              isFlipped ? "visible" : "invisible"
-            } bg-primary/5 border-primary/30`}
+          {/* Back */}
+          <div 
+            className="absolute inset-0 rounded-2xl border-2 border-primary bg-primary/5 p-8 flex flex-col items-center justify-center text-center shadow-lg transition-all duration-300"
+            style={{ 
+              opacity: isFlipped ? 1 : 0,
+              transform: isFlipped ? "scale(1)" : "scale(0.95)",
+              pointerEvents: isFlipped ? "auto" : "none"
+            }}
           >
-            <Icon icon="lucide:lightbulb" className="absolute top-4 right-4 h-5 w-5 text-primary" />
+            <Icon icon="lucide:lightbulb" className="h-10 w-10 text-primary mb-4" />
             <p className="text-xl md:text-2xl font-medium leading-relaxed">{currentCard.back}</p>
             <p className="mt-4 text-sm text-muted-foreground">Click to flip back</p>
           </div>

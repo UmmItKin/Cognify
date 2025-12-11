@@ -234,7 +234,12 @@ export function ExamPaperGenerator() {
 
     try {
       const difficultyLabel = DIFFICULTY_LEVELS.find(d => d.id === difficulty)?.label || "Medium"
-      const settingsText = `SETTINGS:\n- Number of questions: ${questionCount}\n- Total marks: ${totalMarks}\n- Difficulty: ${difficultyLabel}`
+      const settingsText = `SETTINGS (MUST FOLLOW EXACTLY):
+- Number of questions: ${questionCount} (YOU MUST GENERATE EXACTLY ${questionCount} QUESTIONS TOTAL)
+- Total marks: ${totalMarks}
+- Difficulty: ${difficultyLabel}
+
+IMPORTANT: Count all questions across all sections. The total MUST be exactly ${questionCount}.`
       
       let geminiModel = "gemini-2.0-flash"
       try {
@@ -245,13 +250,15 @@ export function ExamPaperGenerator() {
       
       const ai = new GoogleGenAI({ apiKey: geminiApiKey })
       
+      const questionCountReminder = `\n\nREMINDER: You MUST generate EXACTLY ${questionCount} questions total. Count them before outputting!`
+      
       let contents
       if (pdfFile) {
         contents = [
           {
             role: "user",
             parts: [
-              { text: `${examPaperPrompt}\n\n${settingsText}\n\nGenerate an exam paper from the following PDF document.` },
+              { text: `${examPaperPrompt}\n\n${settingsText}\n\nGenerate an exam paper from the following PDF document.${questionCountReminder}` },
               {
                 inlineData: {
                   mimeType: "application/pdf",
@@ -266,7 +273,7 @@ export function ExamPaperGenerator() {
           {
             role: "user",
             parts: [
-              { text: `${examPaperPrompt}\n\n${settingsText}\n\nCONTENT:\n${inputText}` },
+              { text: `${examPaperPrompt}\n\n${settingsText}\n\nCONTENT:\n${inputText}${questionCountReminder}` },
             ],
           },
         ]
@@ -287,7 +294,7 @@ export function ExamPaperGenerator() {
       // Parse JSON
       try {
         content = content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim()
-        const parsed = JSON.parse(content) as ExamPaper
+        let parsed = JSON.parse(content) as ExamPaper
 
         if (parsed.error) {
           toast.error("Cannot generate exam paper", { description: parsed.error })
@@ -300,7 +307,86 @@ export function ExamPaperGenerator() {
         }
 
         // Count total questions
-        const totalQuestions = parsed.sections.reduce((acc, s) => acc + s.questions.length, 0)
+        let totalQuestions = parsed.sections.reduce((acc, s) => acc + s.questions.length, 0)
+        
+        // If not enough questions, try to generate more
+        const maxRetries = 3
+        let retryCount = 0
+        
+        while (totalQuestions < questionCount && retryCount < maxRetries) {
+          retryCount++
+          const needed = questionCount - totalQuestions
+          toast.info(`Generated ${totalQuestions}/${questionCount} questions, generating ${needed} more...`)
+          
+          // Use a simpler prompt that returns questions directly in an array
+          const supplementPrompt = `Generate exactly ${needed} exam questions as a JSON array.
+
+Topic/Content: ${pdfFile ? "Based on the uploaded document" : inputText.substring(0, 1000)}
+
+Return ONLY a JSON array of question objects (no wrapper object, no markdown):
+[
+  {
+    "id": 1,
+    "type": "multiple-choice",
+    "question": "Question text here?",
+    "options": ["A. Option1", "B. Option2", "C. Option3", "D. Option4"],
+    "answer": "A",
+    "hint": "A helpful hint",
+    "explanation": "Why this is correct"
+  },
+  {
+    "id": 2,
+    "type": "true-false",
+    "question": "Statement here?",
+    "answer": true,
+    "hint": "Think about...",
+    "explanation": "Explanation"
+  }
+]
+
+Generate EXACTLY ${needed} questions. Mix types: multiple-choice, true-false, fill-blank, short-answer.
+Return ONLY the JSON array, nothing else.`
+
+          try {
+            const supplementResponse = await ai.models.generateContent({
+              model: geminiModel,
+              contents: [{ role: "user", parts: [{ text: supplementPrompt }] }],
+            })
+            
+            let supplementContent = supplementResponse.text || ""
+            supplementContent = supplementContent.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim()
+            
+            console.log("Supplement response:", supplementContent.substring(0, 200))
+            
+            const supplementQuestions = JSON.parse(supplementContent)
+            
+            if (Array.isArray(supplementQuestions) && supplementQuestions.length > 0) {
+              // Add to first section (or create a new one)
+              const targetSection = parsed.sections[0]
+              
+              for (const q of supplementQuestions) {
+                if (q.question) {
+                  // Assign new unique ID
+                  const allIds = parsed.sections.flatMap(s => s.questions.map(sq => sq.id))
+                  const maxId = Math.max(...allIds, 0)
+                  q.id = maxId + 1
+                  targetSection.questions.push(q)
+                }
+              }
+              
+              totalQuestions = parsed.sections.reduce((acc, s) => acc + s.questions.length, 0)
+              console.log(`Added ${supplementQuestions.length} questions, total now: ${totalQuestions}`)
+            }
+          } catch (supplementError) {
+            console.error("Failed to generate supplementary questions:", supplementError)
+            // Continue trying
+          }
+        }
+        
+        // Final count warning if still not enough
+        if (totalQuestions < questionCount) {
+          toast.warning(`Could only generate ${totalQuestions}/${questionCount} questions from the provided content`)
+        }
         
         setExamPaper(parsed)
         setViewMode("preview")

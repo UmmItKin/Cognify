@@ -341,35 +341,107 @@ export function ExamPaperGenerator() {
     }
   }
 
-  // Download as PDF (using browser print)
-  const downloadPDF = useCallback(() => {
+  // Download as professional PDF (using browser print)
+  const downloadPDF = useCallback((includeAnswers: boolean) => {
     if (!examPaper) return
     
-    // Create a new window with print-friendly content
     const printWindow = window.open("", "_blank")
     if (!printWindow) {
       toast.error("Please allow popups to download PDF")
       return
     }
 
-    const questionsHtml = examPaper.sections.map(section => {
+    // Generate questions HTML with answer spaces
+    const questionsHtml = examPaper.sections.map((section, sIdx) => {
+      const sectionLetter = String.fromCharCode(65 + sIdx)
+      const totalSectionMarks = section.questions.length * section.marksPerQuestion
+      
       const sectionQuestions = section.questions.map((q, idx) => {
-        let questionHtml = `<div class="question"><strong>${idx + 1}.</strong> ${q.question}`
+        const qNum = idx + 1
+        let questionHtml = `
+          <div class="question">
+            <div class="q-header">
+              <span class="q-num">${qNum}.</span>
+              <span class="q-text">${q.question}</span>
+              <span class="q-marks">(${section.marksPerQuestion} marks)</span>
+            </div>
+        `
         
+        // MCQ Options
         if (q.type === "multiple-choice") {
           const mcq = q as MCQuestion
-          questionHtml += `<div class="options">${mcq.options.map(opt => `<div class="option">${opt}</div>`).join("")}</div>`
+          questionHtml += `<div class="options">`
+          mcq.options.forEach((opt) => {
+            const isAnswer = includeAnswers && opt.startsWith(mcq.answer)
+            questionHtml += `<div class="option ${isAnswer ? 'correct' : ''}">${opt}</div>`
+          })
+          questionHtml += `</div>`
         }
         
-        if (showAnswers) {
-          let answerText = ""
-          if (q.type === "multiple-choice") answerText = `Answer: ${(q as MCQuestion).answer}`
-          else if (q.type === "true-false") answerText = `Answer: ${(q as TFQuestion).answer ? "True" : "False"}`
-          else if (q.type === "fill-blank") answerText = `Answer: ${(q as FillBlankQuestion).answer}`
-          else if (q.type === "short-answer") answerText = `Answer: ${(q as ShortAnswerQuestion).answer}`
-          else if (q.type === "essay") answerText = `Model Answer: ${(q as EssayQuestion).answer}`
-          
-          questionHtml += `<div class="answer">${answerText}</div>`
+        // True/False
+        if (q.type === "true-false") {
+          const tf = q as TFQuestion
+          const isTrue = includeAnswers && tf.answer === true
+          const isFalse = includeAnswers && tf.answer === false
+          questionHtml += `
+            <div class="tf-options">
+              <div class="tf-option ${isTrue ? 'correct' : ''}">☐ True</div>
+              <div class="tf-option ${isFalse ? 'correct' : ''}">☐ False</div>
+            </div>
+          `
+        }
+        
+        // Fill in the blank
+        if (q.type === "fill-blank") {
+          const fb = q as FillBlankQuestion
+          if (includeAnswers) {
+            questionHtml += `<div class="answer-box correct">${fb.answer}</div>`
+          } else {
+            questionHtml += `<div class="blank-line"></div>`
+          }
+        }
+        
+        // Short answer
+        if (q.type === "short-answer") {
+          const sa = q as ShortAnswerQuestion
+          if (includeAnswers) {
+            questionHtml += `
+              <div class="model-answer">
+                <strong>Model Answer:</strong> ${sa.answer}
+                ${sa.keyPoints && sa.keyPoints.length > 0 ? `<br><strong>Key Points:</strong> ${sa.keyPoints.join("; ")}` : ""}
+              </div>
+            `
+          } else {
+            questionHtml += `
+              <div class="answer-lines">
+                <div class="answer-line"></div>
+                <div class="answer-line"></div>
+                <div class="answer-line"></div>
+                <div class="answer-line"></div>
+              </div>
+            `
+          }
+        }
+        
+        // Essay
+        if (q.type === "essay") {
+          const essay = q as EssayQuestion
+          if (includeAnswers) {
+            const rubricHtml = essay.rubric ? `<br><br><strong>Marking Rubric:</strong><br>${Object.entries(essay.rubric).map(([level, desc]) => `• ${level}: ${desc}`).join("<br>")}` : ""
+            questionHtml += `
+              <div class="model-answer">
+                <strong>Model Answer:</strong><br>${essay.answer}
+                ${rubricHtml}
+              </div>
+            `
+          } else {
+            questionHtml += `
+              <div class="answer-lines essay">
+                ${Array(10).fill('<div class="answer-line"></div>').join("")}
+              </div>
+              <p class="continue-text">(Continue on a separate sheet if necessary)</p>
+            `
+          }
         }
         
         questionHtml += "</div>"
@@ -378,67 +450,292 @@ export function ExamPaperGenerator() {
 
       return `
         <div class="section">
-          <h2>${section.title}</h2>
-          ${section.description ? `<p class="section-desc">${section.description}</p>` : ""}
-          <p class="marks-info">(${section.marksPerQuestion} marks each)</p>
+          <div class="section-header">
+            <h2>Section ${sectionLetter} – ${section.title} (${section.marksPerQuestion} mark${section.marksPerQuestion > 1 ? 's' : ''} each, total ${totalSectionMarks} marks)</h2>
+            ${section.description ? `<p class="section-instruction">${section.description}</p>` : ""}
+          </div>
           ${sectionQuestions}
         </div>
       `
     }).join("")
 
+    const totalQuestions = examPaper.sections.reduce((sum, s) => sum + s.questions.length, 0)
+
     const html = `
       <!DOCTYPE html>
       <html>
       <head>
-        <title>${examPaper.title}</title>
+        <title>${examPaper.title}${includeAnswers ? " - Answer Key" : ""}</title>
         <style>
-          body { font-family: "Times New Roman", serif; max-width: 800px; margin: 0 auto; padding: 40px 20px; line-height: 1.6; }
-          h1 { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; }
-          .meta { text-align: center; margin-bottom: 30px; }
-          .instructions { background: #f5f5f5; padding: 15px; margin-bottom: 30px; border-left: 4px solid #333; }
-          .instructions h3 { margin-top: 0; }
-          .instructions ul { margin-bottom: 0; }
-          .section { margin-bottom: 30px; page-break-inside: avoid; }
-          .section h2 { border-bottom: 1px solid #ccc; padding-bottom: 5px; }
-          .section-desc { font-style: italic; color: #666; }
-          .marks-info { font-size: 0.9em; color: #666; }
-          .question { margin: 15px 0; padding: 10px 0; border-bottom: 1px dotted #ddd; }
-          .options { margin-left: 20px; margin-top: 10px; }
-          .option { margin: 5px 0; }
-          .answer { margin-top: 10px; padding: 10px; background: #e8f5e9; border-left: 3px solid #4caf50; font-size: 0.9em; }
+          * { box-sizing: border-box; }
+          body { 
+            font-family: "Times New Roman", Times, serif; 
+            max-width: 210mm; 
+            margin: 0 auto; 
+            padding: 20mm; 
+            line-height: 1.5;
+            font-size: 12pt;
+            color: #000;
+          }
+          
+          /* Cover Page */
+          .cover-page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            page-break-after: always;
+          }
+          .cover-page h1 {
+            font-size: 24pt;
+            font-weight: bold;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+          }
+          .cover-page .course-info {
+            margin: 40px 0;
+            font-size: 14pt;
+          }
+          .cover-page .course-info p {
+            margin: 10px 0;
+          }
+          .cover-page .exam-details {
+            border: 2px solid #000;
+            padding: 20px 40px;
+            margin: 30px 0;
+          }
+          .cover-page .exam-details table {
+            width: 100%;
+            text-align: left;
+          }
+          .cover-page .exam-details td {
+            padding: 8px 0;
+          }
+          .cover-page .exam-details td:first-child {
+            font-weight: bold;
+            width: 40%;
+          }
+          
+          /* Instructions Box */
+          .instructions {
+            border: 1px solid #000;
+            padding: 15px;
+            margin: 30px 0;
+            text-align: left;
+          }
+          .instructions h3 {
+            font-weight: bold;
+            text-decoration: underline;
+            margin-bottom: 10px;
+          }
+          .instructions ul {
+            margin: 0;
+            padding-left: 20px;
+          }
+          .instructions li {
+            margin: 5px 0;
+          }
+          
+          /* Section Styling */
+          .section {
+            margin-bottom: 30px;
+          }
+          .section-header {
+            background: #e0e0e0;
+            border: 1px solid #000;
+            padding: 10px 15px;
+            margin-bottom: 15px;
+          }
+          .section-header h2 {
+            font-size: 14pt;
+            font-weight: bold;
+            margin: 0;
+          }
+          .section-instruction {
+            font-style: italic;
+            margin: 5px 0 0 0;
+            font-size: 11pt;
+          }
+          
+          /* Question Styling */
+          .question {
+            margin: 20px 0;
+            padding-bottom: 15px;
+            page-break-inside: avoid;
+          }
+          .q-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 10px;
+          }
+          .q-num {
+            font-weight: bold;
+            min-width: 25px;
+          }
+          .q-text {
+            flex: 1;
+          }
+          .q-marks {
+            font-size: 10pt;
+            color: #666;
+            white-space: nowrap;
+          }
+          
+          /* Options for MCQ */
+          .options {
+            margin-left: 35px;
+            margin-top: 10px;
+          }
+          .option {
+            margin: 8px 0;
+            padding: 5px 0;
+          }
+          .option.correct {
+            font-weight: bold;
+            background: #d4edda;
+            padding: 5px 10px;
+            border-radius: 3px;
+          }
+          
+          /* True/False */
+          .tf-options {
+            display: flex;
+            gap: 30px;
+            margin-left: 35px;
+            margin-top: 10px;
+          }
+          .tf-option {
+            padding: 5px 15px;
+          }
+          .tf-option.correct {
+            font-weight: bold;
+            background: #d4edda;
+            border-radius: 3px;
+          }
+          
+          /* Answer lines for short answer/essay */
+          .answer-lines {
+            margin: 15px 0 15px 35px;
+          }
+          .answer-line {
+            border-bottom: 1px solid #999;
+            height: 30px;
+            margin: 5px 0;
+          }
+          .answer-lines.essay .answer-line {
+            height: 25px;
+          }
+          
+          /* Fill in blank */
+          .blank-line {
+            display: inline-block;
+            border-bottom: 2px solid #000;
+            width: 200px;
+            height: 25px;
+            margin-left: 35px;
+          }
+          
+          /* Model answer (for answer key) */
+          .model-answer {
+            margin: 10px 0 10px 35px;
+            padding: 10px;
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            font-size: 11pt;
+          }
+          .answer-box.correct {
+            margin: 10px 0 10px 35px;
+            padding: 8px 15px;
+            background: #d4edda;
+            display: inline-block;
+            font-weight: bold;
+          }
+          
+          .continue-text {
+            font-style: italic;
+            font-size: 10pt;
+            color: #666;
+            margin-left: 35px;
+          }
+          
+          /* Answer key badge */
+          .answer-key-badge {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: #dc3545;
+            color: white;
+            padding: 5px 15px;
+            font-weight: bold;
+            font-size: 12pt;
+          }
+          
+          /* Print styles */
           @media print {
-            body { padding: 0; }
+            body { padding: 15mm; }
             .section { page-break-inside: avoid; }
+            .question { page-break-inside: avoid; }
+            .cover-page { min-height: auto; page-break-after: always; }
           }
         </style>
       </head>
       <body>
-        <h1>${examPaper.title}</h1>
-        <div class="meta">
-          ${examPaper.subject ? `<p><strong>Subject:</strong> ${examPaper.subject}</p>` : ""}
-          <p><strong>Duration:</strong> ${examPaper.duration} | <strong>Total Marks:</strong> ${examPaper.totalMarks}</p>
+        ${includeAnswers ? '<div class="answer-key-badge">ANSWER KEY</div>' : ''}
+        
+        <!-- Cover Page -->
+        <div class="cover-page">
+          <h1>${examPaper.title}</h1>
+          
+          <div class="course-info">
+            ${examPaper.subject ? `<p><strong>${examPaper.subject}</strong></p>` : ""}
+          </div>
+          
+          <div class="exam-details">
+            <table>
+              <tr>
+                <td>Time Allowed:</td>
+                <td>${examPaper.duration}</td>
+              </tr>
+              <tr>
+                <td>Total Marks:</td>
+                <td>${examPaper.totalMarks} marks</td>
+              </tr>
+              <tr>
+                <td>Number of Questions:</td>
+                <td>${totalQuestions}</td>
+              </tr>
+            </table>
+          </div>
+          
+          <div class="instructions">
+            <h3>Please note the following:</h3>
+            <ul>
+              ${examPaper.instructions.map(i => `<li>${i}</li>`).join("")}
+              ${examPaper.sections.map((s, i) => 
+                `<li>Section ${String.fromCharCode(65 + i)}: ${s.questions.length} questions × ${s.marksPerQuestion} marks = ${s.questions.length * s.marksPerQuestion} marks</li>`
+              ).join("")}
+            </ul>
+          </div>
         </div>
-        <div class="instructions">
-          <h3>Instructions:</h3>
-          <ul>
-            ${examPaper.instructions.map(i => `<li>${i}</li>`).join("")}
-          </ul>
-        </div>
+        
+        <!-- Questions -->
         ${questionsHtml}
+        
+        <div style="text-align: center; margin-top: 50px; font-weight: bold;">
+          — END OF PAPER —
+        </div>
       </body>
       </html>
     `
 
     printWindow.document.write(html)
     printWindow.document.close()
-    
-    // Wait for content to load then print
-    printWindow.onload = () => {
-      printWindow.print()
-    }
-    
+    printWindow.onload = () => printWindow.print()
     toast.success("Print dialog opened", { description: "Save as PDF in print options" })
-  }, [examPaper, showAnswers])
+  }, [examPaper])
 
   // Render question based on type
   const renderQuestion = (q: ExamQuestion, idx: number, sectionMarks: number) => {
@@ -804,9 +1101,13 @@ export function ExamPaperGenerator() {
                 <Icon icon={showAnswers ? "lucide:eye-off" : "lucide:eye"} className="mr-2 size-4" />
                 {showAnswers ? "Hide Answers" : "Show Answers"}
               </Button>
-              <Button variant="outline" size="sm" onClick={downloadPDF}>
-                <Icon icon="lucide:download" className="mr-2 size-4" />
-                Download PDF
+              <Button variant="outline" size="sm" onClick={() => downloadPDF(false)}>
+                <Icon icon="lucide:file-text" className="mr-2 size-4" />
+                Student PDF
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => downloadPDF(true)}>
+                <Icon icon="lucide:file-check" className="mr-2 size-4" />
+                Answer Key
               </Button>
               {isAuthenticated() && savedPapers.length > 0 && (
                 <Button variant="outline" size="sm" onClick={() => setViewMode("history")}>

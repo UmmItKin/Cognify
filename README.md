@@ -22,6 +22,7 @@ A full-stack web application for AI-powered text processing and humanization. Tr
 - **Linux Command** - Linux command help
 - **APA Reference** - APA 7th edition citation generator
 - **Flashcard Generator** - Create flashcards from PDF/text using Gemini AI
+- **Exam Paper Generator** - Generate professional exam papers with various question types
 - **Lecture Mode** - Real-time voice-to-voice AI tutoring with Gemini Live
 
 ### Platform Features

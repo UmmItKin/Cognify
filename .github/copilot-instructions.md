@@ -40,7 +40,8 @@ src/
 │   │   ├── document/          # Document processing
 │   │   │   └── DocumentTools.tsx
 │   │   ├── flashcard/         # Flashcard generator (PDF + Gemini)
-│   │   │   └── FlashcardGenerator.tsx
+│   │   │   ├── FlashcardGenerator.tsx  # Create flashcards from PDF/text
+│   │   │   └── FlashcardViewer.tsx     # View/study saved flashcard sets
 │   │   ├── history/           # Processing history
 │   │   │   └── HistoryList.tsx
 │   │   ├── lecture/           # Gemini Live voice lecture
@@ -49,23 +50,26 @@ src/
 │   │   ├── linux/             # Linux command helper
 │   │   │   ├── LinuxCommandAgent.tsx
 │   │   │   └── CommandChatDialog.tsx
+│   │   ├── pricing/           # Subscription pricing
+│   │   │   └── PricingPage.tsx
 │   │   ├── regex/             # Regex helper
 │   │   │   └── RegexHelper.tsx
-│   │   ├── settings/          # API settings
-│   │   │   └── SettingsForm.tsx
+│   │   ├── settings/          # Admin system settings
+│   │   │   └── AdminSettings.tsx  # Tabbed settings (LLM/Flashcard/Lecture)
 │   │   ├── translate/         # Translation
 │   │   │   └── TranslateInterface.tsx
 │   │   └── word-finder/       # Word alternatives
 │   │       └── WordFinder.tsx
 │   ├── layout/                # Layout components
-│   │   ├── AppWrapper.tsx     # Main SPA router + AuthProvider
-│   │   ├── sidebar.tsx        # Overlay sidebar
+│   │   ├── AppWrapper.tsx     # Main SPA router + AuthProvider + Sidebar
+│   │   ├── sidebar.tsx        # Overlay sidebar with user dropdown
 │   │   ├── HomePage.tsx
 │   │   ├── FooterReact.tsx
 │   │   ├── GlobalToaster.tsx
 │   │   └── NotFound.tsx
 │   └── ui/                    # shadcn/ui components
 │       ├── markdown-renderer.tsx  # Styled markdown output
+│       ├── tabs.tsx           # Tabs component
 │       └── ...
 ├── hooks/
 │   ├── use-auth.tsx           # Auth context & hook
@@ -76,7 +80,9 @@ src/
 │   ├── api/
 │   │   ├── config.ts          # LLM API provider management
 │   │   ├── auth.ts            # Backend auth API client
-│   │   └── admin.ts           # Admin API client (stats, users, delete)
+│   │   ├── admin.ts           # Admin API client (stats, users, delete)
+│   │   ├── settings.ts        # System settings API (Gemini, LLM providers)
+│   │   └── flashcard.ts       # Flashcard CRUD API
 │   ├── audio-utils.ts         # Audio encoding/decoding for Gemini Live
 │   ├── lecture-types.ts       # Types for Lecture Mode
 │   └── utils.ts
@@ -136,13 +142,15 @@ server/                         # Go Backend
 | `/linux-command` | LinuxCommandAgent | Linux command help |
 | `/apa-reference` | ApaReferenceGenerator | APA 7th citations |
 | `/lecture` | LectureMode | Gemini Live voice lecture |
+| `/flashcard` | FlashcardGenerator | Flashcard generator |
+| `/flashcard/:id` | FlashcardViewer | View/study a specific flashcard set |
 | `/history` | HistoryList | Processing history |
-| `/settings` | SettingsForm | API key configuration |
+| `/pricing` | PricingPage | Subscription pricing plans |
+| `/settings` | AdminSettings | System settings (admin only) |
+| `/admin` | AdminDashboard | Admin dashboard (admin only) |
 | `/login` | LoginPage | User login |
 | `/signup` | SignupPage | User registration |
 | `/otp` | OtpPage | OTP verification |
-| `/flashcard` | FlashcardGenerator | Flashcard generator |
-| `/admin` | AdminDashboard | Admin dashboard (admin only) |
 
 ## Development Commands
 
@@ -794,4 +802,155 @@ When code needs improvement:
 2. Eliminate all special cases
 3. Implement it in the dumbest but clearest way possible
 4. Ensure zero breakage
+
+---
+
+## Sidebar User Dropdown
+
+The sidebar footer has a user dropdown with overlay animation:
+
+### Structure (`AppWrapper.tsx` → `SidebarFooterContent`)
+
+```tsx
+// User Button displays:
+// - Avatar (initials from display_name or email)
+// - User name
+// - "Free Plan" text below name
+// - Chevron that rotates on open
+
+// Dropdown Overlay (absolute positioned above button):
+// - Settings (admin only)
+// - Admin Dashboard (admin only)
+// - Pricing
+// - History
+// - Log out
+```
+
+### Animation
+- `duration-150 ease-out` - Fast, smooth animation
+- `origin-bottom` - Expands from bottom (near button)
+- `scale-95 → scale-100` with `opacity-0 → opacity-100`
+- Backdrop closes menu on click outside
+
+---
+
+## Pricing Page
+
+Located at `/pricing` → `src/components/features/pricing/PricingPage.tsx`
+
+### Plans Structure
+
+```typescript
+const PLANS = [
+  {
+    id: "free",
+    name: "Free",
+    price: { monthly: 0, yearly: 0 },
+    features: [
+      "5 document processes / day",
+      "Basic Word Finder",
+      "Translation (limited)",
+      // ...
+    ],
+  },
+  {
+    id: "pro",
+    name: "Pro",
+    badge: "Popular",
+    price: { monthly: 9.99, yearly: 5.99 },
+    features: [
+      "Unlimited Document Tools",
+      "Unlimited Word Finder",
+      "Unlimited Translation",
+      "Unlimited Flashcard Generation",
+      "Lecture Mode (Voice AI)",
+      // ...
+    ],
+  },
+  {
+    id: "team",
+    name: "Team",
+    price: { monthly: 7.99, yearly: 4.99 },
+    // per seat pricing
+  },
+]
+```
+
+### Features
+- Monthly/Yearly toggle with "Save 40%" badge
+- Three pricing cards (Free, Pro, Team)
+- Feature lists with checkmarks
+- Highlight important features with `<strong>`
+
+---
+
+## Flashcard System
+
+### Components
+
+1. **FlashcardGenerator** (`/flashcard`)
+   - Upload PDF or paste text
+   - Select difficulty and card count
+   - Uses Gemini API for generation
+   - **Auto-saves** to backend after generation
+
+2. **FlashcardViewer** (`/flashcard/:id`)
+   - View/study a specific flashcard set
+   - Flip animation (opacity + scale, not 3D)
+   - Keyboard shortcuts: ← → (navigate), Space (flip), H (hint)
+   - Only owner can view their sets
+
+### Auto-Save Logic
+
+```typescript
+// In FlashcardGenerator.tsx after successful generation:
+if (isAuthenticated()) {
+  await createFlashcardSet({
+    title: parsed.title,
+    source_type: pdfFile ? "pdf" : "text",
+    source_name: pdfFile?.name,
+    difficulty: difficultyLabel,
+    flashcards: parsed.flashcards.map(card => ({
+      front: card.front,
+      back: card.back,
+      hint: card.hint || undefined,
+      category: card.category || undefined,
+    })),
+  })
+  toast.success("Flashcards auto-saved!")
+  loadSavedSets() // Refresh history
+}
+```
+
+### Database Column
+- Table: `flashcards`
+- Column: `position` (not `order_index`)
+
+---
+
+## Admin Settings (Tabbed UI)
+
+Located at `/settings` → `src/components/features/settings/AdminSettings.tsx`
+
+### Tabs Structure
+
+| Tab | Purpose | Settings |
+|-----|---------|----------|
+| **LLM Providers** | Text processing tools | Grok, OpenAI, DeepSeek, Perplexity API keys + models |
+| **Flashcard** | PDF flashcard generation | Gemini API key + Flashcard model |
+| **Lecture Mode** | Voice chat | Gemini API key (shared) + Live audio model |
+
+### API Endpoints
+
+```typescript
+// GET /api/v1/settings/gemini
+// Returns: { api_key: string, flashcard_model: string }
+
+// PUT /api/v1/admin/settings/gemini
+// Body: { api_key: string, flashcard_model: string }
+```
+
+### Backend Storage
+- `system_settings` table
+- Keys: `gemini_api_key`, `gemini_flashcard_model`
 

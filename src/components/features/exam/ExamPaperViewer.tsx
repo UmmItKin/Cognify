@@ -514,14 +514,19 @@ Respond ONLY with this JSON (no markdown, no code blocks):
                           {question.options.map((opt, i) => {
                             const optLetter = opt.charAt(0)
                             const isSelected = qAnswerState?.answer === optLetter
-                            const isCorrect = showAnswers && (question.answer === optLetter || opt.startsWith(question.answer))
+                            const isCorrectAnswer = question.answer === optLetter || opt.startsWith(question.answer)
+                            const userGotItRight = hasAnswered && qAnswerState?.isCorrect === true
+                            const userGotItWrong = hasAnswered && qAnswerState?.isCorrect === false
                             
                             return (
                               <div
                                 key={i}
                                 className={`p-3 rounded-lg border cursor-pointer transition-all ${
-                                  showAnswers && isCorrect ? "bg-green-500/20 border-green-500" :
-                                  hasAnswered && isSelected && !isCorrect ? "bg-red-500/20 border-red-500" :
+                                  // Show green for correct answer (either user got it right or showAnswers is on)
+                                  (userGotItRight && isSelected) || (showAnswers && isCorrectAnswer) ? "bg-green-500/20 border-green-500" :
+                                  // Show red for user's wrong selection
+                                  userGotItWrong && isSelected ? "bg-red-500/20 border-red-500" :
+                                  // Show primary for current selection (not yet answered)
                                   isSelected ? "bg-primary/20 border-primary" :
                                   "bg-muted/30 hover:bg-muted/50"
                                 }`}
@@ -539,14 +544,19 @@ Respond ONLY with this JSON (no markdown, no code blocks):
                         <div className="flex gap-3">
                           {["true", "false"].map((opt) => {
                             const isSelected = qAnswerState?.answer === opt
-                            const isCorrect = showAnswers && (question.answer === opt || question.answer.toLowerCase() === opt)
+                            const isCorrectAnswer = question.answer === opt || question.answer.toLowerCase() === opt
+                            const userGotItRight = hasAnswered && qAnswerState?.isCorrect === true
+                            const userGotItWrong = hasAnswered && qAnswerState?.isCorrect === false
                             
                             return (
                               <div
                                 key={opt}
                                 className={`flex-1 p-3 rounded-lg border cursor-pointer text-center transition-all ${
-                                  showAnswers && isCorrect ? "bg-green-500/20 border-green-500" :
-                                  hasAnswered && isSelected && !isCorrect ? "bg-red-500/20 border-red-500" :
+                                  // Show green for correct answer (either user got it right or showAnswers is on)
+                                  (userGotItRight && isSelected) || (showAnswers && isCorrectAnswer) ? "bg-green-500/20 border-green-500" :
+                                  // Show red for user's wrong selection
+                                  userGotItWrong && isSelected ? "bg-red-500/20 border-red-500" :
+                                  // Show primary for current selection (not yet answered)
                                   isSelected ? "bg-primary/20 border-primary" :
                                   "bg-muted/30 hover:bg-muted/50"
                                 }`}

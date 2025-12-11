@@ -119,12 +119,14 @@ func (h *SettingsHandler) GetAdminLLMConfig(c *fiber.Ctx) error {
 	// Get Gemini settings
 	geminiKey, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyGeminiAPIKey)
 	geminiFlashcardModel, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyGeminiFlashcardModel)
+	geminiExamModel, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyGeminiExamModel)
 
 	return c.JSON(models.AdminLLMConfigResponse{
 		ActiveProvider:       activeProvider,
 		Providers:            providers,
 		GeminiAPIKey:         geminiKey,
 		GeminiFlashcardModel: geminiFlashcardModel,
+		GeminiExamModel:      geminiExamModel,
 	})
 }
 
@@ -243,6 +245,7 @@ func (h *SettingsHandler) UpdateGeminiKey(c *fiber.Ctx) error {
 	var req struct {
 		APIKey         string `json:"api_key"`
 		FlashcardModel string `json:"flashcard_model"`
+		ExamModel      string `json:"exam_model"`
 	}
 
 	if err := c.BodyParser(&req); err != nil {
@@ -265,6 +268,15 @@ func (h *SettingsHandler) UpdateGeminiKey(c *fiber.Ctx) error {
 		if err := h.settingsRepo.Set(ctx, models.SettingKeyGeminiFlashcardModel, req.FlashcardModel, "Gemini Flashcard Model", &adminID); err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"error": "Failed to update Gemini flashcard model",
+			})
+		}
+	}
+
+	// Update exam model if provided
+	if req.ExamModel != "" {
+		if err := h.settingsRepo.Set(ctx, models.SettingKeyGeminiExamModel, req.ExamModel, "Gemini Exam Paper Model", &adminID); err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"error": "Failed to update Gemini exam model",
 			})
 		}
 	}
@@ -379,8 +391,14 @@ func (h *SettingsHandler) GetGeminiKey(c *fiber.Ctx) error {
 		flashcardModel = "gemini-2.0-flash" // Default model
 	}
 
+	examModel, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyGeminiExamModel)
+	if examModel == "" {
+		examModel = flashcardModel // Fall back to flashcard model
+	}
+
 	return c.JSON(fiber.Map{
 		"api_key":         geminiKey,
 		"flashcard_model": flashcardModel,
+		"exam_model":      examModel,
 	})
 }

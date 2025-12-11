@@ -39,6 +39,8 @@ src/
 │   │   │   └── login-form.tsx, signup-form.tsx, otp-form.tsx
 │   │   ├── document/          # Document processing
 │   │   │   └── DocumentTools.tsx
+│   │   ├── exam/              # Exam paper generator (PDF + Gemini)
+│   │   │   └── ExamPaperGenerator.tsx
 │   │   ├── flashcard/         # Flashcard generator (PDF + Gemini)
 │   │   │   ├── FlashcardGenerator.tsx  # Create flashcards from PDF/text
 │   │   │   └── FlashcardViewer.tsx     # View/study saved flashcard sets
@@ -144,6 +146,7 @@ server/                         # Go Backend
 | `/lecture` | LectureMode | Gemini Live voice lecture |
 | `/flashcard` | FlashcardGenerator | Flashcard generator |
 | `/flashcard/:id` | FlashcardViewer | View/study a specific flashcard set |
+| `/exam-paper` | ExamPaperGenerator | Exam paper generator |
 | `/history` | HistoryList | Processing history |
 | `/pricing` | PricingPage | Subscription pricing plans |
 | `/settings` | AdminSettings | System settings (admin only) |
@@ -990,6 +993,67 @@ if (isAuthenticated()) {
 ### Database Column
 - Table: `flashcards`
 - Column: `position` (not `order_index`)
+
+---
+
+## Exam Paper Generator
+
+Located at `/exam-paper` → `src/components/features/exam/ExamPaperGenerator.tsx`
+
+### Features
+
+- **PDF/Text Input** - Upload lecture notes (PDF, TXT, MD) or paste text
+- **Configurable Settings**:
+  - Question count: 10, 15, 20, 30, 40, 50
+  - Total marks: 50, 100, 150, 200
+  - Difficulty: Easy, Medium, Hard, Insane
+- **Question Types**:
+  - Multiple Choice (MCQ)
+  - True/False
+  - Fill in the Blanks
+  - Short Answer
+  - Essay Questions
+- **Answer Key** - Toggle to show/hide answers with explanations
+- **PDF Download** - Print-friendly format via browser print dialog
+
+### Architecture
+
+```
+ExamPaperGenerator.tsx
+├── Input Mode
+│   ├── File upload (PDF/TXT/MD)
+│   ├── Text paste
+│   └── Settings (questions, marks, difficulty)
+├── Preview Mode
+│   ├── Exam paper display
+│   ├── Show/Hide answers toggle
+│   └── PDF download
+└── Uses Gemini API (same as Flashcard)
+```
+
+### Prompt Location
+- `src/prompts/exam-paper-generator.md`
+
+### Output JSON Structure
+
+```typescript
+interface ExamPaper {
+  title: string
+  subject?: string
+  duration: string
+  totalMarks: number
+  instructions: string[]
+  sections: ExamSection[]
+}
+
+interface ExamSection {
+  id: number
+  title: string
+  description?: string
+  marksPerQuestion: number
+  questions: ExamQuestion[]
+}
+```
 
 ---
 

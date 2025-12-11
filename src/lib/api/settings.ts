@@ -49,6 +49,7 @@ export interface AdminLLMConfigResponse {
   providers: AdminLLMProviderInfo[]
   gemini_api_key?: string
   gemini_flashcard_model?: string
+  gemini_exam_model?: string
 }
 
 export interface LLMMessage {
@@ -156,10 +157,18 @@ export async function updateLLMProvider(
 /**
  * Update Gemini settings (admin only)
  */
-export async function updateGeminiSettings(apiKey: string, flashcardModel: string): Promise<void> {
+export async function updateGeminiSettings(
+  apiKey: string, 
+  flashcardModel: string,
+  examModel?: string
+): Promise<void> {
   const response = await settingsFetch("/api/v1/admin/settings/gemini", {
     method: "PUT",
-    body: JSON.stringify({ api_key: apiKey, flashcard_model: flashcardModel }),
+    body: JSON.stringify({ 
+      api_key: apiKey, 
+      flashcard_model: flashcardModel,
+      exam_model: examModel,
+    }),
   })
 
   if (!response.ok) {
@@ -180,4 +189,19 @@ export async function getGeminiFlashcardModel(): Promise<string> {
   }
 
   return result.flashcard_model || "gemini-2.0-flash"
+}
+
+/**
+ * Get Gemini exam model (for client-side Gemini API)
+ * Falls back to flashcard model if not set
+ */
+export async function getGeminiExamModel(): Promise<string> {
+  const response = await settingsFetch("/api/v1/settings/gemini")
+  const result = await response.json()
+
+  if (!response.ok) {
+    throw new Error(result.error || result.message || "Failed to get Gemini settings")
+  }
+
+  return result.exam_model || result.flashcard_model || "gemini-2.0-flash"
 }

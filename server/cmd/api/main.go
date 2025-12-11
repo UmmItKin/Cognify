@@ -45,6 +45,7 @@ func main() {
 	// Initialize repositories
 	userRepo := repository.NewUserRepository(db.Pool)
 	flashcardRepo := repository.NewFlashcardRepository(db.Pool)
+	examPaperRepo := repository.NewExamPaperRepository(db.Pool)
 	adminRepo := repository.NewAdminRepository(db.Pool)
 	inviteCodeRepo := repository.NewInviteCodeRepository(db.StdDB())
 	settingsRepo := repository.NewSystemSettingRepository(db.StdDB())
@@ -63,6 +64,7 @@ func main() {
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(userRepo, inviteCodeRepo, jwtConfig)
 	flashcardHandler := handlers.NewFlashcardHandler(flashcardRepo)
+	examPaperHandler := handlers.NewExamPaperHandler(examPaperRepo)
 	adminHandler := handlers.NewAdminHandler(adminRepo, inviteCodeRepo)
 	settingsHandler := handlers.NewSettingsHandler(settingsRepo)
 
@@ -160,6 +162,13 @@ func main() {
 	flashcards.Post("/:id/cards", flashcardHandler.AddCard)
 	flashcards.Put("/:id/cards/:cardId", flashcardHandler.UpdateCard)
 	flashcards.Delete("/:id/cards/:cardId", flashcardHandler.DeleteCard)
+
+	// Exam Paper routes (all protected)
+	examPapers := v1.Group("/exam-papers", middleware.Protected(jwtConfig))
+	examPapers.Post("/", examPaperHandler.CreatePaper)
+	examPapers.Get("/", examPaperHandler.ListPapers)
+	examPapers.Get("/:id", examPaperHandler.GetPaper)
+	examPapers.Delete("/:id", examPaperHandler.DeletePaper)
 
 	// Admin routes (protected + admin only)
 	admin := v1.Group("/admin", middleware.Protected(jwtConfig), middleware.AdminOnly())

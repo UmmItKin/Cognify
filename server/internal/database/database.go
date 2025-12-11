@@ -32,6 +32,9 @@ var migration006 string
 //go:embed migrations/007_admin_promoted_by.up.sql
 var migration007 string
 
+//go:embed migrations/008_exam_papers.up.sql
+var migration008 string
+
 // DB holds the database connection pool
 type DB struct {
 	Pool  *pgxpool.Pool
@@ -106,6 +109,7 @@ func (db *DB) Migrate(ctx context.Context) error {
 		{"005_system_settings", migration005},
 		{"006_super_admin", migration006},
 		{"007_admin_promoted_by", migration007},
+		{"008_exam_papers", migration008},
 	}
 
 	for _, m := range migrations {

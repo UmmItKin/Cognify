@@ -26,6 +26,7 @@ const (
 	SettingKeyPerplexityModel       = "perplexity_model"
 	SettingKeyGeminiAPIKey          = "gemini_api_key"
 	SettingKeyGeminiFlashcardModel  = "gemini_flashcard_model"
+	SettingKeyGeminiExamModel       = "gemini_exam_model"
 	SettingKeyActiveLLMProvider     = "active_llm_provider" // grok, openai, deepseek, perplexity
 )
 
@@ -71,6 +72,7 @@ type AdminLLMConfigResponse struct {
 	Providers            []AdminLLMProviderInfo `json:"providers"`
 	GeminiAPIKey         string                 `json:"gemini_api_key,omitempty"`
 	GeminiFlashcardModel string                 `json:"gemini_flashcard_model,omitempty"`
+	GeminiExamModel      string                 `json:"gemini_exam_model,omitempty"`
 }
 
 // AdminLLMProviderInfo for admin display (includes keys)

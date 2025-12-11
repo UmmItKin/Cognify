@@ -77,6 +77,15 @@ const GEMINI_FLASHCARD_MODELS = [
   { value: "gemini-2.5-flash-preview-05-20", label: "Gemini 2.5 Flash Preview" },
 ]
 
+// Gemini models for Exam Paper
+const GEMINI_EXAM_MODELS = [
+  { value: "gemini-2.0-flash", label: "Gemini 2.0 Flash ⭐ (Recommended)" },
+  { value: "gemini-2.0-flash-lite", label: "Gemini 2.0 Flash Lite (Faster)" },
+  { value: "gemini-1.5-pro", label: "Gemini 1.5 Pro (Best Quality)" },
+  { value: "gemini-1.5-flash", label: "Gemini 1.5 Flash" },
+  { value: "gemini-2.5-flash-preview-05-20", label: "Gemini 2.5 Flash Preview" },
+]
+
 // Gemini models for Lecture (voice)
 const GEMINI_LECTURE_MODELS = [
   { value: "gemini-2.5-flash-native-audio-preview-09-2025", label: "Gemini 2.5 Flash Native Audio ⭐" },
@@ -95,6 +104,7 @@ export function AdminSettings() {
   // Gemini state
   const [geminiKey, setGeminiKey] = useState("")
   const [geminiFlashcardModel, setGeminiFlashcardModel] = useState("gemini-2.0-flash")
+  const [geminiExamModel, setGeminiExamModel] = useState("gemini-2.0-flash")
 
   // Check admin access
   useEffect(() => {
@@ -113,6 +123,7 @@ export function AdminSettings() {
       setActiveProviderState(data.active_provider)
       setGeminiKey(data.gemini_api_key || "")
       setGeminiFlashcardModel(data.gemini_flashcard_model || "gemini-2.0-flash")
+      setGeminiExamModel(data.gemini_exam_model || data.gemini_flashcard_model || "gemini-2.0-flash")
       
       // Initialize provider settings
       const settings: typeof providerSettings = {}
@@ -179,8 +190,23 @@ export function AdminSettings() {
   const handleSaveFlashcard = async () => {
     setIsSaving("flashcard")
     try {
-      await updateGeminiSettings(geminiKey, geminiFlashcardModel)
+      await updateGeminiSettings(geminiKey, geminiFlashcardModel, geminiExamModel)
       toast.success("Flashcard settings saved")
+    } catch (error) {
+      toast.error("Failed to save settings", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+    } finally {
+      setIsSaving(null)
+    }
+  }
+
+  // Save Gemini exam settings
+  const handleSaveExam = async () => {
+    setIsSaving("exam")
+    try {
+      await updateGeminiSettings(geminiKey, geminiFlashcardModel, geminiExamModel)
+      toast.success("Exam paper settings saved")
     } catch (error) {
       toast.error("Failed to save settings", {
         description: error instanceof Error ? error.message : "Unknown error",
@@ -194,7 +220,7 @@ export function AdminSettings() {
   const handleSaveLecture = async () => {
     setIsSaving("lecture")
     try {
-      await updateGeminiSettings(geminiKey, geminiFlashcardModel)
+      await updateGeminiSettings(geminiKey, geminiFlashcardModel, geminiExamModel)
       toast.success("Lecture settings saved")
     } catch (error) {
       toast.error("Failed to save settings", {
@@ -239,7 +265,7 @@ export function AdminSettings() {
 
       {/* Tabs */}
       <Tabs defaultValue="llm" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="llm" className="flex items-center gap-2">
             <Icon icon="lucide:brain" className="size-4" />
             <span className="hidden sm:inline">LLM Providers</span>
@@ -249,6 +275,11 @@ export function AdminSettings() {
             <Icon icon="lucide:layers" className="size-4" />
             <span className="hidden sm:inline">Flashcard</span>
             <span className="sm:hidden">Flash</span>
+          </TabsTrigger>
+          <TabsTrigger value="exam" className="flex items-center gap-2">
+            <Icon icon="lucide:clipboard-list" className="size-4" />
+            <span className="hidden sm:inline">Exam Paper</span>
+            <span className="sm:hidden">Exam</span>
           </TabsTrigger>
           <TabsTrigger value="lecture" className="flex items-center gap-2">
             <Icon icon="lucide:mic" className="size-4" />
@@ -488,6 +519,103 @@ export function AdminSettings() {
                 <>
                   <Icon icon="lucide:save" className="mr-2 size-4" />
                   Save Flashcard Settings
+                </>
+              )}
+            </Button>
+          </div>
+        </TabsContent>
+
+        {/* Exam Paper Tab */}
+        <TabsContent value="exam" className="space-y-6 mt-6">
+          <div className="rounded-lg bg-orange-500/10 border border-orange-500/20 p-4">
+            <p className="text-sm text-orange-400">
+              <Icon icon="lucide:info" className="inline mr-2 size-4" />
+              Exam Paper Generator uses <strong>Google Gemini</strong> for PDF processing and exam question generation.
+            </p>
+          </div>
+
+          <div className="rounded-xl border bg-card p-6 space-y-6">
+            <div className="flex items-start justify-between">
+              <div className="space-y-1">
+                <h2 className="text-lg font-semibold flex items-center gap-2">
+                  <Icon icon="lucide:clipboard-list" className="size-5" />
+                  Exam Paper Generator Settings
+                  {geminiKey && (
+                    <Icon icon="lucide:check-circle" className="size-4 text-green-500" />
+                  )}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Configure Gemini model for exam paper generation from lecture notes
+                </p>
+              </div>
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-primary hover:underline flex items-center gap-1"
+              >
+                Get Gemini API Key
+                <Icon icon="lucide:external-link" className="size-3" />
+              </a>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="exam-gemini-key">Gemini API Key</Label>
+                <Input
+                  id="exam-gemini-key"
+                  type="password"
+                  value={geminiKey}
+                  onChange={(e) => setGeminiKey(e.target.value)}
+                  placeholder="Enter Gemini API key..."
+                />
+                <p className="text-xs text-muted-foreground">
+                  Same API key is shared with Flashcard and Lecture
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="exam-model">Exam Paper Model</Label>
+                <Select 
+                  value={geminiExamModel} 
+                  onValueChange={setGeminiExamModel}
+                >
+                  <SelectTrigger id="exam-model">
+                    <SelectValue placeholder="Select model" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {GEMINI_EXAM_MODELS.map((m) => (
+                      <SelectItem key={m.value} value={m.value}>
+                        {m.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="rounded-lg bg-muted p-3">
+              <p className="text-xs text-muted-foreground">
+                <strong>Model Tips:</strong>
+                <br />• <strong>Gemini 2.0 Flash</strong> - Best balance of speed and quality for exam generation
+                <br />• <strong>Gemini 1.5 Pro</strong> - Best for complex lecture notes with many topics
+                <br />• <strong>Gemini 2.0 Flash Lite</strong> - Fastest, for quick exam drafts
+              </p>
+            </div>
+
+            <Button
+              onClick={handleSaveExam}
+              disabled={isSaving === "exam"}
+              className="w-full sm:w-auto"
+            >
+              {isSaving === "exam" ? (
+                <>
+                  <Spinner className="mr-2 size-4" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Icon icon="lucide:save" className="mr-2 size-4" />
+                  Save Exam Paper Settings
                 </>
               )}
             </Button>

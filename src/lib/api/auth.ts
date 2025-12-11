@@ -153,7 +153,7 @@ export async function getCurrentUser(): Promise<User> {
   const data = await response.json()
   
   if (!response.ok) {
-    throw new Error((data as ApiError).error || "Failed to get user")
+    throw new Error((data as ApiError).message || "Failed to get user")
   }
   
   return (data as { user: User }).user
@@ -173,7 +173,7 @@ export async function updateProfile(
   const data = await response.json()
   
   if (!response.ok) {
-    throw new Error((data as ApiError).error || "Failed to update profile")
+    throw new Error((data as ApiError).message || "Failed to update profile")
   }
   
   const user = (data as { user: User }).user
@@ -202,7 +202,7 @@ export async function changePassword(
   
   if (!response.ok) {
     const data = await response.json()
-    throw new Error((data as ApiError).error || "Failed to change password")
+    throw new Error((data as ApiError).message || "Failed to change password")
   }
 }
 

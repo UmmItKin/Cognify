@@ -110,7 +110,7 @@ func (h *AdminHandler) UpdateUserAdmin(c *fiber.Ctx) error {
 	}
 
 	// Check current user's permissions
-	currentIsAdmin, currentIsSuperAdmin, err := h.repo.GetUserPermissions(c.Context(), currentUserID)
+	currentIsAdmin, currentIsSuperAdmin, _, err := h.repo.GetUserPermissions(c.Context(), currentUserID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to verify permissions",
@@ -125,18 +125,28 @@ func (h *AdminHandler) UpdateUserAdmin(c *fiber.Ctx) error {
 	}
 
 	// Check target user's permissions
-	targetIsAdmin, targetIsSuperAdmin, err := h.repo.GetUserPermissions(c.Context(), userID)
+	targetIsAdmin, targetIsSuperAdmin, targetPromotedBy, err := h.repo.GetUserPermissions(c.Context(), userID)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"error": "Target user not found",
 		})
 	}
 
-	// Only super admin can modify admin or super admin users
-	if (targetIsAdmin || targetIsSuperAdmin) && !currentIsSuperAdmin {
+	// Only super admin can modify super admin users
+	if targetIsSuperAdmin && !currentIsSuperAdmin {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-			"error": "Only Super Admin can modify admin users",
+			"error": "Only Super Admin can modify super admin users",
 		})
+	}
+
+	// Admin can only revoke admin from users they promoted (unless they are super admin)
+	if targetIsAdmin && !currentIsSuperAdmin {
+		// Check if current user promoted this admin
+		if targetPromotedBy == nil || *targetPromotedBy != currentUserID {
+			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+				"error": "You can only revoke admin from users you promoted",
+			})
+		}
 	}
 
 	var req struct {
@@ -148,7 +158,7 @@ func (h *AdminHandler) UpdateUserAdmin(c *fiber.Ctx) error {
 		})
 	}
 
-	if err := h.repo.UpdateUserAdmin(c.Context(), userID, req.IsAdmin); err != nil {
+	if err := h.repo.UpdateUserAdmin(c.Context(), userID, req.IsAdmin, currentUserID); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to update user admin status",
 		})

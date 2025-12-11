@@ -93,6 +93,10 @@ export function AdminDashboard() {
   const [isDeleting, setIsDeleting] = useState(false)
   const [togglingAdminUserId, setTogglingAdminUserId] = useState<string | null>(null)
 
+  // Admin toggle confirmation dialog state
+  const [adminDialogOpen, setAdminDialogOpen] = useState(false)
+  const [userToToggleAdmin, setUserToToggleAdmin] = useState<{ id: string; email: string; isAdmin: boolean } | null>(null)
+
   // Invite code state
   const [inviteCodes, setInviteCodes] = useState<InviteCode[]>([])
   const [isLoadingInviteCodes, setIsLoadingInviteCodes] = useState(false)
@@ -211,21 +215,36 @@ export function AdminDashboard() {
     }
   }
 
-  // Toggle user admin status
-  const handleToggleAdmin = async (userId: string, currentIsAdmin: boolean) => {
+  // Open confirmation dialog for admin toggle
+  const openAdminToggleDialog = (userId: string, email: string, currentIsAdmin: boolean) => {
     const currentUser = getStoredUser()
     if (currentUser?.id === userId) {
       toast.error("Cannot modify your own admin status")
       return
     }
+    setUserToToggleAdmin({ id: userId, email, isAdmin: currentIsAdmin })
+    setAdminDialogOpen(true)
+  }
 
+  // Confirm and toggle user admin status
+  const confirmToggleAdmin = async () => {
+    if (!userToToggleAdmin) return
+
+    const { id: userId, isAdmin: currentIsAdmin } = userToToggleAdmin
+
+    setAdminDialogOpen(false)
     setTogglingAdminUserId(userId)
     try {
       await updateUserAdmin(userId, !currentIsAdmin)
       toast.success(currentIsAdmin ? "Admin privileges removed" : "Admin privileges granted")
-      // Update local state
+      // Update local state - also update promoted_by if granting admin
+      const currentUser = getStoredUser()
       setUsers(prev => prev.map(u => 
-        u.id === userId ? { ...u, is_admin: !currentIsAdmin } : u
+        u.id === userId ? { 
+          ...u, 
+          is_admin: !currentIsAdmin,
+          promoted_by: !currentIsAdmin ? currentUser?.id || null : null
+        } : u
       ))
     } catch (error) {
       toast.error("Failed to update admin status", {
@@ -233,6 +252,7 @@ export function AdminDashboard() {
       })
     } finally {
       setTogglingAdminUserId(null)
+      setUserToToggleAdmin(null)
     }
   }
 
@@ -464,8 +484,13 @@ export function AdminDashboard() {
                     const isCurrentUser = currentUser?.id === user.id
                     const isSuperAdmin = user.is_super_admin
                     const isAdmin = user.is_admin
-                    // Only super admin can modify admin/super admin users
-                    const canModifyUser = currentUser?.is_super_admin || (!isAdmin && !isSuperAdmin)
+                    // Permission logic:
+                    // - Super Admin can modify anyone (except self)
+                    // - Admin can grant admin to anyone
+                    // - Admin can only revoke admin from users they promoted
+                    const isSuperAdminUser = currentUser?.is_super_admin
+                    const canRevokeAdmin = isSuperAdminUser || user.promoted_by === currentUser?.id
+                    const canModifyUser = !isSuperAdmin && (isSuperAdminUser || !isAdmin || canRevokeAdmin)
                     
                     return (
                     <tr key={user.id} className="hover:bg-muted/50">
@@ -498,7 +523,7 @@ export function AdminDashboard() {
                             variant="ghost"
                             size="sm"
                             disabled={isCurrentUser || !canModifyUser || togglingAdminUserId === user.id}
-                            onClick={() => handleToggleAdmin(user.id, isAdmin)}
+                            onClick={() => openAdminToggleDialog(user.id, user.email, isAdmin)}
                             className={isAdmin 
                               ? "text-purple-500 hover:text-purple-600 hover:bg-purple-500/10" 
                               : "text-muted-foreground hover:text-foreground"
@@ -507,7 +532,9 @@ export function AdminDashboard() {
                               isCurrentUser 
                                 ? "Cannot modify yourself" 
                                 : !canModifyUser 
-                                  ? "Only Super Admin can modify admin users"
+                                  ? isAdmin 
+                                    ? "You can only revoke admin from users you promoted"
+                                    : "Cannot modify this user"
                                   : isAdmin 
                                     ? "Remove admin" 
                                     : "Make admin"
@@ -698,6 +725,48 @@ export function AdminDashboard() {
           </div>
         )}
       </div>
+
+      {/* Admin Toggle Confirmation Dialog */}
+      <AlertDialog open={adminDialogOpen} onOpenChange={setAdminDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {userToToggleAdmin?.isAdmin ? "移除管理員權限？" : "授予管理員權限？"}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2">
+              <p>
+                你即將{userToToggleAdmin?.isAdmin ? "移除" : "授予"} <span className="font-medium text-foreground">{userToToggleAdmin?.email}</span> 的管理員權限。
+              </p>
+              {!userToToggleAdmin?.isAdmin && (
+                <p className="text-amber-500">
+                  ⚠️ 管理員擁有管理用戶、邀請碼和系統設置的權限。請確保你信任此用戶。
+                </p>
+              )}
+              {userToToggleAdmin?.isAdmin && (
+                <p className="text-muted-foreground">
+                  此用戶將失去所有管理員功能的存取權限。
+                </p>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmToggleAdmin}
+              className={userToToggleAdmin?.isAdmin 
+                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                : "bg-purple-600 text-white hover:bg-purple-700"
+              }
+            >
+              <Icon 
+                icon={userToToggleAdmin?.isAdmin ? "lucide:shield-off" : "lucide:shield-check"} 
+                className="mr-2 size-4" 
+              />
+              {userToToggleAdmin?.isAdmin ? "移除權限" : "授予權限"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Delete User Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

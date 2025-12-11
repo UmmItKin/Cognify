@@ -19,14 +19,15 @@ type AdminStats struct {
 
 // UserSummary represents a user in the admin list
 type UserSummary struct {
-	ID            string `json:"id"`
-	Email         string `json:"email"`
-	DisplayName   string `json:"display_name"`
-	IsAdmin       bool   `json:"is_admin"`
-	IsSuperAdmin  bool   `json:"is_super_admin"`
-	CreatedAt     string `json:"created_at"`
-	FlashcardSets int    `json:"flashcard_sets"`
-	TotalCards    int    `json:"total_cards"`
+	ID            string  `json:"id"`
+	Email         string  `json:"email"`
+	DisplayName   string  `json:"display_name"`
+	IsAdmin       bool    `json:"is_admin"`
+	IsSuperAdmin  bool    `json:"is_super_admin"`
+	PromotedBy    *string `json:"promoted_by"`
+	CreatedAt     string  `json:"created_at"`
+	FlashcardSets int     `json:"flashcard_sets"`
+	TotalCards    int     `json:"total_cards"`
 }
 
 // AdminRepository handles admin-related database operations
@@ -108,6 +109,7 @@ func (r *AdminRepository) GetUsers(ctx context.Context, limit, offset int) ([]Us
 			COALESCE(u.display_name, '') as display_name,
 			u.is_admin,
 			COALESCE(u.is_super_admin, false) as is_super_admin,
+			u.promoted_by,
 			u.created_at,
 			COUNT(DISTINCT fs.id) as flashcard_sets,
 			COALESCE(SUM(fs.total_cards), 0) as total_cards
@@ -132,6 +134,7 @@ func (r *AdminRepository) GetUsers(ctx context.Context, limit, offset int) ([]Us
 			&user.DisplayName,
 			&user.IsAdmin,
 			&user.IsSuperAdmin,
+			&user.PromotedBy,
 			&createdAt,
 			&user.FlashcardSets,
 			&user.TotalCards,
@@ -182,19 +185,30 @@ func (r *AdminRepository) DeleteUser(ctx context.Context, userID uuid.UUID) erro
 	return tx.Commit(ctx)
 }
 
-// UpdateUserAdmin updates a user's admin status
-func (r *AdminRepository) UpdateUserAdmin(ctx context.Context, userID uuid.UUID, isAdmin bool) error {
-	_, err := r.pool.Exec(ctx, `
-		UPDATE users SET is_admin = $1, updated_at = NOW() WHERE id = $2
-	`, isAdmin, userID)
-	return err
+// UpdateUserAdmin updates a user's admin status and tracks who promoted them
+func (r *AdminRepository) UpdateUserAdmin(ctx context.Context, userID uuid.UUID, isAdmin bool, promotedBy uuid.UUID) error {
+	if isAdmin {
+		// When granting admin, set promoted_by and promoted_at
+		_, err := r.pool.Exec(ctx, `
+			UPDATE users SET is_admin = $1, promoted_by = $2, promoted_at = NOW(), updated_at = NOW() WHERE id = $3
+		`, isAdmin, promotedBy, userID)
+		return err
+	} else {
+		// When revoking admin, clear promoted_by and promoted_at
+		_, err := r.pool.Exec(ctx, `
+			UPDATE users SET is_admin = $1, promoted_by = NULL, promoted_at = NULL, updated_at = NOW() WHERE id = $2
+		`, isAdmin, userID)
+		return err
+	}
 }
 
-// GetUserPermissions retrieves a user's admin and super_admin status
-func (r *AdminRepository) GetUserPermissions(ctx context.Context, userID uuid.UUID) (isAdmin bool, isSuperAdmin bool, err error) {
+// GetUserPermissions retrieves a user's admin, super_admin status and who promoted them
+func (r *AdminRepository) GetUserPermissions(ctx context.Context, userID uuid.UUID) (isAdmin bool, isSuperAdmin bool, promotedBy *uuid.UUID, err error) {
+	var promotedByNullable *uuid.UUID
 	err = r.pool.QueryRow(ctx, `
-		SELECT COALESCE(is_admin, false), COALESCE(is_super_admin, false)
+		SELECT COALESCE(is_admin, false), COALESCE(is_super_admin, false), promoted_by
 		FROM users WHERE id = $1
-	`, userID).Scan(&isAdmin, &isSuperAdmin)
+	`, userID).Scan(&isAdmin, &isSuperAdmin, &promotedByNullable)
+	promotedBy = promotedByNullable
 	return
 }

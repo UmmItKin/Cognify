@@ -520,6 +520,8 @@ CREATE TABLE users (
     display_name VARCHAR(100),
     is_admin BOOLEAN DEFAULT FALSE,
     is_super_admin BOOLEAN DEFAULT FALSE,
+    promoted_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    promoted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -984,14 +986,23 @@ The platform has a 3-tier role system:
 
 | Role | `is_admin` | `is_super_admin` | Permissions |
 |------|------------|------------------|-------------|
-| **Super Admin** | `true` | `true` | Full access: manage all users including Admins, cannot be demoted by Admin |
-| **Admin** | `true` | `false` | Admin features, Unlimited Plan, can manage regular users only |
+| **Super Admin** | `true` | `true` | Full access: manage all users, can demote any Admin |
+| **Admin** | `true` | `false` | Admin features, Unlimited Plan, can promote users and revoke admins they promoted |
 | **User** | `false` | `false` | Free Plan features |
 
 **Permission Rules:**
 - Super Admin can modify anyone (except self)
-- Admin **cannot** modify other Admins or Super Admins
+- Admin can **grant** admin to any regular user
+- Admin can only **revoke** admin from users they promoted (tracked via `promoted_by` column)
 - Only CLI can promote to Super Admin (not via web UI for security)
+
+### Admin Promotion Tracking
+
+The `users` table tracks who promoted each admin:
+- `promoted_by` - UUID of the admin who granted privileges
+- `promoted_at` - Timestamp when admin was granted
+
+This enables the "can only revoke your own promotions" rule.
 
 ### Web UI (Admin Dashboard)
 
@@ -999,19 +1010,23 @@ The Admin Dashboard at `/admin` includes user management:
 - View all users with their flashcard stats
 - **Role display**: Crown icon for Super Admin, shield for Admin
 - **Toggle admin status** - Click shield icon to grant/remove admin privileges
-- Regular Admins see disabled controls for other Admin/Super Admin users
+- **Confirmation dialog** - Warns before granting/revoking admin power
+- Admins see disabled controls for users they didn't promote
 - Delete users (with confirmation)
 
 ### API Endpoints
 
 ```typescript
-// Get all users
+// Get all users (includes promoted_by field)
 GET /api/v1/admin/users?limit=20&offset=0
 
-// Toggle admin status
+// Toggle admin status (tracks promotedBy automatically)
 PUT /api/v1/admin/users/:id/admin
 Body: { is_admin: boolean }
-// Returns 403 if non-super-admin tries to modify admin users
+// Returns 403 if:
+// - Non-admin tries to use endpoint
+// - Admin tries to modify super admin
+// - Admin tries to revoke admin from user they didn't promote
 
 // Delete user
 DELETE /api/v1/admin/users/:id

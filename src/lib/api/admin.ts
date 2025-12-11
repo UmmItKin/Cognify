@@ -22,6 +22,7 @@ export interface UserSummary {
   display_name: string
   is_admin: boolean
   is_super_admin: boolean
+  promoted_by: string | null
   created_at: string
   flashcard_sets: number
   total_cards: number

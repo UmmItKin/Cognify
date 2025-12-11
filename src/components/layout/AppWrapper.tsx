@@ -207,16 +207,20 @@ function SidebarFooterContent() {
     return (
       <SidebarFooter className="relative">
         {/* Overlay Menu - positioned above the button */}
-        {isOpen && (
-          <>
-            {/* Backdrop to close menu */}
-            <div 
-              className="fixed inset-0 z-40" 
-              onClick={() => setIsOpen(false)} 
-            />
-            {/* Menu popup */}
-            <div className="absolute bottom-full left-2 right-2 z-50 mb-2 rounded-lg border bg-card p-1 shadow-lg">
-              <SidebarMenu>
+        {/* Backdrop to close menu */}
+        <div 
+          className={`fixed inset-0 z-40 transition-opacity duration-150 ${isOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          onClick={() => setIsOpen(false)} 
+        />
+        {/* Menu popup with animation */}
+        <div 
+          className={`absolute bottom-full left-2 right-2 z-50 mb-2 origin-bottom rounded-lg border bg-card p-1 shadow-lg transition-all duration-150 ease-out ${
+            isOpen 
+              ? "scale-100 opacity-100" 
+              : "pointer-events-none scale-95 opacity-0"
+          }`}
+        >
+          <SidebarMenu>
                 {/* Admin links */}
                 {user.is_admin && (
                   <>
@@ -276,8 +280,6 @@ function SidebarFooterContent() {
                 </SidebarMenuItem>
               </SidebarMenu>
             </div>
-          </>
-        )}
         
         {/* User Button (Trigger) - always in same position */}
         <button

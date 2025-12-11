@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from "react"
+import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
@@ -11,7 +12,6 @@ import { isAuthenticated } from "@/lib/api/auth"
 import { getGeminiKey } from "@/lib/api/settings"
 import {
   getFlashcardSets,
-  getFlashcardSet,
   createFlashcardSet,
   deleteFlashcardSet,
   type FlashcardSet as SavedFlashcardSet,
@@ -45,6 +45,7 @@ const DIFFICULTY_LEVELS = [
 const CARD_COUNT_OPTIONS = [5, 10, 15, 20, 30, 50] as const
 
 export function FlashcardGenerator() {
+  const navigate = useNavigate()
   const [inputText, setInputText] = useState("")
   const [flashcardSet, setFlashcardSet] = useState<FlashcardSet | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -60,7 +61,6 @@ export function FlashcardGenerator() {
   // History state
   const [savedSets, setSavedSets] = useState<SavedFlashcardSet[]>([])
   const [isLoadingSets, setIsLoadingSets] = useState(false)
-  const [currentSavedSetId, setCurrentSavedSetId] = useState<string | null>(null)
 
   // Load saved flashcard sets
   const loadSavedSets = useCallback(async () => {
@@ -84,38 +84,9 @@ export function FlashcardGenerator() {
     }
   }, [loadSavedSets])
 
-  // Load a saved flashcard set for study
-  const loadSavedSet = async (setId: string) => {
-    try {
-      setIsLoading(true)
-      const savedSet = await getFlashcardSet(setId)
-      
-      // Convert to local format
-      const localSet: FlashcardSet = {
-        title: savedSet.title,
-        totalCards: savedSet.total_cards,
-        flashcards: (savedSet.flashcards || []).map((card, index) => ({
-          id: index + 1,
-          front: card.front,
-          back: card.back,
-          hint: card.hint || null,
-          category: card.category || null,
-        })),
-      }
-      
-      setFlashcardSet(localSet)
-      setCurrentSavedSetId(setId)
-      setCurrentCardIndex(0)
-      setIsFlipped(false)
-      setViewMode("study")
-      toast.success(`Loaded: ${savedSet.title}`)
-    } catch (error) {
-      toast.error("Failed to load flashcard set", {
-        description: error instanceof Error ? error.message : "Unknown error",
-      })
-    } finally {
-      setIsLoading(false)
-    }
+  // Navigate to flashcard viewer
+  const openFlashcardSet = (setId: string) => {
+    navigate(`/flashcard/${setId}`)
   }
 
   // Delete a saved flashcard set
@@ -316,7 +287,6 @@ export function FlashcardGenerator() {
         }
 
         setFlashcardSet(parsed)
-        setCurrentSavedSetId(null) // Clear any saved set reference
         setViewMode("study")  // Auto-start study mode
         toast.success(`Generated ${parsed.flashcards.length} flashcards!`)
       } catch {
@@ -584,7 +554,7 @@ export function FlashcardGenerator() {
                 <div
                   key={set.id}
                   className="group relative rounded-xl border bg-card p-4 hover:border-primary/50 hover:shadow-md transition-all cursor-pointer"
-                  onClick={() => loadSavedSet(set.id)}
+                  onClick={() => openFlashcardSet(set.id)}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
@@ -702,8 +672,8 @@ export function FlashcardGenerator() {
                   History
                 </Button>
               )}
-              {/* Save button - only show if not already saved */}
-              {isAuthenticated() && !currentSavedSetId && (
+              {/* Save button */}
+              {isAuthenticated() && (
                 <Button variant="ghost" onClick={saveCurrentSet}>
                   <Icon icon="lucide:save" className="mr-2 size-4" />
                   Save

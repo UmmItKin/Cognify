@@ -35,6 +35,7 @@ import { LoginPage } from "@/components/features/auth/LoginPage"
 import { SignupPage } from "@/components/features/auth/SignupPage"
 import { OtpPage } from "@/components/features/auth/OtpPage"
 import { FlashcardGenerator } from "@/components/features/flashcard/FlashcardGenerator"
+import { FlashcardViewer } from "@/components/features/flashcard/FlashcardViewer"
 import { BoyToGirl } from "@/components/features/boy-to-girl/BoyToGirl"
 import { LectureMode } from "@/components/features/lecture/LectureMode"
 import { AdminDashboard } from "@/components/features/admin/AdminDashboard"
@@ -107,6 +108,10 @@ const routeTitles: Record<string, string> = {
 }
 
 function getPageTitle(pathname: string): string {
+  // Handle dynamic routes
+  if (pathname.startsWith("/flashcard/")) {
+    return "Study Flashcards"
+  }
   return routeTitles[pathname] || "Page Not Found"
 }
 
@@ -291,6 +296,7 @@ function AppContent() {
             <Route path="/linux-command" element={<LinuxCommandAgent />} />
             <Route path="/apa-reference" element={<ApaReferenceGenerator />} />
             <Route path="/flashcard" element={<FlashcardGenerator />} />
+            <Route path="/flashcard/:id" element={<FlashcardViewer />} />
             <Route path="/lecture" element={<LectureMode />} />
             <Route path="/boy-to-girl" element={<BoyToGirl />} />
             <Route path="/history" element={<HistoryList />} />

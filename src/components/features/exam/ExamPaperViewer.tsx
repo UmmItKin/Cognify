@@ -171,18 +171,34 @@ export function ExamPaperViewer() {
       const modelName = await getGeminiExamModel()
       const ai = new GoogleGenAI({ apiKey })
 
-      const prompt = `You are an exam grader. Grade the student's answer based on the question and model answer.
+      // Build key points section if available
+      const keyPointsSection = question.key_points?.length 
+        ? `\nKey Points (for reference): ${question.key_points.join("; ")}`
+        : ""
 
-Question: ${question.question}
-Model Answer: ${question.answer}
-${question.key_points ? `Key Points to cover: ${question.key_points.join(", ")}` : ""}
+      const prompt = `You are a fair exam grader. Compare the student's answer against the model answer.
 
-Student's Answer: ${userText}
+## Grading Rules:
+1. If the student's answer matches or is very similar to the model answer = 90-100 points
+2. If the student covers most key concepts but with different wording = 70-89 points  
+3. If the student covers some key concepts = 50-69 points
+4. If the student's answer is too brief or misses major points = 20-49 points
+5. If the answer is wrong or irrelevant = 0-19 points
 
-Evaluate the answer and respond ONLY with this exact JSON format (no markdown, no code blocks):
-{"score": <number from 0-100>, "feedback": "<brief feedback explaining the score>"}
+## Question:
+${question.question}
 
-Be fair but thorough. Give partial credit for partially correct answers.`
+## Model Answer:
+${question.answer}${keyPointsSection}
+
+## Student's Answer:
+${userText}
+
+## Your Task:
+Compare the student's answer with the model answer. Focus on whether the KEY CONCEPTS match, not exact wording.
+
+Respond ONLY with this JSON (no markdown, no code blocks):
+{"score": <0-100>, "feedback": "<1-2 sentence feedback>"}`
 
       const response = await ai.models.generateContent({
         model: modelName,

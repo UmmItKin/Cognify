@@ -117,8 +117,11 @@ const routeTitles: Record<string, string> = {
 
 function getPageTitle(pathname: string): string {
   // Handle dynamic routes
-  if (pathname.startsWith("/flashcard/")) {
+  if (pathname.startsWith("/flashcard/") && pathname !== "/flashcard") {
     return "Study Flashcards"
+  }
+  if (pathname.startsWith("/exam-paper/") && pathname !== "/exam-paper") {
+    return "View Exam Paper"
   }
   return routeTitles[pathname] || "Page Not Found"
 }

@@ -29,6 +29,7 @@ import {
   getAdminStats,
   getAdminUsers,
   deleteAdminUser,
+  updateUserAdmin,
   getInviteCodes,
   createInviteCode,
   updateInviteCode,
@@ -90,6 +91,7 @@ export function AdminDashboard() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [userToDelete, setUserToDelete] = useState<{ id: string; email: string } | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [togglingAdminUserId, setTogglingAdminUserId] = useState<string | null>(null)
 
   // Invite code state
   const [inviteCodes, setInviteCodes] = useState<InviteCode[]>([])
@@ -206,6 +208,31 @@ export function AdminDashboard() {
       })
     } finally {
       setIsDeleting(false)
+    }
+  }
+
+  // Toggle user admin status
+  const handleToggleAdmin = async (userId: string, currentIsAdmin: boolean) => {
+    const currentUser = getStoredUser()
+    if (currentUser?.id === userId) {
+      toast.error("Cannot modify your own admin status")
+      return
+    }
+
+    setTogglingAdminUserId(userId)
+    try {
+      await updateUserAdmin(userId, !currentIsAdmin)
+      toast.success(currentIsAdmin ? "Admin privileges removed" : "Admin privileges granted")
+      // Update local state
+      setUsers(prev => prev.map(u => 
+        u.id === userId ? { ...u, is_admin: !currentIsAdmin } : u
+      ))
+    } catch (error) {
+      toast.error("Failed to update admin status", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+    } finally {
+      setTogglingAdminUserId(null)
     }
   }
 
@@ -424,6 +451,7 @@ export function AdminDashboard() {
                   <tr>
                     <th className="px-4 py-3 text-left text-sm font-medium">User</th>
                     <th className="px-4 py-3 text-left text-sm font-medium">Email</th>
+                    <th className="px-4 py-3 text-center text-sm font-medium">Admin</th>
                     <th className="px-4 py-3 text-center text-sm font-medium">Sets</th>
                     <th className="px-4 py-3 text-center text-sm font-medium">Cards</th>
                     <th className="px-4 py-3 text-left text-sm font-medium">Joined</th>
@@ -454,6 +482,28 @@ export function AdminDashboard() {
                       </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
                         {user.email}
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={isCurrentUser || togglingAdminUserId === user.id}
+                          onClick={() => handleToggleAdmin(user.id, user.is_admin)}
+                          className={user.is_admin 
+                            ? "text-purple-500 hover:text-purple-600 hover:bg-purple-500/10" 
+                            : "text-muted-foreground hover:text-foreground"
+                          }
+                          title={isCurrentUser ? "Cannot modify yourself" : user.is_admin ? "Remove admin" : "Make admin"}
+                        >
+                          {togglingAdminUserId === user.id ? (
+                            <Spinner className="size-4" />
+                          ) : (
+                            <Icon 
+                              icon={user.is_admin ? "lucide:shield-check" : "lucide:shield"} 
+                              className="size-4" 
+                            />
+                          )}
+                        </Button>
                       </td>
                       <td className="px-4 py-3 text-center">
                         <span className="inline-flex items-center rounded-full bg-blue-500/10 px-2 py-1 text-xs font-medium text-blue-500">

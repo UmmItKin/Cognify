@@ -20,6 +20,7 @@ export interface UserSummary {
   id: string
   email: string
   display_name: string
+  is_admin: boolean
   created_at: string
   flashcard_sets: number
   total_cards: number
@@ -99,6 +100,21 @@ export async function deleteAdminUser(userId: string): Promise<void> {
   if (!response.ok) {
     const result = await response.json()
     throw new Error(result.error || result.message || "Failed to delete user")
+  }
+}
+
+/**
+ * Update a user's admin status (admin only)
+ */
+export async function updateUserAdmin(userId: string, isAdmin: boolean): Promise<void> {
+  const response = await adminFetch(`/api/v1/admin/users/${userId}/admin`, {
+    method: "PUT",
+    body: JSON.stringify({ is_admin: isAdmin }),
+  })
+
+  if (!response.ok) {
+    const result = await response.json()
+    throw new Error(result.error || result.message || "Failed to update user admin status")
   }
 }
 

@@ -91,6 +91,45 @@ func (h *AdminHandler) DeleteUser(c *fiber.Ctx) error {
 	})
 }
 
+// UpdateUserAdmin toggles a user's admin status
+func (h *AdminHandler) UpdateUserAdmin(c *fiber.Ctx) error {
+	userIDStr := c.Params("id")
+	userID, err := uuid.Parse(userIDStr)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Invalid user ID",
+		})
+	}
+
+	// Get current admin's ID to prevent self-modification
+	currentUserID := c.Locals("userID").(uuid.UUID)
+	if userID == currentUserID {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Cannot modify your own admin status",
+		})
+	}
+
+	var req struct {
+		IsAdmin bool `json:"is_admin"`
+	}
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Invalid request body",
+		})
+	}
+
+	if err := h.repo.UpdateUserAdmin(c.Context(), userID, req.IsAdmin); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to update user admin status",
+		})
+	}
+
+	return c.JSON(fiber.Map{
+		"message":  "User admin status updated successfully",
+		"is_admin": req.IsAdmin,
+	})
+}
+
 // ==================== Invite Code Management ====================
 
 // GetInviteCodes returns all invite codes

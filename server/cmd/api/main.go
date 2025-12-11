@@ -166,6 +166,7 @@ func main() {
 	admin.Get("/stats", adminHandler.GetStats)
 	admin.Get("/users", adminHandler.GetUsers)
 	admin.Delete("/users/:id", adminHandler.DeleteUser)
+	admin.Put("/users/:id/admin", adminHandler.UpdateUserAdmin)
 	
 	// Admin invite code routes
 	admin.Get("/invite-codes", adminHandler.GetInviteCodes)

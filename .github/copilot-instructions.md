@@ -881,6 +881,25 @@ const PLANS = [
 - Three pricing cards (Free, Pro, Team)
 - Feature lists with checkmarks
 - Highlight important features with `<strong>`
+- **Current plan detection**: Shows "Current Plan" badge on user's active plan
+
+### User Plan Logic
+
+```typescript
+// Admin users = Unlimited Plan (Pro features)
+// Regular users = Free Plan (default)
+
+const isUnlimited = isAuthenticated && user?.is_admin
+const currentPlanId = isUnlimited ? "pro" : "free"
+
+// Sidebar user button shows plan:
+// - Admin: "Unlimited Plan" (purple)
+// - Non-admin: "Free Plan" (green)
+```
+
+**Note**: Stripe integration planned for future. Currently:
+- `is_admin = true` → Unlimited Plan (all features)
+- `is_admin = false` → Free Plan (limited features)
 
 ---
 

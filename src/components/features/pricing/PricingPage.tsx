@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Icon } from "@iconify/react"
 import { cn } from "@/lib/utils"
+import { useAuth } from "@/hooks/use-auth"
 
 type BillingCycle = "monthly" | "yearly"
 
@@ -96,8 +97,13 @@ const PLANS: Plan[] = [
 
 export function PricingPage() {
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("yearly")
+  const { user, isAuthenticated } = useAuth()
 
   const discount = billingCycle === "yearly" ? 40 : 0
+  
+  // Determine user's current plan
+  const isUnlimited = isAuthenticated && user?.is_admin
+  const currentPlanId = isUnlimited ? "pro" : "free"
 
   return (
     <div className="flex flex-col items-center gap-8 py-8">
@@ -146,17 +152,23 @@ export function PricingPage() {
       <div className="grid w-full max-w-5xl gap-6 px-4 md:grid-cols-3">
         {PLANS.map((plan) => {
           const price = billingCycle === "yearly" ? plan.price.yearly : plan.price.monthly
+          const isCurrentPlan = plan.id === currentPlanId
 
           return (
             <div
               key={plan.id}
               className={cn(
                 "relative flex flex-col rounded-2xl border bg-card p-6",
-                plan.popular && "ring-2 ring-primary"
+                isCurrentPlan && "ring-2 ring-green-500",
+                plan.popular && !isCurrentPlan && "ring-2 ring-primary"
               )}
             >
               {/* Badge */}
-              {plan.badge && (
+              {isCurrentPlan ? (
+                <span className="absolute -top-3 right-4 rounded-full bg-green-500 px-3 py-1 text-xs font-semibold text-white">
+                  Current Plan
+                </span>
+              ) : plan.badge && (
                 <span
                   className={cn(
                     "absolute -top-3 right-4 rounded-full px-3 py-1 text-xs font-semibold text-white",
@@ -219,14 +231,15 @@ export function PricingPage() {
 
               {/* CTA Button */}
               <Button
-                variant={plan.ctaVariant}
+                variant={isCurrentPlan ? "outline" : plan.ctaVariant}
                 className={cn(
                   "w-full",
-                  plan.popular && plan.ctaVariant === "default" && "bg-primary hover:bg-primary/90"
+                  isCurrentPlan && "border-green-500 text-green-500",
+                  plan.popular && !isCurrentPlan && plan.ctaVariant === "default" && "bg-primary hover:bg-primary/90"
                 )}
-                disabled={plan.id === "free"}
+                disabled={isCurrentPlan}
               >
-                {plan.cta}
+                {isCurrentPlan ? "Current Plan" : plan.cta}
               </Button>
             </div>
           )

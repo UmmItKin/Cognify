@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, UserRound, Layers, Sparkles, Mic, LogOut, Shield, ChevronUp, CreditCard } from "lucide-react"
+import { cn } from "@/lib/utils"
 import {
   Sidebar,
   SidebarContent,
@@ -297,8 +298,11 @@ function SidebarFooterContent() {
             <span className="w-full truncate text-left text-sm font-medium">
               {displayName}
             </span>
-            <span className="text-xs text-green-400">
-              Free Plan
+            <span className={cn(
+              "text-xs",
+              user.is_admin ? "text-purple-400" : "text-green-400"
+            )}>
+              {user.is_admin ? "Unlimited Plan" : "Free Plan"}
             </span>
           </div>
           {/* Chevron */}

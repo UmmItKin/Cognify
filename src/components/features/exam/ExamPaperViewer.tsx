@@ -397,12 +397,12 @@ export function ExamPaperViewer() {
                 {q.options.map((opt, i) => {
                   const optionLetter = opt.charAt(0)
                   const isSelected = answerState?.answer === optionLetter
-                  const isCorrect = opt.startsWith(q.answer)
-                  const showResult = answerState !== null && answerState?.answer !== null
+                  const isCorrect = q.answer === optionLetter || opt.startsWith(q.answer)
+                  const hasAnswered = answerState?.answer != null
                   
                   let className = "p-4 rounded-xl border-2 cursor-pointer transition-all "
                   
-                  if (showResult) {
+                  if (hasAnswered) {
                     if (isCorrect) {
                       className += "bg-green-500/20 border-green-500 "
                     } else if (isSelected && !isCorrect) {
@@ -418,17 +418,17 @@ export function ExamPaperViewer() {
                     <div
                       key={i}
                       className={className}
-                      onClick={() => !showResult && handleSelectAnswer(q.id, optionLetter, q.answer)}
+                      onClick={() => !hasAnswered && handleSelectAnswer(q.id, optionLetter, q.answer)}
                     >
                       <div className="flex items-start gap-3">
                         <span className="shrink-0 w-7 h-7 rounded-full bg-background border flex items-center justify-center text-sm font-medium">
                           {optionLetter}
                         </span>
                         <span className="flex-1 pt-0.5">{opt.substring(3)}</span>
-                        {showResult && isCorrect && (
+                        {hasAnswered && isCorrect && (
                           <Icon icon="lucide:check-circle" className="size-5 text-green-500 shrink-0" />
                         )}
-                        {showResult && isSelected && !isCorrect && (
+                        {hasAnswered && isSelected && !isCorrect && (
                           <Icon icon="lucide:x-circle" className="size-5 text-red-500 shrink-0" />
                         )}
                       </div>
@@ -443,12 +443,12 @@ export function ExamPaperViewer() {
               <div className="grid grid-cols-2 gap-4">
                 {["true", "false"].map((option) => {
                   const isSelected = answerState?.answer === option
-                  const isCorrect = q.answer === option
-                  const showResult = answerState !== null && answerState?.answer !== null
+                  const isCorrect = q.answer === option || q.answer.toLowerCase() === option
+                  const hasAnswered = answerState?.answer != null
                   
                   let className = "p-4 rounded-xl border-2 cursor-pointer transition-all text-center font-medium "
                   
-                  if (showResult) {
+                  if (hasAnswered) {
                     if (isCorrect) {
                       className += "bg-green-500/20 border-green-500 "
                     } else if (isSelected && !isCorrect) {
@@ -464,13 +464,13 @@ export function ExamPaperViewer() {
                     <div
                       key={option}
                       className={className}
-                      onClick={() => !showResult && handleSelectAnswer(q.id, option, q.answer)}
+                      onClick={() => !hasAnswered && handleSelectAnswer(q.id, option, q.answer)}
                     >
                       {option === "true" ? "True" : "False"}
-                      {showResult && isCorrect && (
+                      {hasAnswered && isCorrect && (
                         <Icon icon="lucide:check-circle" className="inline ml-2 size-5 text-green-500" />
                       )}
-                      {showResult && isSelected && !isCorrect && (
+                      {hasAnswered && isSelected && !isCorrect && (
                         <Icon icon="lucide:x-circle" className="inline ml-2 size-5 text-red-500" />
                       )}
                     </div>

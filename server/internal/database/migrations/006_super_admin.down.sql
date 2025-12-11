@@ -1,0 +1,3 @@
+-- Remove is_super_admin column from users table
+DROP INDEX IF EXISTS idx_users_super_admin;
+ALTER TABLE users DROP COLUMN IF EXISTS is_super_admin;

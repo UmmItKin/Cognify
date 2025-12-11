@@ -16,6 +16,7 @@ type User struct {
 	PasswordHash string    `json:"-"` // Never expose in JSON
 	DisplayName  string    `json:"display_name" validate:"max=100"`
 	IsAdmin      bool      `json:"is_admin"`
+	IsSuperAdmin bool      `json:"is_super_admin"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }

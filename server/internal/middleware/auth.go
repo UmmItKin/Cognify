@@ -17,18 +17,20 @@ type JWTConfig struct {
 
 // Claims represents JWT claims
 type Claims struct {
-	UserID  string `json:"user_id"`
-	Email   string `json:"email"`
-	IsAdmin bool   `json:"is_admin"`
+	UserID       string `json:"user_id"`
+	Email        string `json:"email"`
+	IsAdmin      bool   `json:"is_admin"`
+	IsSuperAdmin bool   `json:"is_super_admin"`
 	jwt.RegisteredClaims
 }
 
 // GenerateToken creates a new JWT token
-func GenerateToken(cfg *JWTConfig, userID, email string, isAdmin bool) (string, error) {
+func GenerateToken(cfg *JWTConfig, userID, email string, isAdmin, isSuperAdmin bool) (string, error) {
 	claims := &Claims{
-		UserID:  userID,
-		Email:   email,
-		IsAdmin: isAdmin,
+		UserID:       userID,
+		Email:        email,
+		IsAdmin:      isAdmin,
+		IsSuperAdmin: isSuperAdmin,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(cfg.Expiry)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -97,6 +99,7 @@ func Protected(cfg *JWTConfig) fiber.Handler {
 		c.Locals("userID", userID)
 		c.Locals("email", claims.Email)
 		c.Locals("isAdmin", claims.IsAdmin)
+		c.Locals("isSuperAdmin", claims.IsSuperAdmin)
 
 		return c.Next()
 	}

@@ -128,7 +128,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	}
 
 	// Generate JWT token
-	token, err := middleware.GenerateToken(h.jwtConfig, user.ID, user.Email, user.IsAdmin)
+	token, err := middleware.GenerateToken(h.jwtConfig, user.ID, user.Email, user.IsAdmin, user.IsSuperAdmin)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error":   true,
@@ -193,7 +193,7 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	}
 
 	// Generate JWT token
-	token, err := middleware.GenerateToken(h.jwtConfig, user.ID, user.Email, user.IsAdmin)
+	token, err := middleware.GenerateToken(h.jwtConfig, user.ID, user.Email, user.IsAdmin, user.IsSuperAdmin)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error":   true,

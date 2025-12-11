@@ -109,6 +109,36 @@ func (h *AdminHandler) UpdateUserAdmin(c *fiber.Ctx) error {
 		})
 	}
 
+	// Check current user's permissions
+	currentIsAdmin, currentIsSuperAdmin, err := h.repo.GetUserPermissions(c.Context(), currentUserID)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to verify permissions",
+		})
+	}
+
+	// Must be admin or super admin to use this endpoint
+	if !currentIsAdmin && !currentIsSuperAdmin {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"error": "Insufficient permissions",
+		})
+	}
+
+	// Check target user's permissions
+	targetIsAdmin, targetIsSuperAdmin, err := h.repo.GetUserPermissions(c.Context(), userID)
+	if err != nil {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"error": "Target user not found",
+		})
+	}
+
+	// Only super admin can modify admin or super admin users
+	if (targetIsAdmin || targetIsSuperAdmin) && !currentIsSuperAdmin {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"error": "Only Super Admin can modify admin users",
+		})
+	}
+
 	var req struct {
 		IsAdmin bool `json:"is_admin"`
 	}

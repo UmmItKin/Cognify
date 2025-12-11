@@ -451,7 +451,7 @@ export function AdminDashboard() {
                   <tr>
                     <th className="px-4 py-3 text-left text-sm font-medium">User</th>
                     <th className="px-4 py-3 text-left text-sm font-medium">Email</th>
-                    <th className="px-4 py-3 text-center text-sm font-medium">Admin</th>
+                    <th className="px-4 py-3 text-center text-sm font-medium">Role</th>
                     <th className="px-4 py-3 text-center text-sm font-medium">Sets</th>
                     <th className="px-4 py-3 text-center text-sm font-medium">Cards</th>
                     <th className="px-4 py-3 text-left text-sm font-medium">Joined</th>
@@ -462,6 +462,10 @@ export function AdminDashboard() {
                   {users.map((user) => {
                     const currentUser = getStoredUser()
                     const isCurrentUser = currentUser?.id === user.id
+                    const isSuperAdmin = user.is_super_admin
+                    const isAdmin = user.is_admin
+                    // Only super admin can modify admin/super admin users
+                    const canModifyUser = currentUser?.is_super_admin || (!isAdmin && !isSuperAdmin)
                     
                     return (
                     <tr key={user.id} className="hover:bg-muted/50">
@@ -484,26 +488,41 @@ export function AdminDashboard() {
                         {user.email}
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={isCurrentUser || togglingAdminUserId === user.id}
-                          onClick={() => handleToggleAdmin(user.id, user.is_admin)}
-                          className={user.is_admin 
-                            ? "text-purple-500 hover:text-purple-600 hover:bg-purple-500/10" 
-                            : "text-muted-foreground hover:text-foreground"
-                          }
-                          title={isCurrentUser ? "Cannot modify yourself" : user.is_admin ? "Remove admin" : "Make admin"}
-                        >
-                          {togglingAdminUserId === user.id ? (
-                            <Spinner className="size-4" />
-                          ) : (
-                            <Icon 
-                              icon={user.is_admin ? "lucide:shield-check" : "lucide:shield"} 
-                              className="size-4" 
-                            />
-                          )}
-                        </Button>
+                        {isSuperAdmin ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-500">
+                            <Icon icon="lucide:crown" className="size-3" />
+                            Super
+                          </span>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={isCurrentUser || !canModifyUser || togglingAdminUserId === user.id}
+                            onClick={() => handleToggleAdmin(user.id, isAdmin)}
+                            className={isAdmin 
+                              ? "text-purple-500 hover:text-purple-600 hover:bg-purple-500/10" 
+                              : "text-muted-foreground hover:text-foreground"
+                            }
+                            title={
+                              isCurrentUser 
+                                ? "Cannot modify yourself" 
+                                : !canModifyUser 
+                                  ? "Only Super Admin can modify admin users"
+                                  : isAdmin 
+                                    ? "Remove admin" 
+                                    : "Make admin"
+                            }
+                          >
+                            {togglingAdminUserId === user.id ? (
+                              <Spinner className="size-4" />
+                            ) : (
+                              <Icon 
+                                icon={isAdmin ? "lucide:shield-check" : "lucide:shield"} 
+                                className="size-4" 
+                              />
+                            )}
+                          </Button>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-center">
                         <span className="inline-flex items-center rounded-full bg-blue-500/10 px-2 py-1 text-xs font-medium text-blue-500">

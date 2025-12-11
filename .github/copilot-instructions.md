@@ -519,6 +519,7 @@ CREATE TABLE users (
     password_hash VARCHAR(255) NOT NULL,
     display_name VARCHAR(100),
     is_admin BOOLEAN DEFAULT FALSE,
+    is_super_admin BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -977,11 +978,28 @@ Located at `/settings` → `src/components/features/settings/AdminSettings.tsx`
 
 ## Admin User Management
 
+### Role Hierarchy
+
+The platform has a 3-tier role system:
+
+| Role | `is_admin` | `is_super_admin` | Permissions |
+|------|------------|------------------|-------------|
+| **Super Admin** | `true` | `true` | Full access: manage all users including Admins, cannot be demoted by Admin |
+| **Admin** | `true` | `false` | Admin features, Unlimited Plan, can manage regular users only |
+| **User** | `false` | `false` | Free Plan features |
+
+**Permission Rules:**
+- Super Admin can modify anyone (except self)
+- Admin **cannot** modify other Admins or Super Admins
+- Only CLI can promote to Super Admin (not via web UI for security)
+
 ### Web UI (Admin Dashboard)
 
 The Admin Dashboard at `/admin` includes user management:
 - View all users with their flashcard stats
+- **Role display**: Crown icon for Super Admin, shield for Admin
 - **Toggle admin status** - Click shield icon to grant/remove admin privileges
+- Regular Admins see disabled controls for other Admin/Super Admin users
 - Delete users (with confirmation)
 
 ### API Endpoints
@@ -993,6 +1011,7 @@ GET /api/v1/admin/users?limit=20&offset=0
 // Toggle admin status
 PUT /api/v1/admin/users/:id/admin
 Body: { is_admin: boolean }
+// Returns 403 if non-super-admin tries to modify admin users
 
 // Delete user
 DELETE /api/v1/admin/users/:id
@@ -1011,6 +1030,12 @@ python scripts/admin_cli.py set-admin user@example.com
 
 # Remove admin privileges
 python scripts/admin_cli.py remove-admin user@example.com
+
+# Make user a SUPER admin
+python scripts/admin_cli.py set-super user@example.com
+
+# Remove super admin (keeps admin)
+python scripts/admin_cli.py remove-super user@example.com
 
 # Show platform statistics
 python scripts/admin_cli.py stats
@@ -1035,13 +1060,16 @@ python scripts/admin_cli.py delete user@example.com --force
 # Enter PostgreSQL container
 docker exec -it humanizeai-db psql -U humanize -d humanizeai
 
-# List all users
-SELECT email, is_admin FROM users;
+# List all users with roles
+SELECT email, is_admin, is_super_admin FROM users;
 
 # Make user admin
 UPDATE users SET is_admin = true WHERE email = 'user@example.com';
 
-# Remove admin
-UPDATE users SET is_admin = false WHERE email = 'user@example.com';
+# Make user SUPER admin
+UPDATE users SET is_admin = true, is_super_admin = true WHERE email = 'user@example.com';
+
+# Remove super admin (keeps admin)
+UPDATE users SET is_super_admin = false WHERE email = 'user@example.com';
 ```
 

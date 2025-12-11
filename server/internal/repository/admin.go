@@ -19,13 +19,14 @@ type AdminStats struct {
 
 // UserSummary represents a user in the admin list
 type UserSummary struct {
-	ID           string `json:"id"`
-	Email        string `json:"email"`
-	DisplayName  string `json:"display_name"`
-	IsAdmin      bool   `json:"is_admin"`
-	CreatedAt    string `json:"created_at"`
-	FlashcardSets int   `json:"flashcard_sets"`
-	TotalCards   int    `json:"total_cards"`
+	ID            string `json:"id"`
+	Email         string `json:"email"`
+	DisplayName   string `json:"display_name"`
+	IsAdmin       bool   `json:"is_admin"`
+	IsSuperAdmin  bool   `json:"is_super_admin"`
+	CreatedAt     string `json:"created_at"`
+	FlashcardSets int    `json:"flashcard_sets"`
+	TotalCards    int    `json:"total_cards"`
 }
 
 // AdminRepository handles admin-related database operations
@@ -106,6 +107,7 @@ func (r *AdminRepository) GetUsers(ctx context.Context, limit, offset int) ([]Us
 			u.email,
 			COALESCE(u.display_name, '') as display_name,
 			u.is_admin,
+			COALESCE(u.is_super_admin, false) as is_super_admin,
 			u.created_at,
 			COUNT(DISTINCT fs.id) as flashcard_sets,
 			COALESCE(SUM(fs.total_cards), 0) as total_cards
@@ -129,6 +131,7 @@ func (r *AdminRepository) GetUsers(ctx context.Context, limit, offset int) ([]Us
 			&user.Email,
 			&user.DisplayName,
 			&user.IsAdmin,
+			&user.IsSuperAdmin,
 			&createdAt,
 			&user.FlashcardSets,
 			&user.TotalCards,
@@ -185,4 +188,13 @@ func (r *AdminRepository) UpdateUserAdmin(ctx context.Context, userID uuid.UUID,
 		UPDATE users SET is_admin = $1, updated_at = NOW() WHERE id = $2
 	`, isAdmin, userID)
 	return err
+}
+
+// GetUserPermissions retrieves a user's admin and super_admin status
+func (r *AdminRepository) GetUserPermissions(ctx context.Context, userID uuid.UUID) (isAdmin bool, isSuperAdmin bool, err error) {
+	err = r.pool.QueryRow(ctx, `
+		SELECT COALESCE(is_admin, false), COALESCE(is_super_admin, false)
+		FROM users WHERE id = $1
+	`, userID).Scan(&isAdmin, &isSuperAdmin)
+	return
 }

@@ -10,6 +10,7 @@ export interface User {
   email: string
   display_name: string
   is_admin: boolean
+  is_super_admin: boolean
   created_at: string
 }
 

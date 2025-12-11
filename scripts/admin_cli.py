@@ -6,11 +6,13 @@ This script provides command-line administration for the LK AI platform.
 It connects directly to the PostgreSQL database to manage users.
 
 Usage:
-    python admin_cli.py list              # List all users
-    python admin_cli.py set-admin <email> # Make user an admin
-    python admin_cli.py remove-admin <email> # Remove admin from user
-    python admin_cli.py stats             # Show platform statistics
-    python admin_cli.py delete <email>    # Delete a user (with confirmation)
+    python admin_cli.py list                  # List all users
+    python admin_cli.py set-admin <email>     # Make user an admin
+    python admin_cli.py remove-admin <email>  # Remove admin from user
+    python admin_cli.py set-super <email>     # Make user a super admin
+    python admin_cli.py remove-super <email>  # Remove super admin from user
+    python admin_cli.py stats                 # Show platform statistics
+    python admin_cli.py delete <email>        # Delete a user (with confirmation)
 
 Requirements:
     pip install psycopg2-binary rich
@@ -68,7 +70,8 @@ def list_users():
             u.id,
             u.email,
             COALESCE(u.display_name, '') as display_name,
-            u.is_admin,
+            COALESCE(u.is_admin, false) as is_admin,
+            COALESCE(u.is_super_admin, false) as is_super_admin,
             u.created_at,
             COUNT(DISTINCT fs.id) as flashcard_sets,
             COALESCE(SUM(fs.total_cards), 0) as total_cards
@@ -89,19 +92,24 @@ def list_users():
     table = Table(title="All Users", box=box.ROUNDED)
     table.add_column("Email", style="cyan")
     table.add_column("Display Name", style="white")
-    table.add_column("Admin", style="magenta", justify="center")
+    table.add_column("Role", style="magenta", justify="center")
     table.add_column("Sets", justify="right")
     table.add_column("Cards", justify="right")
     table.add_column("Created", style="dim")
     
     for user in users:
-        admin_badge = "✓" if user["is_admin"] else ""
+        if user["is_super_admin"]:
+            role = "[bold yellow]★ Super[/bold yellow]"
+        elif user["is_admin"]:
+            role = "[magenta]Admin[/magenta]"
+        else:
+            role = "-"
         created = user["created_at"].strftime("%Y-%m-%d") if user["created_at"] else "N/A"
         
         table.add_row(
             user["email"],
             user["display_name"] or "-",
-            admin_badge,
+            role,
             str(user["flashcard_sets"]),
             str(int(user["total_cards"])),
             created
@@ -117,11 +125,17 @@ def set_admin(email: str, is_admin: bool):
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
     # Check if user exists
-    cur.execute("SELECT id, email, is_admin FROM users WHERE email = %s", (email,))
+    cur.execute("SELECT id, email, is_admin, COALESCE(is_super_admin, false) as is_super_admin FROM users WHERE email = %s", (email,))
     user = cur.fetchone()
     
     if not user:
         console.print(f"[red]User not found:[/red] {email}")
+        cur.close()
+        conn.close()
+        return False
+    
+    if user["is_super_admin"]:
+        console.print(f"[yellow]User {email} is a Super Admin. Cannot modify via set-admin.[/yellow]")
         cur.close()
         conn.close()
         return False
@@ -148,6 +162,50 @@ def set_admin(email: str, is_admin: bool):
     return True
 
 
+def set_super_admin(email: str, is_super: bool):
+    """Set or remove super admin status for a user."""
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+    
+    # Check if user exists
+    cur.execute("SELECT id, email, COALESCE(is_super_admin, false) as is_super_admin FROM users WHERE email = %s", (email,))
+    user = cur.fetchone()
+    
+    if not user:
+        console.print(f"[red]User not found:[/red] {email}")
+        cur.close()
+        conn.close()
+        return False
+    
+    if user["is_super_admin"] == is_super:
+        status = "already a super admin" if is_super else "not a super admin"
+        console.print(f"[yellow]User {email} is {status}.[/yellow]")
+        cur.close()
+        conn.close()
+        return False
+    
+    # Update super admin status (also set is_admin to true if promoting)
+    if is_super:
+        cur.execute(
+            "UPDATE users SET is_admin = true, is_super_admin = true, updated_at = NOW() WHERE email = %s",
+            (email,)
+        )
+        action = "promoted to [bold yellow]Super Admin[/bold yellow]"
+    else:
+        cur.execute(
+            "UPDATE users SET is_super_admin = false, updated_at = NOW() WHERE email = %s",
+            (email,)
+        )
+        action = "demoted from Super Admin (still Admin)"
+    
+    conn.commit()
+    console.print(f"[green]✓[/green] User [cyan]{email}[/cyan] has been {action}.")
+    
+    cur.close()
+    conn.close()
+    return True
+
+
 def show_stats():
     """Show platform statistics."""
     conn = get_db_connection()
@@ -159,8 +217,12 @@ def show_stats():
     cur.execute("SELECT COUNT(*) as count FROM users")
     stats["total_users"] = cur.fetchone()["count"]
     
-    # Admin users
-    cur.execute("SELECT COUNT(*) as count FROM users WHERE is_admin = true")
+    # Super admin users
+    cur.execute("SELECT COUNT(*) as count FROM users WHERE is_super_admin = true")
+    stats["super_admin_users"] = cur.fetchone()["count"]
+    
+    # Admin users (not super)
+    cur.execute("SELECT COUNT(*) as count FROM users WHERE is_admin = true AND (is_super_admin = false OR is_super_admin IS NULL)")
     stats["admin_users"] = cur.fetchone()["count"]
     
     # Total flashcard sets
@@ -186,6 +248,7 @@ def show_stats():
         f"""
 [bold]Users[/bold]
   Total: [cyan]{stats['total_users']}[/cyan]
+  Super Admins: [bold yellow]{stats['super_admin_users']}[/bold yellow]
   Admins: [magenta]{stats['admin_users']}[/magenta]
   Today: [green]{stats['users_today']}[/green]
   This Week: [yellow]{stats['users_this_week']}[/yellow]
@@ -268,7 +331,10 @@ def find_user(query: str):
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
     cur.execute("""
-        SELECT id, email, display_name, is_admin, created_at
+        SELECT id, email, display_name, 
+               COALESCE(is_admin, false) as is_admin, 
+               COALESCE(is_super_admin, false) as is_super_admin,
+               created_at
         FROM users
         WHERE email ILIKE %s OR display_name ILIKE %s
         ORDER BY created_at DESC
@@ -286,17 +352,22 @@ def find_user(query: str):
     table = Table(title=f"Search Results for '{query}'", box=box.ROUNDED)
     table.add_column("Email", style="cyan")
     table.add_column("Display Name", style="white")
-    table.add_column("Admin", style="magenta", justify="center")
+    table.add_column("Role", style="magenta", justify="center")
     table.add_column("Created", style="dim")
     
     for user in users:
-        admin_badge = "✓" if user["is_admin"] else ""
+        if user["is_super_admin"]:
+            role = "[bold yellow]★ Super[/bold yellow]"
+        elif user["is_admin"]:
+            role = "[magenta]Admin[/magenta]"
+        else:
+            role = "-"
         created = user["created_at"].strftime("%Y-%m-%d") if user["created_at"] else "N/A"
         
         table.add_row(
             user["email"],
             user["display_name"] or "-",
-            admin_badge,
+            role,
             created
         )
     
@@ -312,6 +383,8 @@ Examples:
   python admin_cli.py list                    # List all users
   python admin_cli.py set-admin user@test.com # Make user an admin
   python admin_cli.py remove-admin user@test.com
+  python admin_cli.py set-super user@test.com # Make user a super admin
+  python admin_cli.py remove-super user@test.com
   python admin_cli.py stats                   # Show statistics
   python admin_cli.py find john               # Search for users
   python admin_cli.py delete user@test.com    # Delete user (with confirmation)
@@ -330,6 +403,14 @@ Examples:
     # remove-admin command
     remove_admin_parser = subparsers.add_parser("remove-admin", help="Remove admin from user")
     remove_admin_parser.add_argument("email", help="User email address")
+    
+    # set-super command
+    set_super_parser = subparsers.add_parser("set-super", help="Make a user a super admin")
+    set_super_parser.add_argument("email", help="User email address")
+    
+    # remove-super command
+    remove_super_parser = subparsers.add_parser("remove-super", help="Remove super admin from user")
+    remove_super_parser.add_argument("email", help="User email address")
     
     # stats command
     subparsers.add_parser("stats", help="Show platform statistics")
@@ -357,6 +438,10 @@ Examples:
         set_admin(args.email, True)
     elif args.command == "remove-admin":
         set_admin(args.email, False)
+    elif args.command == "set-super":
+        set_super_admin(args.email, True)
+    elif args.command == "remove-super":
+        set_super_admin(args.email, False)
     elif args.command == "stats":
         show_stats()
     elif args.command == "find":

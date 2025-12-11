@@ -8,6 +8,7 @@ import {
   base64ToUint8Array,
   resampleTo16k,
 } from "@/lib/audio-utils"
+import { getGeminiKey } from "@/lib/api/settings"
 
 // Constants
 const MODEL_NAME = "gemini-2.5-flash-native-audio-preview-09-2025"
@@ -104,10 +105,14 @@ export const useGeminiLive = (options: UseGeminiLiveOptions = {}) => {
     return analyser
   }
 
-  const getApiKey = useCallback((): string | null => {
+  const getApiKey = useCallback(async (): Promise<string | null> => {
     const envKey = import.meta.env.VITE_GEMINI_API_KEY
     if (envKey) return envKey
-    return localStorage.getItem("gemini-api-key")
+    try {
+      return await getGeminiKey()
+    } catch {
+      return null
+    }
   }, [])
 
   // --- Audio Playback ---
@@ -354,11 +359,11 @@ export const useGeminiLive = (options: UseGeminiLiveOptions = {}) => {
   }, [stopAllAudio])
 
   const connect = useCallback(async () => {
-    const apiKey = getApiKey()
+    const apiKey = await getApiKey()
     if (!apiKey) {
       setStatus((prev) => ({
         ...prev,
-        error: "API Key not found. Please add your Gemini API key in Settings.",
+        error: "API Key not found. Please ask an admin to configure the Gemini API key.",
       }))
       return
     }

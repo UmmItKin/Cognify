@@ -111,7 +111,7 @@ export async function register(
   const data = await response.json()
   
   if (!response.ok) {
-    throw new Error((data as ApiError).message || "Registration failed")
+    throw new Error((data as ApiError).error || "Registration failed")
   }
   
   const authData = data as AuthResponse

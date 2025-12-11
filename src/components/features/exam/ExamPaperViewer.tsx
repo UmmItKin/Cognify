@@ -5,7 +5,8 @@ import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
 import { Icon } from "@iconify/react"
 import { getExamPaper, type ExamPaperSet, type ExamQuestion } from "@/lib/api/exam-paper"
-import { callLLM, hasValidApiKey } from "@/lib/api/config"
+import { getGeminiKey, getGeminiExamModel } from "@/lib/api/settings"
+import { GoogleGenAI } from "@google/genai"
 
 interface UserAnswer {
   questionId: string
@@ -150,7 +151,7 @@ export function ExamPaperViewer() {
     }))
   }
 
-  // Handle AI grading for essay/short-answer
+  // Handle AI grading for essay/short-answer using Gemini
   const handleAIGrade = async (question: ExamQuestion) => {
     const userText = textInputs[question.id]?.trim()
     if (!userText) {
@@ -158,15 +159,19 @@ export function ExamPaperViewer() {
       return
     }
 
-    if (!hasValidApiKey()) {
-      toast.error("Please configure your API key in Settings first")
-      return
-    }
-
     setIsGrading(true)
 
     try {
-      const systemPrompt = `You are an exam grader. Grade the student's answer based on the question and model answer.
+      // Get Gemini API key from server
+      const apiKey = await getGeminiKey()
+      if (!apiKey) {
+        throw new Error("Gemini API key not configured. Please contact admin.")
+      }
+      
+      const modelName = await getGeminiExamModel()
+      const ai = new GoogleGenAI({ apiKey })
+
+      const prompt = `You are an exam grader. Grade the student's answer based on the question and model answer.
 
 Question: ${question.question}
 Model Answer: ${question.answer}
@@ -174,20 +179,27 @@ ${question.key_points ? `Key Points to cover: ${question.key_points.join(", ")}`
 
 Student's Answer: ${userText}
 
-Evaluate the answer and respond in this exact JSON format:
-{
-  "score": <number from 0-100>,
-  "feedback": "<brief feedback explaining the score, what was good, what was missing>"
-}
+Evaluate the answer and respond ONLY with this exact JSON format (no markdown, no code blocks):
+{"score": <number from 0-100>, "feedback": "<brief feedback explaining the score>"}
 
 Be fair but thorough. Give partial credit for partially correct answers.`
 
-      const response = await callLLM(systemPrompt, userText, { temperature: 0.3 })
-      const data = await response.json()
-      const content = data.choices?.[0]?.message?.content || ""
+      const response = await ai.models.generateContent({
+        model: modelName,
+        contents: prompt,
+        config: {
+          temperature: 0.3,
+        },
+      })
+      
+      let content = response.text || ""
+      console.log("Gemini Grade Response:", content)
+
+      // Clean up the content - remove markdown code blocks if present
+      content = content.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim()
 
       // Parse AI response
-      const jsonMatch = content.match(/\{[\s\S]*\}/)
+      const jsonMatch = content.match(/\{[\s\S]*?\}/)
       if (jsonMatch) {
         const parsed = JSON.parse(jsonMatch[0])
         const score = Math.min(100, Math.max(0, Number(parsed.score) || 0))
@@ -206,9 +218,11 @@ Be fair but thorough. Give partial credit for partially correct answers.`
 
         toast.success(`Score: ${score}/100`)
       } else {
-        throw new Error("Failed to parse AI response")
+        console.error("No JSON found in response:", content)
+        throw new Error("AI response format error. Please try again.")
       }
     } catch (error) {
+      console.error("AI Grading Error:", error)
       toast.error("Failed to grade answer", {
         description: error instanceof Error ? error.message : "Unknown error",
       })

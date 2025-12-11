@@ -211,6 +211,28 @@ go mod tidy          # Update dependencies
 go run cmd/api/main.go  # Run without Docker
 ```
 
+### Helper Scripts
+
+#### restart.sh
+
+Restart Docker services with optional full rebuild:
+
+```bash
+# Normal restart (keeps cache)
+./restart.sh              # All dev services
+./restart.sh api          # Only API
+./restart.sh frontend     # Only frontend
+
+# Full rebuild (--fresh or -f)
+./restart.sh --fresh      # Removes old images, no-cache build
+./restart.sh -f api       # Full rebuild API only
+```
+
+The `--fresh` flag:
+- Removes old Docker images
+- Builds with `--no-cache`
+- Useful when dependencies change or builds are stale
+
 ## Docker Architecture
 
 ```
@@ -507,6 +529,27 @@ import { useAuth, AuthProvider } from "@/hooks/use-auth"
 
 // Usage in components
 const { user, isAuthenticated, login, logout } = useAuth()
+```
+
+### API Error Handling
+
+The backend returns errors in this format:
+
+```typescript
+// Backend response format
+{ "error": true, "message": "Error description" }
+
+// Frontend ApiError interface (src/lib/api/auth.ts)
+interface ApiError {
+  error: boolean
+  message: string
+}
+
+// Usage in error handling
+if (!response.ok) {
+  const data = await response.json()
+  throw new Error((data as ApiError).message || "Request failed")
+}
 ```
 
 ### Database Schema
@@ -1013,6 +1056,36 @@ The Admin Dashboard at `/admin` includes user management:
 - **Confirmation dialog** - Warns before granting/revoking admin power
 - Admins see disabled controls for users they didn't promote
 - Delete users (with confirmation)
+
+#### Admin Toggle Confirmation Dialog
+
+Before granting or revoking admin privileges, a confirmation dialog is shown:
+
+```tsx
+// State for dialog
+const [adminToggleDialogOpen, setAdminToggleDialogOpen] = useState(false)
+const [targetUser, setTargetUser] = useState<UserSummary | null>(null)
+
+// Open dialog with target user
+const openAdminToggleDialog = (user: UserSummary) => {
+  setTargetUser(user)
+  setAdminToggleDialogOpen(true)
+}
+
+// Confirm action
+const confirmToggleAdmin = async () => {
+  if (!targetUser) return
+  await toggleAdmin(targetUser.id, !targetUser.is_admin)
+  setAdminToggleDialogOpen(false)
+  setTargetUser(null)
+}
+```
+
+The dialog displays:
+- User info (email, display name)
+- Action type (grant vs revoke)
+- Warning about the consequences
+- Confirm/Cancel buttons
 
 ### API Endpoints
 

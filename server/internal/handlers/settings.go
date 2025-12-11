@@ -116,13 +116,15 @@ func (h *SettingsHandler) GetAdminLLMConfig(c *fiber.Ctx) error {
 		providers = append(providers, info)
 	}
 
-	// Get Gemini API key
+	// Get Gemini settings
 	geminiKey, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyGeminiAPIKey)
+	geminiFlashcardModel, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyGeminiFlashcardModel)
 
 	return c.JSON(models.AdminLLMConfigResponse{
-		ActiveProvider: activeProvider,
-		Providers:      providers,
-		GeminiAPIKey:   geminiKey,
+		ActiveProvider:       activeProvider,
+		Providers:            providers,
+		GeminiAPIKey:         geminiKey,
+		GeminiFlashcardModel: geminiFlashcardModel,
 	})
 }
 
@@ -233,13 +235,14 @@ func (h *SettingsHandler) SetActiveProvider(c *fiber.Ctx) error {
 	})
 }
 
-// UpdateGeminiKey updates the Gemini API key (admin only)
+// UpdateGeminiKey updates the Gemini settings (admin only)
 func (h *SettingsHandler) UpdateGeminiKey(c *fiber.Ctx) error {
 	adminID := c.Locals("userID").(uuid.UUID).String()
 	ctx := c.Context()
 
 	var req struct {
-		APIKey string `json:"api_key" validate:"required"`
+		APIKey         string `json:"api_key"`
+		FlashcardModel string `json:"flashcard_model"`
 	}
 
 	if err := c.BodyParser(&req); err != nil {
@@ -248,15 +251,27 @@ func (h *SettingsHandler) UpdateGeminiKey(c *fiber.Ctx) error {
 		})
 	}
 
-	if err := h.settingsRepo.Set(ctx, models.SettingKeyGeminiAPIKey, req.APIKey, "Gemini API Key", &adminID); err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "Failed to update Gemini API key",
-		})
+	// Update API key if provided
+	if req.APIKey != "" {
+		if err := h.settingsRepo.Set(ctx, models.SettingKeyGeminiAPIKey, req.APIKey, "Gemini API Key", &adminID); err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"error": "Failed to update Gemini API key",
+			})
+		}
+	}
+
+	// Update flashcard model if provided
+	if req.FlashcardModel != "" {
+		if err := h.settingsRepo.Set(ctx, models.SettingKeyGeminiFlashcardModel, req.FlashcardModel, "Gemini Flashcard Model", &adminID); err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"error": "Failed to update Gemini flashcard model",
+			})
+		}
 	}
 
 	return c.JSON(fiber.Map{
 		"success": true,
-		"message": "Gemini API key updated",
+		"message": "Gemini settings updated",
 	})
 }
 
@@ -341,7 +356,7 @@ func (h *SettingsHandler) ProxyLLM(c *fiber.Ctx) error {
 	return c.Status(resp.StatusCode).Send(respBody)
 }
 
-// GetGeminiKey returns the Gemini API key (for authenticated users)
+// GetGeminiKey returns the Gemini settings (for authenticated users)
 // This is needed for client-side Gemini Live API
 func (h *SettingsHandler) GetGeminiKey(c *fiber.Ctx) error {
 	ctx := c.Context()
@@ -359,7 +374,13 @@ func (h *SettingsHandler) GetGeminiKey(c *fiber.Ctx) error {
 		})
 	}
 
+	flashcardModel, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyGeminiFlashcardModel)
+	if flashcardModel == "" {
+		flashcardModel = "gemini-2.0-flash" // Default model
+	}
+
 	return c.JSON(fiber.Map{
-		"api_key": geminiKey,
+		"api_key":         geminiKey,
+		"flashcard_model": flashcardModel,
 	})
 }

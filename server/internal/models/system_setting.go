@@ -15,17 +15,18 @@ type SystemSetting struct {
 
 // Known setting keys
 const (
-	SettingKeyGrokAPIKey        = "grok_api_key"
-	SettingKeyGrokModel         = "grok_model"
-	SettingKeyOpenAIAPIKey      = "openai_api_key"
-	SettingKeyOpenAIModel       = "openai_model"
-	SettingKeyOpenAIBaseURL     = "openai_base_url"
-	SettingKeyDeepSeekAPIKey    = "deepseek_api_key"
-	SettingKeyDeepSeekModel     = "deepseek_model"
-	SettingKeyPerplexityAPIKey  = "perplexity_api_key"
-	SettingKeyPerplexityModel   = "perplexity_model"
-	SettingKeyGeminiAPIKey      = "gemini_api_key"
-	SettingKeyActiveLLMProvider = "active_llm_provider" // grok, openai, deepseek, perplexity
+	SettingKeyGrokAPIKey            = "grok_api_key"
+	SettingKeyGrokModel             = "grok_model"
+	SettingKeyOpenAIAPIKey          = "openai_api_key"
+	SettingKeyOpenAIModel           = "openai_model"
+	SettingKeyOpenAIBaseURL         = "openai_base_url"
+	SettingKeyDeepSeekAPIKey        = "deepseek_api_key"
+	SettingKeyDeepSeekModel         = "deepseek_model"
+	SettingKeyPerplexityAPIKey      = "perplexity_api_key"
+	SettingKeyPerplexityModel       = "perplexity_model"
+	SettingKeyGeminiAPIKey          = "gemini_api_key"
+	SettingKeyGeminiFlashcardModel  = "gemini_flashcard_model"
+	SettingKeyActiveLLMProvider     = "active_llm_provider" // grok, openai, deepseek, perplexity
 )
 
 // LLMProvider represents a provider configuration
@@ -66,9 +67,10 @@ type LLMProviderInfo struct {
 
 // AdminLLMConfigResponse represents full config for admin
 type AdminLLMConfigResponse struct {
-	ActiveProvider string                  `json:"active_provider"`
-	Providers      []AdminLLMProviderInfo  `json:"providers"`
-	GeminiAPIKey   string                  `json:"gemini_api_key,omitempty"`
+	ActiveProvider       string                 `json:"active_provider"`
+	Providers            []AdminLLMProviderInfo `json:"providers"`
+	GeminiAPIKey         string                 `json:"gemini_api_key,omitempty"`
+	GeminiFlashcardModel string                 `json:"gemini_flashcard_model,omitempty"`
 }
 
 // AdminLLMProviderInfo for admin display (includes keys)

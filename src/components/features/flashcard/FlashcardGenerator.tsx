@@ -9,7 +9,7 @@ import { callLLM, getActiveConfig, hasValidApiKey } from "@/lib/api/config"
 import flashcardPrompt from "@/prompts/flashcard-generator.md?raw"
 import { GoogleGenAI } from "@google/genai"
 import { isAuthenticated } from "@/lib/api/auth"
-import { getGeminiKey } from "@/lib/api/settings"
+import { getGeminiKey, getGeminiFlashcardModel } from "@/lib/api/settings"
 import {
   getFlashcardSets,
   createFlashcardSet,
@@ -225,7 +225,13 @@ export function FlashcardGenerator() {
       
       if (pdfFile) {
         // PDF mode: Use Gemini API with base64-encoded PDF
-        const geminiModel = "gemini-2.5-flash-preview-05-20"
+        // Get model from admin settings
+        let geminiModel = "gemini-2.0-flash"
+        try {
+          geminiModel = await getGeminiFlashcardModel()
+        } catch {
+          console.warn("Failed to get Gemini model, using default")
+        }
         
         const ai = new GoogleGenAI({ apiKey: geminiApiKey! })
         
@@ -289,6 +295,30 @@ export function FlashcardGenerator() {
         setFlashcardSet(parsed)
         setViewMode("study")  // Auto-start study mode
         toast.success(`Generated ${parsed.flashcards.length} flashcards!`)
+        
+        // Auto-save if authenticated
+        if (isAuthenticated()) {
+          const difficultyLabel = DIFFICULTY_LEVELS.find((d) => d.id === difficulty)?.label || "Random Mix"
+          try {
+            await createFlashcardSet({
+              title: parsed.title,
+              source_type: pdfFile ? "pdf" : "text",
+              source_name: pdfFile?.name,
+              difficulty: difficultyLabel,
+              flashcards: parsed.flashcards.map((card) => ({
+                front: card.front,
+                back: card.back,
+                hint: card.hint || undefined,
+                category: card.category || undefined,
+              })),
+            })
+            toast.success("Flashcards auto-saved!")
+            loadSavedSets() // Refresh the list
+          } catch (saveError) {
+            console.error("Auto-save failed:", saveError)
+            // Don't show error toast - user can manually save later
+          }
+        }
       } catch {
         toast.error("Failed to parse response", { description: "The AI response was not in the expected format." })
       }

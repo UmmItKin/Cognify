@@ -24,14 +24,14 @@ type FlashcardSet struct {
 
 // Flashcard represents a single flashcard
 type Flashcard struct {
-	ID         uuid.UUID `json:"id"`
-	SetID      uuid.UUID `json:"set_id"`
-	Front      string    `json:"front"`
-	Back       string    `json:"back"`
-	Hint       string    `json:"hint,omitempty"`
-	Category   string    `json:"category,omitempty"`
-	OrderIndex int       `json:"order_index"`
-	CreatedAt  time.Time `json:"created_at"`
+	ID        uuid.UUID `json:"id"`
+	SetID     uuid.UUID `json:"set_id"`
+	Front     string    `json:"front"`
+	Back      string    `json:"back"`
+	Hint      string    `json:"hint,omitempty"`
+	Category  string    `json:"category,omitempty"`
+	Position  int       `json:"position"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 // FlashcardRepository handles flashcard database operations
@@ -71,13 +71,13 @@ func (r *FlashcardRepository) CreateSet(ctx context.Context, set *FlashcardSet) 
 	for i := range set.Flashcards {
 		card := &set.Flashcards[i]
 		card.SetID = set.ID
-		card.OrderIndex = i
+		card.Position = i
 
 		err = tx.QueryRow(ctx, `
-			INSERT INTO flashcards (set_id, front, back, hint, category, order_index)
+			INSERT INTO flashcards (set_id, front, back, hint, category, position)
 			VALUES ($1, $2, $3, $4, $5, $6)
 			RETURNING id, created_at
-		`, card.SetID, card.Front, card.Back, card.Hint, card.Category, card.OrderIndex).Scan(
+		`, card.SetID, card.Front, card.Back, card.Hint, card.Category, card.Position).Scan(
 			&card.ID, &card.CreatedAt,
 		)
 		if err != nil {
@@ -110,10 +110,10 @@ func (r *FlashcardRepository) GetSetByID(ctx context.Context, setID, userID uuid
 
 	// Get all flashcards for this set
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, set_id, front, back, hint, category, order_index, created_at
+		SELECT id, set_id, front, back, hint, category, position, created_at
 		FROM flashcards
 		WHERE set_id = $1
-		ORDER BY order_index ASC
+		ORDER BY position ASC
 	`, setID)
 	if err != nil {
 		return nil, err
@@ -122,7 +122,7 @@ func (r *FlashcardRepository) GetSetByID(ctx context.Context, setID, userID uuid
 
 	for rows.Next() {
 		var card Flashcard
-		err := rows.Scan(&card.ID, &card.SetID, &card.Front, &card.Back, &card.Hint, &card.Category, &card.OrderIndex, &card.CreatedAt)
+		err := rows.Scan(&card.ID, &card.SetID, &card.Front, &card.Back, &card.Hint, &card.Category, &card.Position, &card.CreatedAt)
 		if err != nil {
 			return nil, err
 		}
@@ -220,19 +220,19 @@ func (r *FlashcardRepository) AddCard(ctx context.Context, card *Flashcard, user
 		return pgx.ErrNoRows
 	}
 
-	// Get max order_index
-	var maxIdx int
+	// Get max position
+	var maxPos int
 	r.pool.QueryRow(ctx, `
-		SELECT COALESCE(MAX(order_index), -1) FROM flashcards WHERE set_id = $1
-	`, card.SetID).Scan(&maxIdx)
+		SELECT COALESCE(MAX(position), -1) FROM flashcards WHERE set_id = $1
+	`, card.SetID).Scan(&maxPos)
 
-	card.OrderIndex = maxIdx + 1
+	card.Position = maxPos + 1
 
 	err = r.pool.QueryRow(ctx, `
-		INSERT INTO flashcards (set_id, front, back, hint, category, order_index)
+		INSERT INTO flashcards (set_id, front, back, hint, category, position)
 		VALUES ($1, $2, $3, $4, $5, $6)
 		RETURNING id, created_at
-	`, card.SetID, card.Front, card.Back, card.Hint, card.Category, card.OrderIndex).Scan(&card.ID, &card.CreatedAt)
+	`, card.SetID, card.Front, card.Back, card.Hint, card.Category, card.Position).Scan(&card.ID, &card.CreatedAt)
 	if err != nil {
 		return err
 	}

@@ -108,6 +108,11 @@ export function ExamPaperGenerator() {
   const [difficulty, setDifficulty] = useState<string>("medium")
   const [pdfFile, setPdfFile] = useState<{ name: string; base64: string } | null>(null)
   const [showAnswers, setShowAnswers] = useState(false)
+  
+  // Practice mode state
+  const [previewStyle, setPreviewStyle] = useState<"paper" | "practice">("paper")
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
+  const [userAnswers, setUserAnswers] = useState<Record<string, string>>({})
 
   // History state
   const [savedPapers, setSavedPapers] = useState<SavedExamPaper[]>([])
@@ -296,11 +301,11 @@ export function ExamPaperGenerator() {
         setViewMode("preview")
         toast.success(`Generated exam paper with ${totalQuestions} questions!`)
 
-        // Auto-save if authenticated
+        // Auto-save if authenticated and navigate to viewer
         if (isAuthenticated()) {
           const difficultyLabel = DIFFICULTY_LEVELS.find((d) => d.id === difficulty)?.label || "Medium"
           try {
-            await createExamPaper({
+            const savedPaper = await createExamPaper({
               title: parsed.title,
               subject: parsed.subject,
               duration: parsed.duration,
@@ -324,7 +329,8 @@ export function ExamPaperGenerator() {
               })),
             })
             toast.success("Exam paper auto-saved!")
-            loadSavedPapers()
+            // Navigate to the interactive viewer
+            navigate(`/exam-paper/${savedPaper.id}`)
           } catch (saveError) {
             console.error("Auto-save failed:", saveError)
           }

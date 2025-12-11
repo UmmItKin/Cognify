@@ -19,11 +19,17 @@ interface TextInputState {
   [questionId: string]: string
 }
 
+type DisplayMode = "practice" | "paper"
+
 export function ExamPaperViewer() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [paper, setPaper] = useState<ExamPaperSet | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  
+  // Display mode: practice (one by one) or paper (full view)
+  const [displayMode, setDisplayMode] = useState<DisplayMode>("practice")
+  const [showAnswers, setShowAnswers] = useState(false)
   
   // Practice mode state
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
@@ -419,8 +425,142 @@ Be fair but thorough. Give partial credit for partially correct answers.`
   const score = calculateScore()
   const q = currentQ.question
 
+  // Render Paper Mode (full exam view)
+  const renderPaperMode = () => (
+    <div className="flex-1 overflow-y-auto pb-8">
+      {/* Instructions */}
+      <div className="p-4 rounded-xl bg-muted/50 border mb-6">
+        <h3 className="font-medium mb-2 flex items-center gap-2">
+          <Icon icon="lucide:info" className="size-4" />
+          Instructions
+        </h3>
+        <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+          <li>Answer all questions</li>
+          <li>Read each question carefully</li>
+          <li>Note the marks allocated for each question</li>
+        </ul>
+      </div>
+
+      {/* Sections */}
+      {paper?.sections?.map((section, sIdx) => (
+        <div key={section.id} className="mb-8">
+          {/* Section Header */}
+          <div className="p-4 rounded-t-xl bg-primary/10 border border-b-0">
+            <h3 className="font-semibold text-lg">
+              Section {String.fromCharCode(65 + sIdx)}: {section.title}
+            </h3>
+            {section.description && (
+              <p className="text-sm text-muted-foreground mt-1">{section.description}</p>
+            )}
+            <p className="text-xs text-muted-foreground mt-2">
+              {section.questions?.length || 0} questions • {section.marks_per_question} marks each
+            </p>
+          </div>
+          
+          {/* Questions */}
+          <div className="border border-t-0 rounded-b-xl divide-y">
+            {section.questions?.map((question, qIdx) => {
+              const qAnswerState = userAnswers[question.id]
+              const hasAnswered = qAnswerState?.answer != null
+              
+              return (
+                <div key={question.id} className="p-4">
+                  <div className="flex gap-3">
+                    <span className="shrink-0 w-8 h-8 rounded-full bg-muted flex items-center justify-center text-sm font-medium">
+                      {qIdx + 1}
+                    </span>
+                    <div className="flex-1 space-y-3">
+                      <p className="font-medium">{question.question}</p>
+                      
+                      {/* MCQ Options */}
+                      {question.type === "multiple-choice" && question.options && (
+                        <div className="space-y-2">
+                          {question.options.map((opt, i) => {
+                            const optLetter = opt.charAt(0)
+                            const isSelected = qAnswerState?.answer === optLetter
+                            const isCorrect = showAnswers && (question.answer === optLetter || opt.startsWith(question.answer))
+                            
+                            return (
+                              <div
+                                key={i}
+                                className={`p-3 rounded-lg border cursor-pointer transition-all ${
+                                  showAnswers && isCorrect ? "bg-green-500/20 border-green-500" :
+                                  hasAnswered && isSelected && !isCorrect ? "bg-red-500/20 border-red-500" :
+                                  isSelected ? "bg-primary/20 border-primary" :
+                                  "bg-muted/30 hover:bg-muted/50"
+                                }`}
+                                onClick={() => !hasAnswered && handleSelectAnswer(question.id, optLetter, question.answer)}
+                              >
+                                {opt}
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+                      
+                      {/* True/False */}
+                      {question.type === "true-false" && (
+                        <div className="flex gap-3">
+                          {["true", "false"].map((opt) => {
+                            const isSelected = qAnswerState?.answer === opt
+                            const isCorrect = showAnswers && (question.answer === opt || question.answer.toLowerCase() === opt)
+                            
+                            return (
+                              <div
+                                key={opt}
+                                className={`flex-1 p-3 rounded-lg border cursor-pointer text-center transition-all ${
+                                  showAnswers && isCorrect ? "bg-green-500/20 border-green-500" :
+                                  hasAnswered && isSelected && !isCorrect ? "bg-red-500/20 border-red-500" :
+                                  isSelected ? "bg-primary/20 border-primary" :
+                                  "bg-muted/30 hover:bg-muted/50"
+                                }`}
+                                onClick={() => !hasAnswered && handleSelectAnswer(question.id, opt, question.answer)}
+                              >
+                                {opt === "true" ? "True" : "False"}
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+                      
+                      {/* Short Answer / Essay / Fill-blank */}
+                      {(question.type === "short-answer" || question.type === "essay" || question.type === "fill-blank") && (
+                        <div className={`p-3 rounded-lg border bg-muted/30 ${
+                          question.type === "essay" ? "min-h-[100px]" : "min-h-[60px]"
+                        }`}>
+                          {showAnswers ? (
+                            <div className="space-y-2">
+                              <p className="text-sm text-green-400 font-medium">Model Answer:</p>
+                              <p className="text-sm">{question.answer}</p>
+                            </div>
+                          ) : (
+                            <p className="text-muted-foreground text-sm">(Write your answer here)</p>
+                          )}
+                        </div>
+                      )}
+                      
+                      {/* Marks */}
+                      <p className="text-xs text-muted-foreground">[{section.marks_per_question} marks]</p>
+                      
+                      {/* Show explanation if showAnswers is on */}
+                      {showAnswers && question.explanation && (
+                        <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/30 text-sm">
+                          <strong>Explanation:</strong> {question.explanation}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+
   return (
-    <div className="flex flex-col h-full max-w-2xl mx-auto">
+    <div className="flex flex-col h-full max-w-3xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between py-4 border-b shrink-0">
         <div className="flex items-center gap-3">
@@ -435,6 +575,39 @@ Be fair but thorough. Give partial credit for partially correct answers.`
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {/* Mode Toggle */}
+          <div className="flex rounded-lg border p-0.5">
+            <Button
+              variant={displayMode === "practice" ? "default" : "ghost"}
+              size="sm"
+              className="h-7 px-3"
+              onClick={() => setDisplayMode("practice")}
+            >
+              <Icon icon="lucide:layers" className="size-4 mr-1" />
+              Practice
+            </Button>
+            <Button
+              variant={displayMode === "paper" ? "default" : "ghost"}
+              size="sm"
+              className="h-7 px-3"
+              onClick={() => setDisplayMode("paper")}
+            >
+              <Icon icon="lucide:file-text" className="size-4 mr-1" />
+              Paper
+            </Button>
+          </div>
+          
+          {/* Show Answers (Paper mode only) */}
+          {displayMode === "paper" && (
+            <Button
+              variant={showAnswers ? "default" : "outline"}
+              size="sm"
+              onClick={() => setShowAnswers(!showAnswers)}
+            >
+              <Icon icon={showAnswers ? "lucide:eye-off" : "lucide:eye"} className="size-4" />
+            </Button>
+          )}
+          
           <Button variant="outline" size="sm" onClick={() => downloadPDF(false)} title="Student PDF">
             <Icon icon="lucide:file-text" className="size-4" />
           </Button>
@@ -444,10 +617,14 @@ Be fair but thorough. Give partial credit for partially correct answers.`
         </div>
       </div>
 
-      {/* Question Card */}
-      <div 
-        ref={containerRef}
-        className="flex-1 flex flex-col overflow-hidden py-6"
+      {/* Content based on mode */}
+      {displayMode === "paper" ? (
+        renderPaperMode()
+      ) : (
+        /* Practice Mode - Question Card */
+        <div 
+          ref={containerRef}
+          className="flex-1 flex flex-col overflow-hidden py-6"
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -745,6 +922,7 @@ Be fair but thorough. Give partial credit for partially correct answers.`
           </div>
         )}
       </div>
+      )}
 
       {/* Score Bar */}
       {score.answered > 0 && (

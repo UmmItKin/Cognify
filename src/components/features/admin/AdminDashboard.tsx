@@ -772,18 +772,18 @@ export function AdminDashboard() {
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>確定要刪除此用戶？</AlertDialogTitle>
+            <AlertDialogTitle>Are you sure you want to delete this user?</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
               <p>
-                你即將刪除用戶 <span className="font-medium text-foreground">{userToDelete?.email}</span>
+                You are about to delete the user <span className="font-medium text-foreground">{userToDelete?.email}</span>
               </p>
               <p className="text-destructive">
-                此操作會永久刪除該用戶的所有數據，包括所有 flashcard sets 和 flashcards。此操作無法撤銷。
+                This action will permanently delete all data associated with this user, including all flashcard sets and flashcards. This action cannot be undone.
               </p>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>取消</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDeleteUser}
               disabled={isDeleting}
@@ -792,12 +792,12 @@ export function AdminDashboard() {
               {isDeleting ? (
                 <>
                   <Spinner className="mr-2 size-4" />
-                  刪除中...
+                  Deleting...
                 </>
               ) : (
                 <>
                   <Icon icon="lucide:trash-2" className="mr-2 size-4" />
-                  確認刪除
+                  Confirm Delete
                 </>
               )}
             </AlertDialogAction>
@@ -815,9 +815,9 @@ export function AdminDashboard() {
       }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>建立新的邀請碼</DialogTitle>
+            <DialogTitle>Create New Invite Code</DialogTitle>
             <DialogDescription>
-              建立一個新的邀請碼供用戶註冊使用。邀請碼將被安全地 hash 存儲。
+              Create a new invite code for user registration. The invite code will be securely hashed and stored.
             </DialogDescription>
           </DialogHeader>
           
@@ -826,10 +826,10 @@ export function AdminDashboard() {
               <div className="rounded-lg border border-green-500/20 bg-green-500/10 p-4">
                 <div className="flex items-center gap-2 text-green-500">
                   <Icon icon="lucide:check-circle" className="size-5" />
-                  <span className="font-medium">邀請碼建立成功！</span>
+                  <span className="font-medium">Invite Code Created Successfully!</span>
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  請立即複製此邀請碼，關閉後將無法再次查看。
+                  Please copy this invite code immediately. It will not be shown again after closing.
                 </p>
               </div>
               <div className="flex items-center gap-2 rounded-lg border bg-muted p-3">
@@ -849,30 +849,30 @@ export function AdminDashboard() {
           ) : (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="newCode">邀請碼 *</Label>
+                <Label htmlFor="newCode">Invite Code *</Label>
                 <Input
                   id="newCode"
                   value={newCode.code}
                   onChange={(e) => setNewCode({ ...newCode, code: e.target.value })}
-                  placeholder="例如：WELCOME2025"
+                  placeholder="e.g., WELCOME2025"
                   disabled={isCreatingCode}
                 />
                 <p className="text-xs text-muted-foreground">
-                  至少 4 個字元。建議使用大寫字母和數字的組合。
+                  At least 4 characters. It is recommended to use a combination of uppercase letters and numbers.
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="newCodeDescription">描述</Label>
+                <Label htmlFor="newCodeDescription">Description</Label>
                 <Input
                   id="newCodeDescription"
                   value={newCode.description}
                   onChange={(e) => setNewCode({ ...newCode, description: e.target.value })}
-                  placeholder="例如：首批用戶專用"
+                  placeholder="e.g., For early users only"
                   disabled={isCreatingCode}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="newCodeMaxUses">最大使用次數</Label>
+                <Label htmlFor="newCodeMaxUses">Maximum Uses</Label>
                 <Input
                   id="newCodeMaxUses"
                   type="number"
@@ -882,7 +882,7 @@ export function AdminDashboard() {
                   disabled={isCreatingCode}
                 />
                 <p className="text-xs text-muted-foreground">
-                  設為 0 表示無限制使用次數。
+                  Set to 0 for unlimited uses.
                 </p>
               </div>
             </div>
@@ -895,7 +895,7 @@ export function AdminDashboard() {
                 setCreatedCodeResult(null)
                 setNewCode({ code: "", description: "", max_uses: 0 })
               }}>
-                完成
+                Completed
               </Button>
             ) : (
               <>
@@ -904,16 +904,16 @@ export function AdminDashboard() {
                   onClick={() => setCreateCodeDialogOpen(false)}
                   disabled={isCreatingCode}
                 >
-                  取消
+                  Cancel
                 </Button>
                 <Button onClick={handleCreateCode} disabled={isCreatingCode}>
                   {isCreatingCode ? (
                     <>
                       <Spinner className="mr-2 size-4" />
-                      建立中...
+                      Creating...
                     </>
                   ) : (
-                    "建立邀請碼"
+                    "Create Invite Code"
                   )}
                 </Button>
               </>
@@ -926,25 +926,25 @@ export function AdminDashboard() {
       <Dialog open={editCodeDialogOpen} onOpenChange={setEditCodeDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>編輯邀請碼</DialogTitle>
+            <DialogTitle>Edit Invite Code</DialogTitle>
             <DialogDescription>
-              修改邀請碼的設定。注意：無法更改邀請碼本身。
+              Modify the settings of the invite code. Note: The invite code itself cannot be changed.
             </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="editCodeDescription">描述</Label>
+              <Label htmlFor="editCodeDescription">Description</Label>
               <Input
                 id="editCodeDescription"
                 value={editCode.description}
                 onChange={(e) => setEditCode({ ...editCode, description: e.target.value })}
-                placeholder="例如：首批用戶專用"
+                placeholder="e.g., For early users only"
                 disabled={isUpdatingCode}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="editCodeMaxUses">最大使用次數</Label>
+              <Label htmlFor="editCodeMaxUses">Maximum Uses</Label>
               <Input
                 id="editCodeMaxUses"
                 type="number"
@@ -954,11 +954,11 @@ export function AdminDashboard() {
                 disabled={isUpdatingCode}
               />
               <p className="text-xs text-muted-foreground">
-                設為 0 表示無限制。目前已使用: {codeToEdit?.current_uses ?? 0} 次
+                Set to 0 for unlimited uses. Currently used: {codeToEdit?.current_uses ?? 0} times
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <Label htmlFor="editCodeActive">狀態</Label>
+              <Label htmlFor="editCodeActive">Status</Label>
               <Button
                 id="editCodeActive"
                 variant={editCode.is_active ? "default" : "outline"}
@@ -969,12 +969,12 @@ export function AdminDashboard() {
                 {editCode.is_active ? (
                   <>
                     <Icon icon="lucide:check" className="mr-1 size-4" />
-                    啟用
+                    Active
                   </>
                 ) : (
                   <>
                     <Icon icon="lucide:x" className="mr-1 size-4" />
-                    停用
+                    Inactive
                   </>
                 )}
               </Button>
@@ -987,16 +987,16 @@ export function AdminDashboard() {
               onClick={() => setEditCodeDialogOpen(false)}
               disabled={isUpdatingCode}
             >
-              取消
+              Cancel
             </Button>
             <Button onClick={handleUpdateCode} disabled={isUpdatingCode}>
               {isUpdatingCode ? (
                 <>
                   <Spinner className="mr-2 size-4" />
-                  更新中...
+                  Updating...
                 </>
               ) : (
-                "儲存變更"
+                "Save Changes"
               )}
             </Button>
           </DialogFooter>
@@ -1007,18 +1007,18 @@ export function AdminDashboard() {
       <AlertDialog open={deleteCodeDialogOpen} onOpenChange={setDeleteCodeDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>確定要刪除此邀請碼？</AlertDialogTitle>
+            <AlertDialogTitle>Are you sure you want to delete this invite code?</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
               <p>
-                你即將刪除邀請碼 <span className="font-medium text-foreground">「{codeToDelete?.description || "無描述"}」</span>
+                You are about to delete the invite code <span className="font-medium text-foreground">「{codeToDelete?.description || "No Description"}」</span>
               </p>
               <p className="text-muted-foreground">
-                此邀請碼已被使用 {codeToDelete?.current_uses ?? 0} 次。刪除後，新用戶將無法再使用此邀請碼註冊。
+                This invite code has been used {codeToDelete?.current_uses ?? 0} times. Once deleted, new users will no longer be able to register using this invite code.
               </p>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeletingCode}>取消</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeletingCode}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDeleteCode}
               disabled={isDeletingCode}
@@ -1027,12 +1027,12 @@ export function AdminDashboard() {
               {isDeletingCode ? (
                 <>
                   <Spinner className="mr-2 size-4" />
-                  刪除中...
+                  Deleting...
                 </>
               ) : (
                 <>
                   <Icon icon="lucide:trash-2" className="mr-2 size-4" />
-                  確認刪除
+                  Confirm Delete
                 </>
               )}
             </AlertDialogAction>

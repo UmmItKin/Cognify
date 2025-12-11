@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, UserRound, Layers, Sparkles, Mic, LogOut, Shield } from "lucide-react"
+import { FileText, Settings, History, BookOpen, Languages, Regex, Terminal, GraduationCap, UserRound, Layers, Sparkles, Mic, LogOut, Shield, ChevronUp, CreditCard } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -187,6 +187,7 @@ function SidebarFooterContent() {
   const location = useLocation()
   const currentPath = location.pathname
   const navigate = useNavigate()
+  const [isOpen, setIsOpen] = useState(false)
 
   const handleLogout = () => {
     logout()
@@ -194,54 +195,109 @@ function SidebarFooterContent() {
   }
 
   if (isAuthenticated && user) {
+    // Get initials for avatar
+    const displayName = user.display_name || user.email
+    const initials = displayName
+      .split(/[\s@]/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(s => s[0]?.toUpperCase())
+      .join("")
+
     return (
       <SidebarFooter>
-        <SidebarMenu>
-          {/* Admin links for admin users */}
-          {user.is_admin && (
-            <>
-              <SidebarMenuItem>
-                <SidebarMenuButton 
-                  asChild
-                  isActive={currentPath === "/settings"}
-                >
-                  <Link to="/settings">
-                    <Settings className="h-4 w-4" />
-                    <span>System Settings</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton 
-                  asChild
-                  isActive={currentPath === "/admin"}
-                >
-                  <Link to="/admin">
-                    <Shield className="h-4 w-4" />
-                    <span>Admin Dashboard</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </>
-          )}
-          <SidebarMenuItem>
-            <div className="flex items-center gap-2 px-2 py-1.5 text-sm">
-              <UserRound className="h-4 w-4" />
-              <span className="truncate">{user.display_name || user.email}</span>
+        {/* User Plan Badge */}
+        <div className="mx-2 mb-1 rounded-full border border-green-500/50 bg-green-500/10 px-3 py-1 text-center text-xs text-green-400">
+          Free Plan
+        </div>
+        
+        {/* Collapsible Menu */}
+        {isOpen && (
+          <div className="mx-2 mb-2 rounded-lg border bg-card p-1">
+            <SidebarMenu>
+              {/* Admin links */}
               {user.is_admin && (
-                <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-                  Admin
-                </span>
+                <>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton 
+                      asChild
+                      isActive={currentPath === "/settings"}
+                    >
+                      <Link to="/settings">
+                        <Settings className="h-4 w-4" />
+                        <span>Settings</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton 
+                      asChild
+                      isActive={currentPath === "/admin"}
+                    >
+                      <Link to="/admin">
+                        <Shield className="h-4 w-4" />
+                        <span>Admin Dashboard</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </>
               )}
-            </div>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton onClick={handleLogout}>
-              <LogOut className="h-4 w-4" />
-              <span>Logout</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+              {/* Pricing */}
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link to="/pricing">
+                    <CreditCard className="h-4 w-4" />
+                    <span>Pricing</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              {/* History */}
+              <SidebarMenuItem>
+                <SidebarMenuButton 
+                  asChild
+                  isActive={currentPath === "/history"}
+                >
+                  <Link to="/history">
+                    <History className="h-4 w-4" />
+                    <span>History</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              {/* Separator */}
+              <SidebarSeparator />
+              {/* Logout */}
+              <SidebarMenuItem>
+                <SidebarMenuButton onClick={handleLogout}>
+                  <LogOut className="h-4 w-4" />
+                  <span>Log out</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </div>
+        )}
+        
+        {/* User Button (Trigger) */}
+        <button
+          onClick={() => setIsOpen(!isOpen)}
+          className="mx-2 flex items-center gap-2 rounded-lg border bg-card p-2 transition-colors hover:bg-accent"
+        >
+          {/* Avatar */}
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-medium">
+            {initials}
+          </div>
+          {/* Name */}
+          <span className="flex-1 truncate text-left text-sm font-medium">
+            {displayName}
+          </span>
+          {/* Admin badge */}
+          {user.is_admin && (
+            <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+              Admin
+            </span>
+          )}
+          {/* Chevron */}
+          <ChevronUp className={`h-4 w-4 text-muted-foreground transition-transform ${isOpen ? "" : "rotate-180"}`} />
+        </button>
       </SidebarFooter>
     )
   }

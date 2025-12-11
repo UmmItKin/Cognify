@@ -20,7 +20,8 @@ export interface AuthResponse {
 }
 
 export interface ApiError {
-  error: string
+  error: boolean
+  message: string
 }
 
 // Storage keys
@@ -112,7 +113,7 @@ export async function register(
   const data = await response.json()
   
   if (!response.ok) {
-    throw new Error((data as ApiError).error || "Registration failed")
+    throw new Error((data as ApiError).message || "Registration failed")
   }
   
   const authData = data as AuthResponse
@@ -135,7 +136,7 @@ export async function login(
   const data = await response.json()
   
   if (!response.ok) {
-    throw new Error((data as ApiError).error || "Login failed")
+    throw new Error((data as ApiError).message || "Login failed")
   }
   
   const authData = data as AuthResponse

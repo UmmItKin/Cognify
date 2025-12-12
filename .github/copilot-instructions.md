@@ -1339,3 +1339,351 @@ UPDATE users SET is_admin = true, is_super_admin = true WHERE email = 'user@exam
 UPDATE users SET is_super_admin = false WHERE email = 'user@example.com';
 ```
 
+---
+
+## Common Mistakes & Lessons Learned
+
+This section documents errors encountered during development to avoid repeating them.
+
+### 1. AI Grading - Wrong API Endpoint
+
+**Error**: Used non-existent `/api/v1/llm/chat` endpoint for AI grading in ExamPaperViewer.
+
+**Issue**: 
+```typescript
+// WRONG - This endpoint doesn't exist
+const response = await fetch('/api/v1/llm/chat', ...)
+```
+
+**Correct Solution**:
+- For exam grading, use **Gemini API directly**
+- Import: `GoogleGenAI`, `getGeminiKey`, `getGeminiExamModel`
+- Pattern:
+```typescript
+const apiKey = await getGeminiKey()
+const modelName = await getGeminiExamModel()
+const ai = new GoogleGenAI({ apiKey })
+const response = await ai.models.generateContent({
+  model: modelName,
+  contents: prompt,
+})
+```
+
+**Lesson**: Always check which API is required for each feature. Exam papers use Gemini, not generic LLM providers.
+
+---
+
+### 2. Database NULL Handling - Go Pointers
+
+**Error**: Go struct fields couldn't handle NULL values from database.
+
+**Symptom**: `Scan error on column index 11: unsupported Scan, storing driver.Value type <nil> into type *string`
+
+**Issue**:
+```go
+// WRONG - Can't scan NULL into string
+type ExamQuestion struct {
+    Hint string `json:"hint,omitempty"`
+}
+```
+
+**Correct Solution**:
+```go
+// CORRECT - Use pointer to handle NULL
+type ExamQuestion struct {
+    Hint *string `json:"hint,omitempty"`
+}
+```
+
+**Lesson**: In Go, use **pointer types** (`*string`, `*int`) for database fields that can be NULL.
+
+---
+
+### 3. Missing Field in API Type Definition
+
+**Error**: Frontend API type missing `hint` field, causing it not to be sent to backend.
+
+**Issue**:
+```typescript
+// WRONG - Missing hint field
+interface CreateExamPaperRequest {
+  questions: {
+    type: string
+    question: string
+    answer: string
+    explanation?: string
+    // hint is MISSING!
+  }[]
+}
+```
+
+**Correct Solution**:
+```typescript
+// CORRECT - Include all fields
+interface CreateExamPaperRequest {
+  questions: {
+    type: string
+    question: string
+    answer: string
+    explanation?: string
+    hint?: string  // Added!
+  }[]
+}
+```
+
+**Lesson**: When adding new database columns, update **three places**:
+1. Database migration (SQL)
+2. Backend struct (Go)
+3. Frontend API types (TypeScript)
+
+---
+
+### 4. Missing Field in Question Interfaces
+
+**Error**: Question type interfaces didn't include `hint`, so it wasn't passed during save.
+
+**Issue**:
+```typescript
+// WRONG - All question types missing hint
+interface MCQuestion {
+  type: "multiple-choice"
+  question: string
+  options: string[]
+  answer: string
+  explanation?: string
+  // hint is MISSING!
+}
+```
+
+**Correct Solution**:
+```typescript
+// CORRECT - Add hint to ALL question types
+interface MCQuestion {
+  type: "multiple-choice"
+  question: string
+  options: string[]
+  answer: string
+  explanation?: string
+  hint?: string  // Added!
+}
+
+// Apply to: MCQuestion, TFQuestion, FillBlankQuestion, ShortAnswerQuestion, EssayQuestion
+```
+
+**Lesson**: When adding a common field, add it to **all relevant interfaces**.
+
+---
+
+### 5. AI Grading Prompt - Too Vague
+
+**Error**: AI grading gave 50/100 for perfect answers (copied model answer).
+
+**Issue**:
+```typescript
+// WRONG - Vague grading instructions
+const prompt = `Grade the student's answer. Be fair but thorough.`
+```
+
+**Correct Solution**:
+```typescript
+// CORRECT - Explicit scoring rubric
+const prompt = `## Grading Rules:
+1. If matches/very similar to model answer = 90-100 points
+2. If covers most key concepts = 70-89 points
+3. If covers some key concepts = 50-69 points
+4. If too brief or misses major points = 20-49 points
+5. If wrong or irrelevant = 0-19 points
+
+Focus on whether KEY CONCEPTS match, not exact wording.`
+```
+
+**Lesson**: Give AI **explicit scoring rubrics** with numerical ranges. Vague instructions lead to inconsistent grading.
+
+---
+
+### 6. AI Question Count - Unreliable Generation
+
+**Error**: AI generated 15-16 questions when asked for 20.
+
+**Root Cause**: AI models don't reliably follow count instructions in prompts alone.
+
+**Attempted Solutions**:
+1. ❌ Stronger prompt wording ("YOU MUST", "EXACTLY") - Still fails
+2. ❌ Multiple reminders in prompt - Still inconsistent
+3. ✅ **Auto-supplement mechanism** - Works!
+
+**Final Solution**:
+```typescript
+// Check generated count
+let totalQuestions = parsed.sections.reduce((acc, s) => acc + s.questions.length, 0)
+
+// If not enough, request more (up to 3 retries)
+while (totalQuestions < questionCount && retryCount < maxRetries) {
+  const needed = questionCount - totalQuestions
+  const supplementResponse = await ai.models.generateContent({
+    model: modelName,
+    contents: `Generate exactly ${needed} more questions as JSON array...`
+  })
+  // Parse and add to existing questions
+}
+```
+
+**Lesson**: Don't rely on AI to follow precise counts. Use **programmatic validation + retry loops** for critical requirements.
+
+---
+
+### 7. Keyboard Event Conflicts
+
+**Error**: Pressing "H" in textarea triggered hint toggle.
+
+**Issue**:
+```typescript
+// WRONG - Doesn't check if user is typing
+const handleKeyDown = (e: KeyboardEvent) => {
+  if (e.key === "h" || e.key === "H") {
+    setShowHint(prev => !prev)
+  }
+}
+```
+
+**Correct Solution**:
+```typescript
+// CORRECT - Ignore shortcuts when typing
+const handleKeyDown = (e: KeyboardEvent) => {
+  const target = e.target as HTMLElement
+  if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable) {
+    return  // User is typing, ignore shortcut
+  }
+  
+  if (e.key === "h" || e.key === "H") {
+    setShowHint(prev => !prev)
+  }
+}
+```
+
+**Lesson**: Always check if user is in an input field before handling keyboard shortcuts.
+
+---
+
+### 8. Paper Mode State Sync Issue
+
+**Error**: Paper mode didn't show green (correct) answers that were answered in Practice mode, only red (wrong).
+
+**Issue**:
+```typescript
+// WRONG - Only checks showAnswers, ignores user's answer state
+const isCorrect = showAnswers && isCorrectAnswer
+```
+
+**Correct Solution**:
+```typescript
+// CORRECT - Check both showAnswers AND user's answer state
+const userGotItRight = hasAnswered && qAnswerState?.isCorrect === true
+const userGotItWrong = hasAnswered && qAnswerState?.isCorrect === false
+
+const className = 
+  (userGotItRight && isSelected) || (showAnswers && isCorrectAnswer) ? "green" :
+  userGotItWrong && isSelected ? "red" : "default"
+```
+
+**Lesson**: When syncing state between views, check **all relevant state sources**, not just one flag.
+
+---
+
+### 9. Using Native Confirm Dialog
+
+**Error**: Used native `confirm()` instead of styled UI components.
+
+**Issue**:
+```typescript
+// WRONG - Ugly native browser dialog
+if (!confirm("確定要刪除這個 flashcard set 嗎？")) return
+```
+
+**Correct Solution**:
+```typescript
+// CORRECT - shadcn AlertDialog
+const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+const [setToDelete, setSetToDelete] = useState<string | null>(null)
+
+const openDeleteDialog = (id: string) => {
+  setSetToDelete(id)
+  setDeleteDialogOpen(true)
+}
+
+// JSX:
+<AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+  <AlertDialogContent>
+    <AlertDialogHeader>
+      <AlertDialogTitle>刪除 Flashcard Set</AlertDialogTitle>
+      <AlertDialogDescription>
+        確定要刪除這個 flashcard set 嗎？此操作無法復原。
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+    <AlertDialogFooter>
+      <AlertDialogCancel>取消</AlertDialogCancel>
+      <AlertDialogAction onClick={confirmDelete}>刪除</AlertDialogAction>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+</AlertDialog>
+```
+
+**Lesson**: Always use shadcn UI components instead of native dialogs (`alert`, `confirm`, `prompt`).
+
+---
+
+### 10. Complex UI Mode - Paper vs Practice
+
+**Error**: Implemented separate Paper mode (full page view) alongside Practice mode (card-based), creating complexity.
+
+**User Feedback**: "Paper mode redundant, prefer side navigation instead."
+
+**Better Solution**: Single Practice mode + **Question navigation sidebar**
+- Shows all questions in grid layout
+- Colored status (green=correct, red=wrong, gray=unanswered)
+- Click to jump to any question
+- Cleaner, more intuitive UX
+
+**Lesson**: Before implementing multiple view modes, consider if **better navigation** solves the same problem with less complexity.
+
+---
+
+## Development Best Practices (Derived from Errors)
+
+### When Adding New Features
+
+**Checklist**:
+1. ✅ Update database migration (if needed)
+2. ✅ Update backend struct with correct types (use pointers for NULL)
+3. ✅ Update frontend API types (include all fields)
+4. ✅ Update all relevant interfaces/types (not just one)
+5. ✅ Add explicit validation/retry logic for AI-generated content
+6. ✅ Use shadcn components instead of native browser dialogs
+7. ✅ Check keyboard event handlers don't interfere with typing
+8. ✅ Verify state syncs correctly between different views
+9. ✅ Consider simpler navigation over multiple view modes
+
+### AI Integration Guidelines
+
+**For AI Grading**:
+- ✅ Use Gemini API directly, not generic LLM endpoints
+- ✅ Provide explicit scoring rubrics (0-100 with ranges)
+- ✅ Focus on key concepts, not exact wording
+
+**For AI Generation**:
+- ✅ Use simple, direct JSON formats
+- ✅ Add programmatic validation loops
+- ✅ Retry 2-3 times if count doesn't match
+- ✅ Don't rely solely on prompt instructions for critical requirements
+
+### Database Best Practices
+
+**NULL Handling**:
+- ✅ Go: Use `*string`, `*int` for nullable columns
+- ✅ TypeScript: Use `| null` or `?` optional
+
+**Three-Layer Update**:
+1. SQL migration
+2. Backend struct
+3. Frontend types
+

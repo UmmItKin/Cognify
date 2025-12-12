@@ -819,6 +819,10 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                 <span className="text-muted-foreground">Incorrect</span>
                 <span className="text-red-400">{stats.wrong}</span>
               </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Missing</span>
+                <span className="text-muted-foreground">{totalQuestions - stats.answered}</span>
+              </div>
               {stats.answered > 0 && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Score</span>

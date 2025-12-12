@@ -1178,6 +1178,30 @@ Located at `/exam-paper/:id` → `src/components/features/exam/ExamPaperViewer.t
 - **Essay / Short Answer** - Text input with AI grading (using Gemini)
 - **Hints** - Collapsible hint panel for each question
 - **Progress Tracking** - Shows correct count and total questions
+- **View Stats Button** - Switch to performance report page
+
+### Performance Report (Stats Page)
+
+New stats view accessible from practice mode showing comprehensive performance analysis:
+
+**Summary Cards:**
+- Total Score: `earned / total marks` and percentage
+- Correct: Number of correctly answered questions
+- Wrong: Number of incorrectly answered questions
+- Unanswered: Number of skipped questions
+
+**Detailed Question Breakdown:**
+- Q#: Question number and preview text
+- Section: Which section the question is from
+- Status: Visual indicator (✓ correct, ✗ wrong, ○ unanswered)
+- Score: Points earned vs total points for each question
+- AI Score: Shows AI grading score (0-100) for essays/short answers
+- Improvement Notes: Highlighted areas to improve for wrong answers
+
+**Accessed via:**
+- "View Stats" button in practice mode header
+- Shows detailed metrics for each question
+- Allows user to identify weak areas and concepts needing review
 
 ### AI Grading (Essay/Short Answer)
 

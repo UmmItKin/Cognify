@@ -26,6 +26,9 @@ export function ExamPaperViewer() {
   const [paper, setPaper] = useState<ExamPaperSet | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   
+  // View mode: "practice" or "stats"
+  const [viewMode, setViewMode] = useState<"practice" | "stats">("practice")
+  
   // Sidebar state
   const [showSidebar, setShowSidebar] = useState(true)
   
@@ -539,6 +542,161 @@ Respond ONLY with this JSON (no markdown, no code blocks):
     )
   }
 
+  // Calculate statistics (regular function, not useCallback)
+  const calculateStats = () => {
+    const stats = {
+      totalQuestions: allQuestions.length,
+      answered: 0,
+      correct: 0,
+      wrong: 0,
+      totalMarks: 0,
+      earnedMarks: 0,
+      byQuestion: allQuestions.map((q, idx) => {
+        const answer = userAnswers[q.question.id]
+        const marks = q.marks
+        let earnedMarks = 0
+        
+        if (answer?.isCorrect === true) {
+          earnedMarks = marks
+        } else if (answer?.aiScore !== undefined && answer.aiScore !== null) {
+          earnedMarks = Math.round((answer.aiScore / 100) * marks)
+        }
+        
+        return {
+          number: idx + 1,
+          sectionTitle: q.sectionTitle,
+          question: q.question,
+          answered: answer?.answer !== null,
+          correct: answer?.isCorrect === true,
+          wrong: answer?.isCorrect === false,
+          aiScore: answer?.aiScore,
+          marks,
+          earnedMarks,
+        }
+      }),
+    }
+    
+    stats.byQuestion.forEach(q => {
+      stats.totalMarks += q.marks
+      stats.earnedMarks += q.earnedMarks
+      if (q.answered) stats.answered++
+      if (q.correct) stats.correct++
+      if (q.wrong) stats.wrong++
+    })
+    
+    return stats
+  }
+
+  const stats = calculateStats()
+
+  // Stats view
+  if (viewMode === "stats") {
+    return (
+      <div className="flex h-full">
+        {/* Sidebar */}
+        {renderSidebar()}
+        
+        {/* Stats Content */}
+        <div className="flex-1 flex flex-col gap-4 p-4 overflow-y-auto">
+        <div className="flex items-center justify-between border-b pb-4">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" onClick={() => setViewMode("practice")}>
+              <Icon icon="lucide:arrow-left" className="size-5" />
+            </Button>
+            <h2 className="text-2xl font-semibold">Performance Report</h2>
+          </div>
+        </div>
+
+        {/* Summary Cards */}
+        <div className="grid grid-cols-4 gap-3">
+          <div className="rounded-xl bg-card border p-4">
+            <p className="text-xs text-muted-foreground mb-1">Score</p>
+            <p className="text-2xl font-bold">
+              {stats.earnedMarks}/{stats.totalMarks}
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {stats.totalMarks > 0 ? Math.round((stats.earnedMarks / stats.totalMarks) * 100) : 0}%
+            </p>
+          </div>
+          
+          <div className="rounded-xl bg-card border p-4">
+            <p className="text-xs text-muted-foreground mb-1">Correct</p>
+            <p className="text-2xl font-bold text-green-500">{stats.correct}</p>
+            <p className="text-xs text-muted-foreground mt-1">{stats.totalQuestions} questions</p>
+          </div>
+          
+          <div className="rounded-xl bg-card border p-4">
+            <p className="text-xs text-muted-foreground mb-1">Wrong</p>
+            <p className="text-2xl font-bold text-red-500">{stats.wrong}</p>
+            <p className="text-xs text-muted-foreground mt-1">{stats.totalQuestions} questions</p>
+          </div>
+          
+          <div className="rounded-xl bg-card border p-4">
+            <p className="text-xs text-muted-foreground mb-1">Unanswered</p>
+            <p className="text-2xl font-bold text-muted-foreground">{stats.totalQuestions - stats.answered}</p>
+            <p className="text-xs text-muted-foreground mt-1">{stats.totalQuestions} questions</p>
+          </div>
+        </div>
+
+        {/* Detailed Question Breakdown */}
+        <div className="rounded-xl bg-card border">
+          <div className="p-4 border-b bg-muted/30">
+            <h3 className="font-semibold">Question Breakdown</h3>
+          </div>
+          <div className="divide-y">
+            {stats.byQuestion.map((q) => (
+              <div key={q.number} className="p-4 space-y-2">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sm">
+                      <span className="text-muted-foreground">Q{q.number}:</span> {q.question.question.substring(0, 80)}...
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">{q.sectionTitle}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {q.correct && <Icon icon="lucide:check-circle" className="size-5 text-green-500" />}
+                    {q.wrong && <Icon icon="lucide:x-circle" className="size-5 text-red-500" />}
+                    {!q.answered && <Icon icon="lucide:circle" className="size-5 text-muted-foreground" />}
+                  </div>
+                </div>
+                
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">
+                    {q.answered ? `Score: ${q.earnedMarks}/${q.marks}` : "Not answered"}
+                  </span>
+                  {q.aiScore !== undefined && q.aiScore !== null && (
+                    <span className={`font-medium ${q.aiScore >= 80 ? "text-green-500" : q.aiScore >= 60 ? "text-yellow-500" : "text-red-500"}`}>
+                      AI: {q.aiScore}/100
+                    </span>
+                  )}
+                </div>
+                
+                {q.wrong && (
+                  <div className="text-xs bg-red-500/10 border border-red-500/20 rounded p-2 text-red-700 dark:text-red-400">
+                    <strong>Area to improve:</strong> Review this question type and related concepts
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex gap-2 pt-4 border-t">
+          <Button variant="outline" onClick={() => setViewMode("practice")} className="flex-1">
+            <Icon icon="lucide:arrow-left" className="mr-2 size-4" />
+            Back to Practice
+          </Button>
+          <Button variant="outline" onClick={() => navigate("/exam-paper")} className="flex-1">
+            <Icon icon="lucide:plus" className="mr-2 size-4" />
+            New Exam
+          </Button>
+        </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex h-full">
       {/* Sidebar */}
@@ -569,6 +727,15 @@ Respond ONLY with this JSON (no markdown, no code blocks):
             </Button>
             <Button variant="outline" size="sm" onClick={() => downloadPDF(true)} title="Answer Key">
               <Icon icon="lucide:file-check" className="size-4" />
+            </Button>
+            <Button 
+              variant="default" 
+              size="sm" 
+              onClick={() => setViewMode("stats")}
+              className="ml-auto"
+            >
+              <Icon icon="lucide:bar-chart-3" className="mr-2 size-4" />
+              View Stats
             </Button>
           </div>
         </div>

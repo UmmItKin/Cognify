@@ -752,11 +752,13 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
   }, [])
 
   const renderSidebar = () => {
-    if (!showSidebar || !paper) return null
+    if (!paper) return null
 
     let questionCounter = 0
     return (
-      <div className="w-80 border-r bg-card shrink-0 overflow-y-auto">
+      <div className={`border-r bg-card shrink-0 overflow-hidden transition-all duration-300 ease-out ${
+        showSidebar ? "w-80 opacity-100 blur-none" : "w-0 opacity-0 blur-lg"
+      }`}>
         <div className="p-4 border-b">
           <h3 className="font-semibold">Questions</h3>
           <p className="text-xs text-muted-foreground mt-1">
@@ -764,7 +766,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
           </p>
         </div>
 
-        <div className="p-4 space-y-4">
+        <div className="p-4 space-y-4 overflow-y-auto">
           {paper.sections?.map((section) => (
             <div key={section.id} className="space-y-2">
               <div className="flex items-center justify-between">
@@ -846,7 +848,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
   // Stats view
   if (viewMode === "stats") {
     return (
-      <div className="flex h-full">
+      <div className="flex h-full transition-all duration-300 ease-out">
         {/* Sidebar */}
         {renderSidebar()}
         
@@ -1022,7 +1024,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
   }
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full transition-all duration-300 ease-out">
       {/* Sidebar */}
       {renderSidebar()}
       
@@ -1179,7 +1181,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                   <>
                     {q.type === "essay" ? (
                       <textarea
-                        className="w-full min-h-[200px] p-4 rounded-xl border-2 border-muted bg-muted/30 resize-none focus:border-primary focus:outline-none transition-colors"
+                        className="w-full min-h-[200px] p-4 rounded-xl border-2 border-muted bg-muted/30 resize-y focus:border-primary focus:outline-none transition-colors"
                         placeholder="Type your answer here..."
                         value={textInputs[q.id] || ""}
                         onChange={(e) => setTextInputs(prev => ({ ...prev, [q.id]: e.target.value }))}
@@ -1187,7 +1189,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                       />
                     ) : (
                       <textarea
-                        className="w-full min-h-[100px] p-4 rounded-xl border-2 border-muted bg-muted/30 resize-none focus:border-primary focus:outline-none transition-colors"
+                        className="w-full min-h-[100px] p-4 rounded-xl border-2 border-muted bg-muted/30 resize-y focus:border-primary focus:outline-none transition-colors"
                         placeholder={q.type === "fill-blank" ? "Type the missing word(s)..." : "Type your short answer..."}
                         value={textInputs[q.id] || ""}
                         onChange={(e) => setTextInputs(prev => ({ ...prev, [q.id]: e.target.value }))}

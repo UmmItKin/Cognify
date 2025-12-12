@@ -1294,7 +1294,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                     {/* Your Answer */}
                     <div className="p-4 rounded-xl bg-muted/30 border border-muted">
                       <p className="text-xs text-muted-foreground font-medium mb-1">Your Answer:</p>
-                      <p className="text-sm">{answerState.answer}</p>
+                      <pre className="text-sm whitespace-pre-wrap break-words max-h-64 overflow-auto">{answerState.answer}</pre>
                     </div>
 
                     {/* AI Feedback */}
@@ -1317,7 +1317,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                     <div className="py-3 px-4 border-t border-muted/50" />
                     <div className="p-4 rounded-xl bg-green-500/10 border border-green-500/30">
                       <p className="font-medium text-green-400 text-sm mb-2">Model Answer:</p>
-                      <p className="text-sm">{q.answer}</p>
+                      <pre className="text-sm whitespace-pre-wrap break-words max-h-64 overflow-auto">{q.answer}</pre>
                       {q.key_points && q.key_points.length > 0 && (
                         <div className="mt-3 pt-2 border-t border-green-500/30">
                           <p className="text-xs text-muted-foreground font-medium">Key Points:</p>

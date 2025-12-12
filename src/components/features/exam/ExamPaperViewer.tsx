@@ -21,6 +21,21 @@ interface TextInputState {
   [questionId: string]: string
 }
 
+interface SupplementaryPracticeQuestion {
+  type: string
+  question: string
+  options?: string[]
+  answer: string
+  explanation?: string
+  hint?: string
+  key_points?: string[]
+}
+
+interface SupplementaryPracticeResult {
+  title: string
+  questions: SupplementaryPracticeQuestion[]
+}
+
 export function ExamPaperViewer() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
@@ -33,6 +48,10 @@ export function ExamPaperViewer() {
   // Track if stats have been saved
   const [statsSaved, setStatsSaved] = useState(false)
   const [isSavingStats, setIsSavingStats] = useState(false)
+
+  // Client-only supplementary practice generation (no database)
+  const [supplementary, setSupplementary] = useState<SupplementaryPracticeResult | null>(null)
+  const [isGeneratingSupplementary, setIsGeneratingSupplementary] = useState(false)
   
   // Sidebar state
   const [showSidebar, setShowSidebar] = useState(true)
@@ -120,6 +139,9 @@ export function ExamPaperViewer() {
       navigate("/exam-paper")
       return
     }
+
+    // Reset client-only supplementary state when switching papers
+    setSupplementary(null)
 
     const loadPaper = async () => {
       try {
@@ -476,6 +498,106 @@ Respond ONLY with this JSON (no markdown, no code blocks):
     toast.success("Print dialog opened")
   }, [paper])
 
+  const handleGenerateSupplementary = async () => {
+    const wrongQuestions = stats.byQuestion.filter(q => q.wrong)
+    if (wrongQuestions.length === 0) {
+      toast.error("No wrong questions", {
+        description: "Answer at least one question incorrectly to generate practice questions.",
+      })
+      return
+    }
+
+    setIsGeneratingSupplementary(true)
+    try {
+      const apiKey = await getGeminiKey()
+      if (!apiKey) {
+        throw new Error("Gemini API key not configured. Please contact admin.")
+      }
+
+      const modelName = await getGeminiExamModel()
+      const ai = new GoogleGenAI({ apiKey })
+
+      const targetCount = Math.min(10, Math.max(5, wrongQuestions.length))
+
+      const sourceText = wrongQuestions
+        .map((q, idx) => {
+          const question = q.question
+          return [
+            `# Wrong Question ${idx + 1}`,
+            `TYPE: ${question.type}`,
+            `QUESTION: ${question.question}`,
+            question.options?.length ? `OPTIONS: ${question.options.join(" | ")}` : "",
+            `MODEL_ANSWER: ${question.answer}`,
+            question.explanation ? `EXPLANATION: ${question.explanation}` : "",
+            question.key_points?.length ? `KEY_POINTS: ${question.key_points.join("; ")}` : "",
+            question.hint ? `HINT: ${question.hint}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n")
+        })
+        .join("\n\n")
+
+      const prompt = `You are an exam practice question generator.
+
+Task: Based on the WRONG questions below, generate EXACTLY ${targetCount} supplementary practice questions that target the same concepts and common mistakes.
+
+Requirements:
+1. Output ONLY valid JSON. No markdown. No code fences.
+2. Return an object with this shape:
+   {"title": string, "questions": [{"type": string, "question": string, "options"?: string[], "answer": string, "explanation"?: string, "hint"?: string, "key_points"?: string[]}]}
+3. Use these types only: "multiple-choice", "true-false", "fill-blank", "short-answer", "essay".
+4. If type is "multiple-choice", include "options" as an array of 4 strings. Each option MUST start with "A. ", "B. ", "C. ", "D. ".
+5. For "true-false", answer must be "true" or "false".
+6. Keep questions self-contained.
+
+WRONG QUESTIONS SOURCE:\n${sourceText}`
+
+      const response = await ai.models.generateContent({
+        model: modelName,
+        contents: prompt,
+        config: {
+          temperature: 0.6,
+        },
+      })
+
+      let content = response.text || ""
+      content = content.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim()
+
+      const jsonMatch = content.match(/\{[\s\S]*\}/)
+      if (!jsonMatch) {
+        throw new Error("AI response format error. Please try again.")
+      }
+
+      const parsed = JSON.parse(jsonMatch[0]) as SupplementaryPracticeResult
+      const questions = Array.isArray(parsed.questions) ? parsed.questions : []
+      if (!parsed.title || questions.length === 0) {
+        throw new Error("AI returned empty practice questions. Please try again.")
+      }
+
+      setSupplementary({
+        title: String(parsed.title || "Supplementary Practice"),
+        questions: questions.slice(0, targetCount).map((q) => ({
+          type: String(q.type || "short-answer"),
+          question: String(q.question || ""),
+          options: Array.isArray(q.options) ? q.options.map(String) : undefined,
+          answer: String(q.answer || ""),
+          explanation: q.explanation ? String(q.explanation) : undefined,
+          hint: q.hint ? String(q.hint) : undefined,
+          key_points: Array.isArray(q.key_points) ? q.key_points.map(String) : undefined,
+        })),
+      })
+
+      toast.success("Practice questions generated")
+    } catch (error) {
+      console.error("Failed to generate supplementary questions:", error)
+      toast.error("Failed to generate practice questions", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+    } finally {
+      setIsGeneratingSupplementary(false)
+    }
+  }
+
   // Save stats to database when switching to stats view
   // (Must be above any early returns to keep hook order stable.)
   useEffect(() => {
@@ -713,6 +835,105 @@ Respond ONLY with this JSON (no markdown, no code blocks):
                 )}
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Supplementary Practice (client-only) */}
+        <div className="rounded-xl bg-card border">
+          <div className="p-4 border-b bg-muted/30 flex items-center justify-between gap-3">
+            <div>
+              <h3 className="font-semibold">Supplementary Practice</h3>
+              <p className="text-xs text-muted-foreground mt-1">
+                Generates extra questions based on your wrong answers. This is client-only for now.
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              onClick={handleGenerateSupplementary}
+              disabled={isGeneratingSupplementary}
+            >
+              {isGeneratingSupplementary ? (
+                <>
+                  <Spinner className="mr-2 size-4" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Icon icon="lucide:sparkles" className="mr-2 size-4" />
+                  Generate
+                </>
+              )}
+            </Button>
+          </div>
+          <div className="p-4 space-y-4">
+            {!supplementary && (
+              <p className="text-sm text-muted-foreground">
+                Click Generate to create extra practice questions.
+              </p>
+            )}
+
+            {supplementary && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-medium">{supplementary.title}</p>
+                  <Button variant="ghost" size="sm" onClick={() => setSupplementary(null)}>
+                    Clear
+                  </Button>
+                </div>
+
+                <div className="space-y-3">
+                  {supplementary.questions.map((sq, idx) => (
+                    <div key={idx} className="rounded-lg border p-3 bg-muted/20">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm font-medium">Q{idx + 1}</p>
+                        <span className="text-xs text-muted-foreground">{sq.type}</span>
+                      </div>
+                      <p className="text-sm mt-2 whitespace-pre-wrap">{sq.question}</p>
+
+                      {sq.options?.length ? (
+                        <div className="mt-2 space-y-1">
+                          {sq.options.map((opt, oIdx) => (
+                            <div key={oIdx} className="text-sm text-muted-foreground">
+                              {opt}
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+
+                      <div className="mt-3 text-sm">
+                        <p className="font-medium">Answer</p>
+                        <p className="text-muted-foreground whitespace-pre-wrap">{sq.answer}</p>
+                      </div>
+
+                      {sq.explanation ? (
+                        <div className="mt-3 text-sm">
+                          <p className="font-medium">Explanation</p>
+                          <p className="text-muted-foreground whitespace-pre-wrap">{sq.explanation}</p>
+                        </div>
+                      ) : null}
+
+                      {sq.hint ? (
+                        <div className="mt-3 text-sm">
+                          <p className="font-medium">Hint</p>
+                          <p className="text-muted-foreground whitespace-pre-wrap">{sq.hint}</p>
+                        </div>
+                      ) : null}
+
+                      {sq.key_points?.length ? (
+                        <div className="mt-3 text-sm">
+                          <p className="font-medium">Key Points</p>
+                          <ul className="list-disc pl-5 text-muted-foreground">
+                            {sq.key_points.map((kp, kIdx) => (
+                              <li key={kIdx}>{kp}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

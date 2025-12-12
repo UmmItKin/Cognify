@@ -1192,7 +1192,20 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                         className="w-full min-h-[200px] p-4 rounded-xl border-2 border-muted bg-muted/30 resize-y focus:border-primary focus:outline-none transition-colors"
                         placeholder="Type your answer here..."
                         value={textInputs[q.id] || ""}
-                        onChange={(e) => setTextInputs(prev => ({ ...prev, [q.id]: e.target.value }))}
+                        onChange={(e) => {
+                          const value = e.target.value
+                          setTextInputs(prev => ({ ...prev, [q.id]: value }))
+                          // Auto-save text answer (without AI grading)
+                          if (value.trim()) {
+                            setUserAnswers(prev => ({
+                              ...prev,
+                              [q.id]: {
+                                ...(prev[q.id] || { questionId: q.id, answer: null, isCorrect: null }),
+                                answer: value.trim(),
+                              },
+                            }))
+                          }
+                        }}
                         disabled={isGrading}
                       />
                     ) : (
@@ -1200,7 +1213,20 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                         className="w-full min-h-[100px] p-4 rounded-xl border-2 border-muted bg-muted/30 resize-y focus:border-primary focus:outline-none transition-colors"
                         placeholder={q.type === "fill-blank" ? "Type the missing word(s)..." : "Type your short answer..."}
                         value={textInputs[q.id] || ""}
-                        onChange={(e) => setTextInputs(prev => ({ ...prev, [q.id]: e.target.value }))}
+                        onChange={(e) => {
+                          const value = e.target.value
+                          setTextInputs(prev => ({ ...prev, [q.id]: value }))
+                          // Auto-save text answer (without AI grading)
+                          if (value.trim()) {
+                            setUserAnswers(prev => ({
+                              ...prev,
+                              [q.id]: {
+                                ...(prev[q.id] || { questionId: q.id, answer: null, isCorrect: null }),
+                                answer: value.trim(),
+                              },
+                            }))
+                          }
+                        }}
                         disabled={isGrading}
                       />
                     )}
@@ -1265,18 +1291,22 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
 
                     {/* AI Feedback */}
                     {answerState.aiFeedback && (
-                      <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30">
-                        <div className="flex items-start gap-2">
-                          <Icon icon="lucide:message-circle" className="size-5 text-blue-400 shrink-0 mt-0.5" />
-                          <div>
-                            <p className="font-medium text-blue-400 text-sm">AI Feedback</p>
-                            <p className="text-sm mt-1">{answerState.aiFeedback}</p>
+                      <>
+                        <div className="py-3 px-4 border-t border-b border-muted/50" />
+                        <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30">
+                          <div className="flex items-start gap-2">
+                            <Icon icon="lucide:message-circle" className="size-5 text-blue-400 shrink-0 mt-0.5" />
+                            <div>
+                              <p className="font-medium text-blue-400 text-sm">AI Feedback</p>
+                              <p className="text-sm mt-1">{answerState.aiFeedback}</p>
+                            </div>
                           </div>
                         </div>
-                      </div>
+                      </>
                     )}
 
                     {/* Model Answer */}
+                    <div className="py-3 px-4 border-t border-muted/50" />
                     <div className="p-4 rounded-xl bg-green-500/10 border border-green-500/30">
                       <p className="font-medium text-green-400 text-sm mb-2">Model Answer:</p>
                       <p className="text-sm">{q.answer}</p>

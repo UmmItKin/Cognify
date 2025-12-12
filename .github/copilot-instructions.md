@@ -1129,6 +1129,31 @@ interface ExamSection {
 }
 ```
 
+### Custom Focus Areas Feature
+
+Added optional "Custom Focus Areas" textarea that allows users to specify exam content and focus:
+
+```typescript
+const [customFocusAreas, setCustomFocusAreas] = useState("")
+
+// In generateExamPaper:
+const focusAreasText = customFocusAreas.trim() ? `\nEXAM FOCUS AREAS (MUST PRIORITIZE):\n${customFocusAreas}\n\nGenerate questions that specifically test the above focus areas and content types.` : ""
+
+// Include in prompt when present:
+`${examPaperPrompt}\n\n${settingsText}${focusAreasText}\n\n...`
+```
+
+**UI Features:**
+- Optional textarea with helper text
+- Example: "Shell Programming: writing scripts in different styles, reading scripts, modifying scripts, writing output, debugging, Vi editor usage..."
+- If empty, AI uses default exam generation based on lecture notes
+- If provided, AI prioritizes the specified focus areas and content types
+
+**Usage Examples:**
+- "Shell Programming: script syntax, variables, loops, conditional statements"
+- "Database Design: normalization, schema design, relationships, constraints"
+- "Web Development: HTML structure, CSS styling, JavaScript DOM manipulation, async operations"
+
 ---
 
 ## Exam Paper Viewer (Interactive Quiz)

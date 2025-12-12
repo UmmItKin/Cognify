@@ -105,6 +105,7 @@ import examPaperPrompt from "@/prompts/exam-paper-generator.md?raw"
 export function ExamPaperGenerator() {
   const navigate = useNavigate()
   const [inputText, setInputText] = useState("")
+  const [customFocusAreas, setCustomFocusAreas] = useState("")
   const [examPaper, setExamPaper] = useState<ExamPaper | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [viewMode, setViewMode] = useState<ViewMode>("input")
@@ -262,6 +263,7 @@ export function ExamPaperGenerator() {
 
 IMPORTANT: Count all questions across all sections. The total MUST be exactly ${questionCount}.`
       
+      const focusAreasText = customFocusAreas.trim() ? `\nEXAM FOCUS AREAS (MUST PRIORITIZE):\n${customFocusAreas}\n\nGenerate questions that specifically test the above focus areas and content types.` : ""
       let geminiModel = "gemini-2.0-flash"
       try {
         geminiModel = await getGeminiExamModel()
@@ -279,7 +281,7 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
           {
             role: "user",
             parts: [
-              { text: `${examPaperPrompt}\n\n${settingsText}\n\nGenerate an exam paper from the following PDF document(s).${questionCountReminder}` },
+              { text: `${examPaperPrompt}\n\n${settingsText}${focusAreasText}\n\nGenerate an exam paper from the following PDF document(s).${questionCountReminder}` },
               ...pdfFiles.map(pdf => ({
                 inlineData: {
                   mimeType: "application/pdf",
@@ -294,7 +296,7 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
           {
             role: "user",
             parts: [
-              { text: `${examPaperPrompt}\n\n${settingsText}\n\nCONTENT:\n${inputText}${questionCountReminder}` },
+              { text: `${examPaperPrompt}\n\n${settingsText}${focusAreasText}\n\nCONTENT:\n${inputText}${questionCountReminder}` },
             ],
           },
         ]
@@ -1052,6 +1054,22 @@ Return ONLY the JSON array, nothing else.`
                 className="w-full min-h-[150px] rounded-xl border-2 bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none mb-4"
               />
             )}
+
+            {/* Custom Focus Areas */}
+            <div className="mb-4">
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">
+                Custom Focus Areas (Optional)
+              </label>
+              <p className="text-xs text-muted-foreground mb-2">
+                Describe specific topics, content types, or skills to focus on. Leave empty for default exam generation.
+              </p>
+              <textarea
+                value={customFocusAreas}
+                onChange={(e) => setCustomFocusAreas(e.target.value)}
+                placeholder="e.g., Shell Programming: writing scripts in different styles, reading scripts, modifying scripts, writing output, debugging, Vi editor usage..."
+                className="w-full min-h-[80px] rounded-xl border-2 bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
+              />
+            </div>
 
             {/* Settings */}
             <div className="grid grid-cols-3 gap-3 mb-4">

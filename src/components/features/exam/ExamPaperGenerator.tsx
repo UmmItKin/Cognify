@@ -145,6 +145,7 @@ export function ExamPaperGenerator() {
   })
   const [loadingStartedAt, setLoadingStartedAt] = useState<number | null>(null)
   const [loadingNow, setLoadingNow] = useState<number>(() => Date.now())
+  const [progressLog, setProgressLog] = useState<Array<{ at: number; message: string }>>([])
   const [viewMode, setViewMode] = useState<ViewMode>("input")
   const [questionCount, setQuestionCount] = useState<number>(20)
   const [totalMarks, setTotalMarks] = useState<number>(100)
@@ -196,6 +197,21 @@ export function ExamPaperGenerator() {
     const id = window.setInterval(() => setLoadingNow(Date.now()), 1000)
     return () => window.clearInterval(id)
   }, [isLoading])
+
+  const appendLog = useCallback((message: string) => {
+    const trimmed = message.trim()
+    if (!trimmed) return
+    setProgressLog((prev) => {
+      // Avoid spamming identical consecutive lines
+      if (prev.length > 0 && prev[prev.length - 1]?.message === trimmed) return prev
+      return [...prev.slice(-30), { at: Date.now(), message: trimmed }]
+    })
+  }, [])
+
+  const formatMmSs = (seconds: number) => {
+    const s = Math.max(0, Math.floor(seconds))
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
+  }
 
   // Navigate to exam paper viewer
   const openExamPaper = async (paperId: string) => {
@@ -338,6 +354,8 @@ export function ExamPaperGenerator() {
       generatedQuestions: 0,
       targetQuestions: questionCount,
     })
+    setProgressLog([])
+    appendLog(`Target: ${questionCount} questions`)
     setExamPaper(null)
     setViewMode("input")
     setShowAnswers(false)
@@ -421,6 +439,7 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
 
       if (mockPdfFiles.length > 0) {
         toast.info(`Processing ${mockPdfFiles.length} mock PDF file(s)...`, { description: "This may take a moment" })
+        appendLog(`Processing ${mockPdfFiles.length} mock PDF file(s)...`)
         parts.push({ text: `\n\nMOCK PAPER PDF(s) (PRIMARY TEMPLATE, DO NOT COPY): ${mockPdfFiles.length} PDF file(s) follow.` })
 
         for (let i = 0; i < mockPdfFiles.length; i++) {
@@ -430,6 +449,7 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
             stage: "Processing mock paper PDFs...",
             detail: `${i + 1}/${mockPdfFiles.length}: ${file.name}`,
           }))
+          appendLog(`Mock PDF ${i + 1}/${mockPdfFiles.length}: ${file.name}`)
           const pdf = await readPdfAsBase64(file)
           parts.push({ text: `MOCK PDF: ${pdf.name}` })
           parts.push({ inlineData: { mimeType: "application/pdf", data: pdf.base64 } })
@@ -439,6 +459,7 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
       // Source content (LECTURE NOTES / MATERIALS)
       if (hasSourcePdfs) {
         toast.info(`Processing ${pdfFiles.length} PDF file(s)...`, { description: "This may take a moment" })
+        appendLog(`Processing ${pdfFiles.length} source PDF file(s)...`)
         parts.push({ text: `\n\nSOURCE DOCUMENTS (USE FOR CONTENT): ${pdfFiles.length} PDF file(s) follow.` })
 
         for (let i = 0; i < pdfFiles.length; i++) {
@@ -448,6 +469,7 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
             stage: "Processing source PDFs...",
             detail: `${i + 1}/${pdfFiles.length}: ${file.name}`,
           }))
+          appendLog(`Source PDF ${i + 1}/${pdfFiles.length}: ${file.name}`)
           const pdf = await readPdfAsBase64(file)
           parts.push({ text: `SOURCE PDF: ${pdf.name}` })
           parts.push({ inlineData: { mimeType: "application/pdf", data: pdf.base64 } })
@@ -464,6 +486,7 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
         stage: "Generating exam paper...",
         detail: "Waiting for Gemini response",
       }))
+      appendLog("Waiting for Gemini response...")
       
       const response = await ai.models.generateContent({
         model: geminiModel,
@@ -477,6 +500,7 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
         stage: "Parsing response...",
         detail: undefined,
       }))
+      appendLog("Parsing response...")
 
       if (!content) {
         toast.error("No response from API")
@@ -508,6 +532,7 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
           generatedQuestions: totalQuestions,
           targetQuestions: questionCount,
         }))
+        appendLog(`Generated ${totalQuestions}/${questionCount} questions`)
         
         // If not enough questions, try to generate more
         const maxRetries = 3
@@ -516,7 +541,9 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
         while (totalQuestions < questionCount && retryCount < maxRetries) {
           retryCount++
           const needed = questionCount - totalQuestions
-          toast.info(`Generated ${totalQuestions}/${questionCount} questions, generating ${needed} more...`)
+          const supplementMsg = `Generated ${totalQuestions}/${questionCount} questions, generating ${needed} more...`
+          toast.info(supplementMsg)
+          appendLog(supplementMsg)
 
           setGenerationProgress((p) => ({
             ...p,
@@ -525,6 +552,7 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
             generatedQuestions: totalQuestions,
             targetQuestions: questionCount,
           }))
+          appendLog(`Generating more questions (attempt ${retryCount}/${maxRetries})...`)
           
           const effectiveQuestionTypes: QuestionTypeId[] = selectedQuestionTypes.length
             ? selectedQuestionTypes
@@ -608,10 +636,12 @@ Return ONLY the JSON array, nothing else.`
                 generatedQuestions: totalQuestions,
                 targetQuestions: questionCount,
               }))
+              appendLog(`Now at ${totalQuestions}/${questionCount} questions`)
               console.log(`Added ${supplementQuestions.length} questions, total now: ${totalQuestions}`)
             }
           } catch (supplementError) {
             console.error("Failed to generate supplementary questions:", supplementError)
+            appendLog("Supplement generation failed, retrying...")
             // Continue trying
           }
         }
@@ -624,6 +654,7 @@ Return ONLY the JSON array, nothing else.`
         setExamPaper(parsed)
         setViewMode("preview")
         toast.success(`Generated exam paper with ${totalQuestions} questions!`)
+        appendLog(`Generated exam paper with ${totalQuestions} questions`)
 
         // Auto-save if authenticated and navigate to viewer
         if (isAuthenticated()) {
@@ -634,6 +665,7 @@ Return ONLY the JSON array, nothing else.`
               stage: "Saving exam paper...",
               detail: "Saving to your account",
             }))
+            appendLog("Saving exam paper...")
             const savedPaper = await createExamPaper({
               title: parsed.title,
               subject: parsed.subject,
@@ -659,24 +691,29 @@ Return ONLY the JSON array, nothing else.`
               })),
             })
             toast.success("Exam paper auto-saved!")
+            appendLog("Exam paper auto-saved")
             // Navigate to the interactive viewer
             setGenerationProgress((p) => ({
               ...p,
               stage: "Opening viewer...",
               detail: "Almost there",
             }))
+            appendLog("Opening viewer...")
             navigate(`/exam-paper/${savedPaper.id}`)
           } catch (saveError) {
             console.error("Auto-save failed:", saveError)
+            appendLog("Auto-save failed")
           }
         }
       } catch {
         toast.error("Failed to parse response", { description: "The AI response was not in the expected format." })
+        appendLog("Failed to parse response")
       }
     } catch (error) {
       toast.error("Connection Error", {
         description: error instanceof Error ? error.message : "Failed to connect",
       })
+      appendLog("Connection error")
     } finally {
       setIsLoading(false)
     }
@@ -1193,7 +1230,7 @@ Return ONLY the JSON array, nothing else.`
   }
 
   const elapsedSeconds = loadingStartedAt ? Math.max(0, Math.floor((loadingNow - loadingStartedAt) / 1000)) : 0
-  const elapsedLabel = `${Math.floor(elapsedSeconds / 60)}:${String(elapsedSeconds % 60).padStart(2, "0")}`
+  const elapsedLabel = formatMmSs(elapsedSeconds)
 
   const steps = [
     "Preparing",
@@ -1301,6 +1338,31 @@ Return ONLY the JSON array, nothing else.`
               })}
             </div>
           </div>
+
+          {progressLog.length > 0 && (
+            <div className="mt-3 rounded-lg border bg-muted/20 p-3">
+              <div className="flex items-center justify-between mb-2">
+                <div className="text-xs font-medium text-muted-foreground">Log</div>
+                <div className="text-xs text-muted-foreground">{progressLog.length} updates</div>
+              </div>
+              <div className="max-h-40 overflow-auto pr-1">
+                <div className="grid gap-1">
+                  {progressLog.map((item, idx) => {
+                    const t = loadingStartedAt ? (item.at - loadingStartedAt) / 1000 : 0
+                    return (
+                      <div key={`${item.at}-${idx}`} className="flex items-start gap-2 text-sm">
+                        <span className="mt-1 inline-flex size-2 rounded-full bg-muted-foreground/40" />
+                        <div className="flex-1">
+                          <div className="text-xs text-muted-foreground">+{formatMmSs(t)}</div>
+                          <div className="text-foreground/90">{item.message}</div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 

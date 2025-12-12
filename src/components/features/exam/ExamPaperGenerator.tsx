@@ -1000,7 +1000,7 @@ Return ONLY the JSON array, nothing else.`
                 <div className="text-center">
                   <p className="font-medium">Upload your notes</p>
                   <p className="text-sm text-muted-foreground">TXT, MD, or PDF files (max 50MB per file)</p>
-                  <p className="text-xs text-muted-foreground mt-1">支援多個 PDF 檔案上傳</p>
+                  <p className="text-xs text-muted-foreground mt-1">Supports multiple PDF files</p>
                 </div>
                 <input
                   type="file"
@@ -1010,6 +1010,14 @@ Return ONLY the JSON array, nothing else.`
                   className="hidden"
                 />
               </label>
+              
+              {/* Tip box - Always visible */}
+              <div className="mt-3 flex items-start gap-2 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                <Icon icon="lucide:lightbulb" className="size-4 text-blue-500 shrink-0 mt-0.5" />
+                <p className="text-xs text-blue-600 dark:text-blue-400">
+                  <strong>Tip:</strong> Merging multiple PDFs into one can help the AI analyze content more intelligently.
+                </p>
+              </div>
               
               {/* Show loaded PDFs */}
               {pdfFiles.length > 0 && (
@@ -1031,12 +1039,6 @@ Return ONLY the JSON array, nothing else.`
                       </Button>
                     </div>
                   ))}
-                  <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                    <Icon icon="lucide:lightbulb" className="size-4 text-blue-500 shrink-0 mt-0.5" />
-                    <p className="text-xs text-blue-600 dark:text-blue-400">
-                      <strong>提示：</strong>你可以將多份 PDF 合為一份可以更聰明地分析內容。
-                    </p>
-                  </div>
                 </div>
               )}
             </div>

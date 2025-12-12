@@ -160,6 +160,19 @@ server/                         # Go Backend
 
 ## Development Commands
 
+### Shell Notes (Nushell)
+
+The primary shell is **Nushell**. Avoid `&&` in command examples.
+
+- Use `;` to chain commands
+- Use `and` to only run the next command if the previous one succeeded
+
+```nu
+# Examples
+bun install; bunx tsc --noEmit
+cd server; go test ./... 
+```
+
 ### Frontend (Bun)
 
 ```bash
@@ -1045,6 +1058,17 @@ ExamPaperGenerator.tsx
 └── Uses Gemini API (same as Flashcard)
 ```
 
+### Saved Papers Navigation (SPA)
+
+- Use React Router `navigate()` (never `window.location`) to avoid a full reload.
+- To reduce flicker, prefetch the full paper with `getExamPaper(paperId)` and pass it via router `state`.
+
+```typescript
+// Prefetch + SPA navigation
+const prefetchedPaper = await getExamPaper(paperId)
+navigate(`/exam-paper/${paperId}`, { state: { prefetchedPaper } })
+```
+
 ### Prompt Location
 - `src/prompts/exam-paper-generator.md`
 
@@ -1180,6 +1204,16 @@ Located at `/exam-paper/:id` → `src/components/features/exam/ExamPaperViewer.t
 - **Progress Tracking** - Shows correct count and total questions
 - **View Stats Button** - Switch to performance report page
 
+### Supplementary Weakness Practice
+
+- Generated from wrong questions and saved as a new exam paper (DB-backed via `createExamPaper()`).
+- Title format: `ReN (Weakness Practice): <Base Title>`.
+  - Strip any existing `Re...` prefix from `<Base Title>` to avoid `Re1: Re1: ...`.
+- Link supplementary sets to the original/root paper:
+  - `source_type = "supplementary"`
+  - `source_name = <root paper id>`
+- After creation, show a shadcn `AlertDialog` asking whether to open the new practice set.
+
 ### Performance Report (Stats Page)
 
 New stats view accessible from practice mode showing comprehensive performance analysis:
@@ -1232,6 +1266,10 @@ const handleAIGrade = async (question) => {
   - User ID, paper ID, completion timestamp
 - Silent error handling (doesn't disrupt user experience if save fails)
 - Only saves once per exam attempt
+
+**Auth/Error Handling Notes:**
+- `401 Not authenticated` is expected when the user is not logged in.
+- Treat `401` as non-fatal and prevent retry/log spam (mark the attempt as "saved" for the session).
 
 **API Endpoints:**
 ```
@@ -1908,6 +1946,21 @@ const calculateStats = () => {
 
 const stats = calculateStats()  // Can be called anywhere, no hook rules
 ```
+
+---
+
+### 12. Exam Stats Persistence - pgx Batch / Scan Mismatches
+
+**Error**: `500 Internal Server Error` when saving exam stats.
+
+**Common Root Causes**:
+- `INSERT ... RETURNING ...` destinations don’t match the returned columns (scan count/type mismatch).
+- `pgx.Batch` is queued but not fully consumed (must `Exec()`/`QueryRow()` for each queued statement, in order).
+
+**Lesson**:
+- Keep `RETURNING` fields and `Scan()` destinations in sync.
+- If you use `pgx.Batch`, always consume every result and check `batch.Close()`.
+- Handlers should safely extract `userId` and return `401 Not authenticated` (no panics) when missing.
 
 **Why This Matters**:
 - React maintains an internal list of hooks for each component

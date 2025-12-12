@@ -1099,6 +1099,15 @@ contents = [
   - **Always visible** (displays before file upload, not after)
 - Source name saved as comma-separated list: `file1.pdf, file2.pdf`
 
+### Color Consistency Updates
+
+Fixed color styling across exam paper viewer:
+- **Sidebar question buttons**: Use transparent colors (`bg-red-500/20`, `bg-green-500/20`) to match answer options
+- **MCQ/True-False answer options**: Transparent color scheme for consistency
+- **Essay AI score badge**: Transparent backgrounds with matching color scheme
+- **Progress bars**: Use semi-transparent colors (`/40` opacity) for visual consistency
+- All red/green colors now use half-transparent style for cohesive design
+
 ### Output JSON Structure
 
 ```typescript

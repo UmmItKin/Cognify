@@ -123,7 +123,7 @@ export function ExamPaperViewer() {
           number: idx + 1,
           sectionTitle: q.sectionTitle,
           question: q.question,
-          answered: answer?.answer !== null,
+          answered: answer !== undefined,
           correct: answer?.isCorrect === true,
           wrong: answer?.isCorrect === false,
           aiScore: answer?.aiScore,

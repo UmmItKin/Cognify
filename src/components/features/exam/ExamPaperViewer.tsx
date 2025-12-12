@@ -1192,7 +1192,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
             {(q.type === "fill-blank" || q.type === "short-answer" || q.type === "essay") && (
               <div className="space-y-4">
                 {/* Text Input */}
-                {!answerState?.aiScore && (
+                {answerState?.aiScore == null && (
                   <>
                     {q.type === "essay" ? (
                       <textarea
@@ -1238,6 +1238,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                       />
                     )}
                     
+                    {/* Submit Button - Only show if not graded yet */}
                     <Button
                       className="w-full"
                       onClick={() => handleAIGrade(q)}

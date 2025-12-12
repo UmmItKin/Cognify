@@ -1,6 +1,8 @@
 import { useState, useCallback, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
@@ -101,6 +103,17 @@ const DIFFICULTY_LEVELS = [
 const QUESTION_COUNT_OPTIONS = [10, 15, 20, 30, 40, 50] as const
 const TOTAL_MARKS_OPTIONS = [50, 100, 150, 200] as const
 
+const QUESTION_TYPE_OPTIONS = [
+  { id: "multiple-choice", label: "Multiple Choice Questions" },
+  { id: "true-false", label: "True or False" },
+  { id: "fill-blank", label: "Fill in the Blanks" },
+  { id: "short-answer", label: "Short Answer Questions" },
+  { id: "essay", label: "Essay Questions" },
+  { id: "practical", label: "Practical Questions" },
+] as const
+
+type QuestionTypeId = (typeof QUESTION_TYPE_OPTIONS)[number]["id"]
+
 import examPaperPrompt from "@/prompts/exam-paper-generator.md?raw"
 
 export function ExamPaperGenerator() {
@@ -114,6 +127,7 @@ export function ExamPaperGenerator() {
   const [questionCount, setQuestionCount] = useState<number>(20)
   const [totalMarks, setTotalMarks] = useState<number>(100)
   const [difficulty, setDifficulty] = useState<string>("medium")
+  const [selectedQuestionTypes, setSelectedQuestionTypes] = useState<QuestionTypeId[]>([])
   // Store selected PDF files only. Convert to base64 ONLY when generating.
   const [pdfFiles, setPdfFiles] = useState<File[]>([])
   const [mockPdfFiles, setMockPdfFiles] = useState<File[]>([])
@@ -308,6 +322,23 @@ export function ExamPaperGenerator() {
         })
 
       const difficultyLabel = DIFFICULTY_LEVELS.find(d => d.id === difficulty)?.label || "Medium"
+
+      const effectiveQuestionTypes: QuestionTypeId[] = selectedQuestionTypes.length
+        ? selectedQuestionTypes
+        : (QUESTION_TYPE_OPTIONS.map((t) => t.id) as QuestionTypeId[])
+
+      const practicalEnabled = effectiveQuestionTypes.includes("practical")
+
+      let allowedJsonTypes = effectiveQuestionTypes.filter((t) => t !== "practical")
+      if (practicalEnabled && allowedJsonTypes.length === 0) {
+        // Practical questions must still map to existing JSON types.
+        allowedJsonTypes = ["short-answer", "essay"]
+      }
+
+      const questionTypesText = selectedQuestionTypes.length
+        ? `\n\nQUESTION TYPES (USER SELECTED, MUST FOLLOW):\n- ONLY use these JSON types: ${allowedJsonTypes.join(", ")}\n- Do NOT include any other question types.\n${practicalEnabled ? "- Practical Questions: include hands-on, applied tasks. Implement them as type: short-answer or essay, and prefix the question text with 'Practical:'" : ""}`
+        : `\n\nQUESTION TYPES (DEFAULT):\n- Use a balanced mix of: multiple-choice, true-false, fill-blank, short-answer, essay.\n- Practical Questions (style): include some hands-on, applied tasks. Implement them as type: short-answer or essay, and prefix the question text with 'Practical:'`
+
       const settingsText = `SETTINGS (MUST FOLLOW EXACTLY):
 - Number of questions: ${questionCount} (YOU MUST GENERATE EXACTLY ${questionCount} QUESTIONS TOTAL)
 - Total marks: ${totalMarks}
@@ -336,7 +367,7 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
       
       const questionCountReminder = `\n\nREMINDER: You MUST generate EXACTLY ${questionCount} questions total. Count them before outputting!`
       
-      const baseText = `${examPaperPrompt}\n\n${settingsText}${mockPaperGuidance}${focusAreasText}${questionCountReminder}`
+      const baseText = `${examPaperPrompt}\n\n${settingsText}${mockPaperGuidance}${focusAreasText}${questionTypesText}${questionCountReminder}`
 
       const parts: Array<
         | { text: string }
@@ -414,11 +445,26 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
           const needed = questionCount - totalQuestions
           toast.info(`Generated ${totalQuestions}/${questionCount} questions, generating ${needed} more...`)
           
+          const effectiveQuestionTypes: QuestionTypeId[] = selectedQuestionTypes.length
+            ? selectedQuestionTypes
+            : (QUESTION_TYPE_OPTIONS.map((t) => t.id) as QuestionTypeId[])
+
+          const practicalEnabled = effectiveQuestionTypes.includes("practical")
+          let allowedJsonTypes = effectiveQuestionTypes.filter((t) => t !== "practical")
+          if (practicalEnabled && allowedJsonTypes.length === 0) {
+            allowedJsonTypes = ["short-answer", "essay"]
+          }
+
+          const supplementQuestionTypesText = selectedQuestionTypes.length
+            ? `\n\nQUESTION TYPES (USER SELECTED, MUST FOLLOW):\n- ONLY use these JSON types: ${allowedJsonTypes.join(", ")}\n- Do NOT include any other question types.\n${practicalEnabled ? "- Practical Questions: include hands-on, applied tasks. Implement them as type: short-answer or essay, and prefix the question text with 'Practical:'" : ""}`
+            : `\n\nQUESTION TYPES (DEFAULT):\n- Use a balanced mix of: multiple-choice, true-false, fill-blank, short-answer, essay.\n- Practical Questions (style): include some hands-on, applied tasks. Implement them as type: short-answer or essay, and prefix the question text with 'Practical:'`
+
           // Use a simpler prompt that returns questions directly in an array
           const supplementPrompt = `Generate exactly ${needed} MORE exam questions as a JSON array.
 
 These new questions must match the style, question types, and structure of the existing paper that was just generated.
 ${hasMockPaper ? "Also follow the mock paper template rules (structure/type mix) without copying wording." : ""}
+${supplementQuestionTypesText}
 
 Topic/Content: ${pdfFiles.length > 0 ? "Based on the uploaded document(s)" : inputText.substring(0, 1000)}
 
@@ -443,7 +489,7 @@ Return ONLY a JSON array of question objects (no wrapper object, no markdown):
   }
 ]
 
-Generate EXACTLY ${needed} questions. Mix types: multiple-choice, true-false, fill-blank, short-answer.
+Generate EXACTLY ${needed} questions.
 Return ONLY the JSON array, nothing else.`
 
           try {
@@ -1189,9 +1235,7 @@ Return ONLY the JSON array, nothing else.`
                 Custom Focus Areas (Optional)
               </label>
               <p className="text-xs text-muted-foreground mb-2">
-                Priority: Mock paper (if provided)  3
- Focus areas  3
- Lecture notes. Focus areas are applied on top of the mock paper template.
+                Priority: Mock paper (if provided) &gt; Focus areas &gt; Lecture notes. Focus areas are applied on top of the mock paper template.
               </p>
               <textarea
                 value={customFocusAreas}
@@ -1199,6 +1243,40 @@ Return ONLY the JSON array, nothing else.`
                 placeholder="e.g., Shell Programming: writing scripts in different styles, reading scripts, modifying scripts, writing output, debugging, Vi editor usage..."
                 className="w-full min-h-[80px] rounded-xl border-2 bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
               />
+            </div>
+
+            {/* Question Types */}
+            <div className="mb-4">
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Question Types</label>
+              <p className="text-xs text-muted-foreground mb-3">
+                If none selected, uses the default mix. If selected, only the checked types will be generated.
+              </p>
+
+              <div className="grid grid-cols-2 gap-2">
+                {QUESTION_TYPE_OPTIONS.map((t) => {
+                  const checked = selectedQuestionTypes.includes(t.id)
+                  return (
+                    <div key={t.id} className="flex items-center gap-2">
+                      <Checkbox
+                        id={`qt-${t.id}`}
+                        checked={checked}
+                        onCheckedChange={(next) => {
+                          const isChecked = next === true
+                          setSelectedQuestionTypes((prev) => {
+                            if (isChecked) {
+                              return prev.includes(t.id) ? prev : [...prev, t.id]
+                            }
+                            return prev.filter((x) => x !== t.id)
+                          })
+                        }}
+                      />
+                      <Label htmlFor={`qt-${t.id}`} className="text-sm">
+                        {t.label}
+                      </Label>
+                    </div>
+                  )
+                })}
+              </div>
             </div>
 
             {/* Settings */}

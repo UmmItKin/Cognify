@@ -499,8 +499,8 @@ Respond ONLY with this JSON (no markdown, no code blocks):
                       onClick={() => goToQuestion(qIndex)}
                       className={`w-9 h-9 rounded-lg text-xs font-medium transition-all
                         ${isActive ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}
-                        ${isCorrect ? "bg-green-500 text-white" : ""}
-                        ${isWrong ? "bg-red-500 text-white" : ""}
+                        ${isCorrect ? "bg-green-500/20 text-green-600 dark:text-green-400" : ""}
+                        ${isWrong ? "bg-red-500/20 text-red-600 dark:text-red-400" : ""}
                         ${!isAnswered && !isActive ? "bg-muted hover:bg-muted/80" : ""}
                         ${isAnswered && !isCorrect && !isWrong ? "bg-primary text-primary-foreground" : ""}
                       `}
@@ -736,9 +736,9 @@ Respond ONLY with this JSON (no markdown, no code blocks):
                       <div className="flex items-center justify-between mb-2">
                         <span className="font-medium">AI Score</span>
                         <span className={`text-2xl font-bold ${
-                          answerState.aiScore >= 80 ? "text-green-400" :
-                          answerState.aiScore >= 60 ? "text-yellow-400" :
-                          "text-red-400"
+                          answerState.aiScore >= 80 ? "text-green-500" :
+                          answerState.aiScore >= 60 ? "text-yellow-500" :
+                          "text-red-500"
                         }`}>
                           {answerState.aiScore}/100
                         </span>
@@ -747,9 +747,9 @@ Respond ONLY with this JSON (no markdown, no code blocks):
                       <div className="w-full bg-muted rounded-full h-2">
                         <div 
                           className={`h-2 rounded-full transition-all ${
-                            answerState.aiScore >= 80 ? "bg-green-500" :
-                            answerState.aiScore >= 60 ? "bg-yellow-500" :
-                            "bg-red-500"
+                            answerState.aiScore >= 80 ? "bg-green-500/40" :
+                            answerState.aiScore >= 60 ? "bg-yellow-500/40" :
+                            "bg-red-500/40"
                           }`}
                           style={{ width: `${answerState.aiScore}%` }}
                         />

@@ -46,6 +46,51 @@ interface SupplementaryPracticeResult {
   questions: SupplementaryPracticeQuestion[]
 }
 
+const normalizeMcqOptions = (options?: string[] | null): string[] => {
+  if (!options || options.length === 0) return []
+
+  const cleaned = options
+    .map((o) => (o ?? "").toString().trim())
+    .filter(Boolean)
+
+  if (cleaned.length === 0) return []
+
+  const combined = cleaned.join(" | ").replace(/\s+/g, " ").trim()
+
+  let parts: string[] = []
+
+  if (cleaned.length === 4 && cleaned.every((p) => /^[A-D]\.\s+/.test(p))) {
+    parts = cleaned
+  } else if (combined.includes("|")) {
+    parts = combined
+      .split("|")
+      .map((p) => p.trim())
+      .filter(Boolean)
+  } else if ((combined.match(/\b[A-D]\./g) || []).length >= 2) {
+    parts = combined
+      .split(/(?=\b[A-D]\.\s)/g)
+      .map((p) => p.trim())
+      .filter(Boolean)
+  } else {
+    parts = cleaned
+  }
+
+  if (parts.length < 2) {
+    parts = cleaned
+  }
+
+  const withPrefixes = parts.map((p, idx) => {
+    const letter = String.fromCharCode(65 + idx) // A-D
+    const normalized = p.replace(/^([A-D])\s*[\)\-:\.]\s*/i, "$1. ")
+    if (/^[A-D]\.\s+/.test(normalized)) return normalized
+    return `${letter}. ${normalized}`
+  })
+
+  const first4 = withPrefixes.slice(0, 4)
+  if (first4.length === 4) return first4
+  return withPrefixes
+}
+
 export function ExamPaperViewer() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
@@ -654,7 +699,12 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
       const normalizedQuestions = questions.slice(0, targetCount).map((q) => ({
         type: String(q.type || "short-answer"),
         question: String(q.question || ""),
-        options: Array.isArray(q.options) ? q.options.map(String) : undefined,
+        options:
+          String(q.type || "").toLowerCase() === "multiple-choice"
+            ? normalizeMcqOptions(Array.isArray(q.options) ? q.options.map(String) : undefined)
+            : Array.isArray(q.options)
+              ? q.options.map(String)
+              : undefined,
         answer: String(q.answer || ""),
         explanation: q.explanation ? String(q.explanation) : undefined,
         hint: q.hint ? String(q.hint) : undefined,
@@ -1103,7 +1153,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
             {/* MCQ Options */}
             {q.type === "multiple-choice" && q.options && (
               <div className="space-y-3">
-                {q.options.map((opt, i) => {
+                {normalizeMcqOptions(q.options).map((opt, i) => {
                   const optionLetter = opt.charAt(0)
                   const isSelected = answerState?.answer === optionLetter
                   const isCorrect = q.answer === optionLetter || opt.startsWith(q.answer)

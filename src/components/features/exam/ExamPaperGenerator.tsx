@@ -143,6 +143,8 @@ export function ExamPaperGenerator() {
     generatedQuestions: 0,
     targetQuestions: 20,
   })
+  const [loadingStartedAt, setLoadingStartedAt] = useState<number | null>(null)
+  const [loadingNow, setLoadingNow] = useState<number>(() => Date.now())
   const [viewMode, setViewMode] = useState<ViewMode>("input")
   const [questionCount, setQuestionCount] = useState<number>(20)
   const [totalMarks, setTotalMarks] = useState<number>(100)
@@ -183,6 +185,17 @@ export function ExamPaperGenerator() {
       loadSavedPapers()
     }
   }, [loadSavedPapers])
+
+  useEffect(() => {
+    if (!isLoading) {
+      setLoadingStartedAt(null)
+      return
+    }
+    setLoadingStartedAt(Date.now())
+    setLoadingNow(Date.now())
+    const id = window.setInterval(() => setLoadingNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [isLoading])
 
   // Navigate to exam paper viewer
   const openExamPaper = async (paperId: string) => {
@@ -616,6 +629,11 @@ Return ONLY the JSON array, nothing else.`
         if (isAuthenticated()) {
           const difficultyLabel = DIFFICULTY_LEVELS.find((d) => d.id === difficulty)?.label || "Medium"
           try {
+            setGenerationProgress((p) => ({
+              ...p,
+              stage: "Saving exam paper...",
+              detail: "Saving to your account",
+            }))
             const savedPaper = await createExamPaper({
               title: parsed.title,
               subject: parsed.subject,
@@ -642,6 +660,11 @@ Return ONLY the JSON array, nothing else.`
             })
             toast.success("Exam paper auto-saved!")
             // Navigate to the interactive viewer
+            setGenerationProgress((p) => ({
+              ...p,
+              stage: "Opening viewer...",
+              detail: "Almost there",
+            }))
             navigate(`/exam-paper/${savedPaper.id}`)
           } catch (saveError) {
             console.error("Auto-save failed:", saveError)
@@ -1169,6 +1192,30 @@ Return ONLY the JSON array, nothing else.`
     )
   }
 
+  const elapsedSeconds = loadingStartedAt ? Math.max(0, Math.floor((loadingNow - loadingStartedAt) / 1000)) : 0
+  const elapsedLabel = `${Math.floor(elapsedSeconds / 60)}:${String(elapsedSeconds % 60).padStart(2, "0")}`
+
+  const steps = [
+    "Preparing",
+    "Processing PDFs",
+    "Waiting for Gemini",
+    "Parsing response",
+    "Supplementing questions",
+    "Saving (if logged in)",
+    "Opening viewer",
+  ]
+
+  const currentStepIndex = (() => {
+    const s = generationProgress.stage.toLowerCase()
+    if (s.includes("saving")) return 5
+    if (s.includes("opening")) return 6
+    if (s.includes("generating more") || s.includes("adding generated")) return 4
+    if (s.includes("parsing") || s.includes("generated initial")) return 3
+    if (s.includes("waiting for gemini") || s.includes("generating exam paper")) return 2
+    if (s.includes("processing mock") || s.includes("processing source")) return 1
+    return 0
+  })()
+
   const progressPercent =
     generationProgress.targetQuestions > 0
       ? Math.min(
@@ -1203,6 +1250,7 @@ Return ONLY the JSON array, nothing else.`
               {hasDeterminateProgress
                 ? `Progress: ${generationProgress.generatedQuestions}/${generationProgress.targetQuestions} questions (${progressPercent}%)`
                 : `Target: ${generationProgress.targetQuestions} questions`}
+              {loadingStartedAt ? ` • Elapsed: ${elapsedLabel}` : ""}
             </div>
           </div>
 
@@ -1219,6 +1267,39 @@ Return ONLY the JSON array, nothing else.`
 
           <div className="text-xs text-muted-foreground">
             This can take a while for long notes or multiple PDFs.
+          </div>
+
+          <div className="mt-2 rounded-lg border bg-muted/20 p-3">
+            <div className="text-xs font-medium text-muted-foreground mb-2">Process</div>
+            <div className="grid gap-1">
+              {steps.map((label, i) => {
+                const isDone = i < currentStepIndex
+                const isActive = i === currentStepIndex
+                return (
+                  <div key={label} className="flex items-center gap-2">
+                    <span
+                      className={
+                        "inline-flex size-4 items-center justify-center rounded-full border " +
+                        (isDone
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : isActive
+                            ? "border-primary"
+                            : "border-muted-foreground/30")
+                      }
+                    >
+                      {isDone ? (
+                        <Icon icon="lucide:check" className="size-3" />
+                      ) : isActive ? (
+                        <span className="size-2 rounded-full bg-primary" />
+                      ) : null}
+                    </span>
+                    <span className={"text-sm " + (isActive ? "text-foreground" : "text-muted-foreground")}>
+                      {label}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </DialogContent>
       </Dialog>

@@ -106,6 +106,7 @@ import examPaperPrompt from "@/prompts/exam-paper-generator.md?raw"
 export function ExamPaperGenerator() {
   const navigate = useNavigate()
   const [inputText, setInputText] = useState("")
+  const [mockPaperText, setMockPaperText] = useState("")
   const [customFocusAreas, setCustomFocusAreas] = useState("")
   const [examPaper, setExamPaper] = useState<ExamPaper | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -115,6 +116,7 @@ export function ExamPaperGenerator() {
   const [difficulty, setDifficulty] = useState<string>("medium")
   // Store selected PDF files only. Convert to base64 ONLY when generating.
   const [pdfFiles, setPdfFiles] = useState<File[]>([])
+  const [mockPdfFiles, setMockPdfFiles] = useState<File[]>([])
   const [showAnswers, setShowAnswers] = useState(false)
   
   // Practice mode state
@@ -220,6 +222,51 @@ export function ExamPaperGenerator() {
     e.target.value = ""
   }, [])
 
+  // Mock paper upload handler (optional reference)
+  const handleMockPaperUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+
+    const file = files[0]
+
+    // Handle text files (single file only)
+    if (file.type === "text/plain" || file.name.endsWith(".txt") || file.name.endsWith(".md")) {
+      const text = await file.text()
+      setMockPaperText(text)
+      setMockPdfFiles([])
+      toast.success("Mock paper loaded")
+      e.target.value = ""
+      return
+    }
+
+    // Handle PDF files (can upload multiple)
+    const pdfFilesArray = Array.from(files).filter((f) => f.type === "application/pdf")
+
+    if (pdfFilesArray.length === 0) {
+      toast.error("Unsupported file type", { description: "Please upload PDF, TXT, or MD files" })
+      e.target.value = ""
+      return
+    }
+
+    const maxSize = 50 * 1024 * 1024
+    const oversizedFiles = pdfFilesArray.filter((f) => f.size > maxSize)
+    if (oversizedFiles.length > 0) {
+      toast.error("PDF too large", { description: `Maximum file size is 50 MB per file` })
+      e.target.value = ""
+      return
+    }
+
+    // IMPORTANT: Do not process/read PDFs on upload.
+    // Only select them here, then convert to base64 on Generate.
+    setMockPdfFiles(pdfFilesArray)
+    setMockPaperText("")
+    toast.success(`${pdfFilesArray.length} mock PDF file(s) selected`, {
+      description: pdfFilesArray.map((f) => f.name).join(", "),
+    })
+
+    e.target.value = ""
+  }, [])
+
   // Generate exam paper
   const generateExamPaper = async () => {
     if (!inputText.trim() && pdfFiles.length === 0) {
@@ -243,6 +290,11 @@ export function ExamPaperGenerator() {
     setShowAnswers(false)
 
     try {
+      const truncateForPrompt = (text: string, maxChars: number) => {
+        if (text.length <= maxChars) return text
+        return `${text.slice(0, maxChars)}\n\n[TRUNCATED: ${text.length - maxChars} characters omitted]`
+      }
+
       const readPdfAsBase64 = (file: File) =>
         new Promise<{ name: string; base64: string }>((resolve, reject) => {
           const reader = new FileReader()
@@ -263,7 +315,16 @@ export function ExamPaperGenerator() {
 
 IMPORTANT: Count all questions across all sections. The total MUST be exactly ${questionCount}.`
       
-      const focusAreasText = customFocusAreas.trim() ? `\nEXAM FOCUS AREAS (MUST PRIORITIZE):\n${customFocusAreas}\n\nGenerate questions that specifically test the above focus areas and content types.` : ""
+      const hasMockPaper = Boolean(mockPaperText.trim() || mockPdfFiles.length > 0)
+      const hasSourcePdfs = pdfFiles.length > 0
+
+      const focusAreasText = customFocusAreas.trim()
+        ? `\n\nCUSTOM FOCUS AREAS (SECOND PRIORITY, AFTER MOCK TEMPLATE):\n${customFocusAreas}\n\nApply these focus areas within the mock paper's structure and question types. If focus areas conflict with the mock format, keep the mock format but choose topics that match the focus areas.`
+        : ""
+
+      const mockPaperGuidance = hasMockPaper
+        ? `\n\nPRIORITY ORDER (MUST FOLLOW):\n1) MOCK PAPER (PRIMARY TEMPLATE)\n2) CUSTOM FOCUS AREAS\n3) SOURCE CONTENT (LECTURE NOTES / MATERIALS)\n\nMOCK PAPER RULES (MUST FOLLOW STRICTLY):\n- Match the mock paper's overall structure, sectioning, and ordering.\n- Match the mock paper's question type mix (e.g., long questions, MCQ, TF, short answer, essay).\n- Match marks-per-question patterns as closely as possible while respecting the chosen Total marks setting.\n- Match tone, phrasing style, and difficulty cues.\n- DO NOT copy any exact questions, options, answers, or wording. Create NEW questions that are clearly different.\n\nSOURCE CONTENT RULES:\n- Use source content to decide WHAT the questions are about (concepts, facts, skills).\n- If mock paper includes a question style that the source content cannot support, create a closely-related question using the nearest relevant concept from the source content.`
+        : `\n\nPRIORITY ORDER (MUST FOLLOW):\n1) CUSTOM FOCUS AREAS\n2) SOURCE CONTENT (LECTURE NOTES / MATERIALS)\n\nGenerate the exam based on the provided source content.`
       let geminiModel = "gemini-2.0-flash"
       try {
         geminiModel = await getGeminiExamModel()
@@ -275,34 +336,44 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
       
       const questionCountReminder = `\n\nREMINDER: You MUST generate EXACTLY ${questionCount} questions total. Count them before outputting!`
       
-      let contents
-      if (pdfFiles.length > 0) {
+      const baseText = `${examPaperPrompt}\n\n${settingsText}${mockPaperGuidance}${focusAreasText}${questionCountReminder}`
+
+      const parts: Array<
+        | { text: string }
+        | { inlineData: { mimeType: string; data: string } }
+      > = [{ text: baseText }]
+
+      // Mock paper reference (PRIMARY TEMPLATE)
+      if (mockPaperText.trim()) {
+        const trimmedMock = truncateForPrompt(mockPaperText.trim(), 30000)
+        parts.push({ text: `\n\nMOCK PAPER (PRIMARY TEMPLATE, DO NOT COPY):\n${trimmedMock}` })
+      }
+
+      if (mockPdfFiles.length > 0) {
+        toast.info(`Processing ${mockPdfFiles.length} mock PDF file(s)...`, { description: "This may take a moment" })
+        const processedMockPdfFiles = await Promise.all(mockPdfFiles.map(readPdfAsBase64))
+        parts.push({ text: `\n\nMOCK PAPER PDF(s) (PRIMARY TEMPLATE, DO NOT COPY): ${processedMockPdfFiles.length} PDF file(s) follow.` })
+        for (const pdf of processedMockPdfFiles) {
+          parts.push({ text: `MOCK PDF: ${pdf.name}` })
+          parts.push({ inlineData: { mimeType: "application/pdf", data: pdf.base64 } })
+        }
+      }
+
+      // Source content (LECTURE NOTES / MATERIALS)
+      if (hasSourcePdfs) {
         toast.info(`Processing ${pdfFiles.length} PDF file(s)...`, { description: "This may take a moment" })
         const processedPdfFiles = await Promise.all(pdfFiles.map(readPdfAsBase64))
-        contents = [
-          {
-            role: "user",
-            parts: [
-              { text: `${examPaperPrompt}\n\n${settingsText}${focusAreasText}\n\nGenerate an exam paper from the following PDF document(s).${questionCountReminder}` },
-              ...processedPdfFiles.map((pdf) => ({
-                inlineData: {
-                  mimeType: "application/pdf",
-                  data: pdf.base64,
-                },
-              })),
-            ],
-          },
-        ]
+        parts.push({ text: `\n\nSOURCE DOCUMENTS (USE FOR CONTENT): ${processedPdfFiles.length} PDF file(s) follow.` })
+        for (const pdf of processedPdfFiles) {
+          parts.push({ text: `SOURCE PDF: ${pdf.name}` })
+          parts.push({ inlineData: { mimeType: "application/pdf", data: pdf.base64 } })
+        }
       } else {
-        contents = [
-          {
-            role: "user",
-            parts: [
-              { text: `${examPaperPrompt}\n\n${settingsText}${focusAreasText}\n\nCONTENT:\n${inputText}${questionCountReminder}` },
-            ],
-          },
-        ]
+        const trimmedSource = truncateForPrompt(inputText.trim(), 40000)
+        parts.push({ text: `\n\nSOURCE CONTENT (USE FOR CONTENT):\n${trimmedSource}` })
       }
+
+      const contents = [{ role: "user", parts }]
       
       const response = await ai.models.generateContent({
         model: geminiModel,
@@ -344,7 +415,10 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
           toast.info(`Generated ${totalQuestions}/${questionCount} questions, generating ${needed} more...`)
           
           // Use a simpler prompt that returns questions directly in an array
-          const supplementPrompt = `Generate exactly ${needed} exam questions as a JSON array.
+          const supplementPrompt = `Generate exactly ${needed} MORE exam questions as a JSON array.
+
+These new questions must match the style, question types, and structure of the existing paper that was just generated.
+${hasMockPaper ? "Also follow the mock paper template rules (structure/type mix) without copying wording." : ""}
 
 Topic/Content: ${pdfFiles.length > 0 ? "Based on the uploaded document(s)" : inputText.substring(0, 1000)}
 
@@ -1047,6 +1121,58 @@ Return ONLY the JSON array, nothing else.`
               )}
             </div>
 
+            {/* Mock Paper (Optional) */}
+            <div className="mb-4">
+              <label className="relative flex flex-col items-center justify-center gap-3 p-5 rounded-xl border-2 border-dashed hover:border-primary hover:bg-primary/5 cursor-pointer transition-all group">
+                <Icon icon="lucide:files" className="size-7 text-muted-foreground group-hover:text-primary transition-colors" />
+                <div className="text-center">
+                  <p className="font-medium">Upload mock paper (optional)</p>
+                  <p className="text-sm text-muted-foreground">PDF, TXT, or MD files (max 50MB per file)</p>
+                  <p className="text-xs text-muted-foreground mt-1">Used as a format reference only (not copied)</p>
+                </div>
+                <input
+                  type="file"
+                  accept=".txt,.md,.pdf"
+                  multiple
+                  onChange={handleMockPaperUpload}
+                  className="hidden"
+                />
+              </label>
+
+              {/* Show loaded mock PDFs */}
+              {mockPdfFiles.length > 0 && (
+                <div className="mt-3 space-y-2">
+                  {mockPdfFiles.map((pdf, index) => (
+                    <div key={index} className="flex items-center gap-2 p-3 rounded-lg bg-muted/40 border border-muted">
+                      <Icon icon="lucide:file-text" className="size-5 text-muted-foreground" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{pdf.name}</p>
+                        <p className="text-xs text-muted-foreground">Mock PDF selected (processed on Generate)</p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 shrink-0"
+                        onClick={() => setMockPdfFiles((prev) => prev.filter((_, i) => i !== index))}
+                      >
+                        <Icon icon="lucide:x" className="size-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Mock text input (only when no mock PDFs) */}
+              {mockPdfFiles.length === 0 && (
+                <textarea
+                  value={mockPaperText}
+                  onChange={(e) => setMockPaperText(e.target.value)}
+                  placeholder="Or paste a mock paper here (optional)..."
+                  className="w-full min-h-[110px] rounded-xl border-2 bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none mt-3"
+                />
+              )}
+            </div>
+
             {/* Text Input */}
             {pdfFiles.length === 0 && (
               <textarea
@@ -1063,7 +1189,9 @@ Return ONLY the JSON array, nothing else.`
                 Custom Focus Areas (Optional)
               </label>
               <p className="text-xs text-muted-foreground mb-2">
-                Describe specific topics, content types, or skills to focus on. Leave empty for default exam generation.
+                Priority: Mock paper (if provided)  3
+ Focus areas  3
+ Lecture notes. Focus areas are applied on top of the mock paper template.
               </p>
               <textarea
                 value={customFocusAreas}

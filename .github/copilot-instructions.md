@@ -1178,6 +1178,19 @@ const focusAreasText = customFocusAreas.trim() ? `\nEXAM FOCUS AREAS (MUST PRIOR
 - "Database Design: normalization, schema design, relationships, constraints"
 - "Web Development: HTML structure, CSS styling, JavaScript DOM manipulation, async operations"
 
+### Mock Paper Template (Optional)
+
+The exam generator supports an optional **Mock Paper** upload (PDF/TXT/MD). When provided, the model uses it as the **primary template** for structure and question-style.
+
+**Priority order:**
+1. Mock paper (structure, sectioning, question type mix, style)
+2. Custom Focus Areas (topic emphasis applied within the mock template)
+3. Lecture notes / source materials (content references)
+
+**Rules:**
+- Mock paper is a format reference only, the model must not copy exact questions/answers/wording.
+- Source materials determine what concepts/skills the questions cover.
+
 ---
 
 ## Exam Paper Viewer (Interactive Quiz)

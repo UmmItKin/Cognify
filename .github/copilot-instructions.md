@@ -1023,7 +1023,7 @@ Located at `/exam-paper` → `src/components/features/exam/ExamPaperGenerator.ts
 - **PDF/Text Input** - Upload lecture notes (PDF, TXT, MD) or paste text
   - **Multi-file PDF Upload** - Supports uploading multiple PDF files at once
   - Each PDF file limited to 50MB
-  - Files are processed in parallel with `Promise.all()`
+  - Files are selected on upload but only converted to base64 when Generate button is clicked (no auto-processing)
   - UI displays all uploaded files with individual remove buttons
   - Hint shown: "Tip: Merging multiple PDFs into one can help the AI analyze content more intelligently."
 - **Configurable Settings**:
@@ -1200,8 +1200,15 @@ Located at `/exam-paper/:id` → `src/components/features/exam/ExamPaperViewer.t
   - `Space` - Flip card (if applicable)
 - **MCQ / True-False** - Click options, instant correct/incorrect feedback
 - **Essay / Short Answer** - Text input with AI grading (using Gemini)
+- **Resizable Textareas** - Essay/short-answer inputs can be resized vertically via drag handle
 - **Hints** - Collapsible hint panel for each question
-- **Progress Tracking** - Shows correct count and total questions
+- **Question Sidebar** - Side navigation with collapsible panel showing all questions with status indicators:
+  - Green: Correct answers
+  - Red: Wrong answers
+  - Gray: Unanswered questions
+  - Click any question number to jump to it
+  - Sidebar stats: Progress, Correct, Incorrect, Missing counts
+- **Smooth Animations** - Sidebar collapse/expand with blur and opacity transitions
 - **View Stats Button** - Switch to performance report page
 
 ### Supplementary Weakness Practice

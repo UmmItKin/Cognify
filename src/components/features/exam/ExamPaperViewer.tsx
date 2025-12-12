@@ -295,14 +295,19 @@ export function ExamPaperViewer() {
         ? `\nKey Points (for reference): ${question.key_points.join("; ")}`
         : ""
 
-      const prompt = `You are a fair exam grader. Compare the student's answer against the model answer.
+      const prompt = `You are a strict exam grader. Your task is to evaluate whether the student's answer correctly addresses the question.
 
-## Grading Rules:
-1. If the student's answer matches or is very similar to the model answer = 90-100 points
-2. If the student covers most key concepts but with different wording = 70-89 points  
-3. If the student covers some key concepts = 50-69 points
-4. If the student's answer is too brief or misses major points = 20-49 points
-5. If the answer is wrong or irrelevant = 0-19 points
+## CRITICAL RULES:
+- If the student's answer is gibberish, random symbols (???, ::: etc), or completely off-topic = 0 points
+- If the answer shows NO attempt to answer the question = 0 points
+- Only give points (1-100) if the student genuinely tried to answer and shows some understanding
+
+## Grading Scale:
+0-19: Wrong/irrelevant/gibberish/no attempt
+20-49: Attempted but severely lacking, misses most concepts
+50-69: Covers some key concepts but incomplete
+70-89: Covers most key concepts
+90-100: Matches or very closely matches model answer
 
 ## Question:
 ${question.question}
@@ -314,16 +319,18 @@ ${question.answer}${keyPointsSection}
 ${userText}
 
 ## Your Task:
-Compare the student's answer with the model answer. Focus on whether the KEY CONCEPTS match, not exact wording.
+1. First, determine if this is a genuine attempt to answer the question
+2. If gibberish/random symbols/completely off-topic = 0 points
+3. Otherwise, compare against model answer focusing on KEY CONCEPTS
 
-Respond ONLY with this JSON (no markdown, no code blocks):
+Respond ONLY with JSON (no markdown):
 {"score": <0-100>, "feedback": "<1-2 sentence feedback>"}`
 
       const response = await ai.models.generateContent({
         model: modelName,
         contents: prompt,
         config: {
-          temperature: 0.3,
+          temperature: 0.2,
         },
       })
       

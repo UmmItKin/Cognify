@@ -28,6 +28,7 @@ func (r *ExamStatsRepository) CreateExamStats(ctx context.Context, userID uuid.U
 
 	// Create exam_stats record
 	statsID := uuid.New()
+	var createdAt time.Time
 	err = tx.QueryRow(ctx,
 		`INSERT INTO exam_stats 
 		(id, user_id, paper_id, total_questions, answered, correct, wrong, total_marks, earned_marks, percentage, completed_at)
@@ -35,7 +36,7 @@ func (r *ExamStatsRepository) CreateExamStats(ctx context.Context, userID uuid.U
 		RETURNING id, created_at`,
 		statsID, userID, req.PaperID, req.TotalQuestions, req.Answered, req.Correct, req.Wrong,
 		req.TotalMarks, req.EarnedMarks, req.Percentage, time.Now(),
-	).Scan(&statsID)
+	).Scan(&statsID, &createdAt)
 	if err != nil {
 		return nil, err
 	}
@@ -52,11 +53,16 @@ func (r *ExamStatsRepository) CreateExamStats(ctx context.Context, userID uuid.U
 	}
 
 	br := tx.SendBatch(ctx, batch)
-	_, err = br.Exec()
-	if err != nil {
+	for range req.Questions {
+		_, err = br.Exec()
+		if err != nil {
+			_ = br.Close()
+			return nil, err
+		}
+	}
+	if err := br.Close(); err != nil {
 		return nil, err
 	}
-	br.Close()
 
 	if err = tx.Commit(ctx); err != nil {
 		return nil, err

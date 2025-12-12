@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
 import { Icon } from "@iconify/react"
-import { getExamPaper, type ExamPaperSet, type ExamQuestion } from "@/lib/api/exam-paper"
+import { createExamPaper, getExamPaper, getExamPapers, type ExamPaperSet, type ExamQuestion } from "@/lib/api/exam-paper"
 import { getGeminiKey, getGeminiExamModel } from "@/lib/api/settings"
 import { examStatsApi } from "@/lib/api/exam-stats"
 import { GoogleGenAI } from "@google/genai"
@@ -49,9 +49,9 @@ export function ExamPaperViewer() {
   const [statsSaved, setStatsSaved] = useState(false)
   const [isSavingStats, setIsSavingStats] = useState(false)
 
-  // Client-only supplementary practice generation (no database)
-  const [supplementary, setSupplementary] = useState<SupplementaryPracticeResult | null>(null)
+  // Supplementary practice generation
   const [isGeneratingSupplementary, setIsGeneratingSupplementary] = useState(false)
+  const [lastSupplementaryPaperId, setLastSupplementaryPaperId] = useState<string | null>(null)
   
   // Sidebar state
   const [showSidebar, setShowSidebar] = useState(true)
@@ -139,9 +139,7 @@ export function ExamPaperViewer() {
       navigate("/exam-paper")
       return
     }
-
-    // Reset client-only supplementary state when switching papers
-    setSupplementary(null)
+    setLastSupplementaryPaperId(null)
 
     const loadPaper = async () => {
       try {
@@ -499,6 +497,8 @@ Respond ONLY with this JSON (no markdown, no code blocks):
   }, [paper])
 
   const handleGenerateSupplementary = async () => {
+    if (!paper || !id) return
+
     const wrongQuestions = stats.byQuestion.filter(q => q.wrong)
     if (wrongQuestions.length === 0) {
       toast.error("No wrong questions", {
@@ -574,20 +574,49 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
         throw new Error("AI returned empty practice questions. Please try again.")
       }
 
-      setSupplementary({
-        title: String(parsed.title || "Supplementary Practice"),
-        questions: questions.slice(0, targetCount).map((q) => ({
-          type: String(q.type || "short-answer"),
-          question: String(q.question || ""),
-          options: Array.isArray(q.options) ? q.options.map(String) : undefined,
-          answer: String(q.answer || ""),
-          explanation: q.explanation ? String(q.explanation) : undefined,
-          hint: q.hint ? String(q.hint) : undefined,
-          key_points: Array.isArray(q.key_points) ? q.key_points.map(String) : undefined,
-        })),
+      // Compute ReN numbering based on existing supplementary sets for this paper
+      let existingCount = 0
+      try {
+        const list = await getExamPapers(200, 0)
+        existingCount = (list.papers || []).filter(p => p.source_type === "supplementary" && p.source_name === id).length
+      } catch {
+        // Non-fatal: fallback to Re1 if listing fails
+      }
+
+      const reNumber = existingCount + 1
+      const title = `Re${reNumber}: ${paper.title}`
+
+      const normalizedQuestions = questions.slice(0, targetCount).map((q) => ({
+        type: String(q.type || "short-answer"),
+        question: String(q.question || ""),
+        options: Array.isArray(q.options) ? q.options.map(String) : undefined,
+        answer: String(q.answer || ""),
+        explanation: q.explanation ? String(q.explanation) : undefined,
+        hint: q.hint ? String(q.hint) : undefined,
+        key_points: Array.isArray(q.key_points) ? q.key_points.map(String) : undefined,
+      }))
+
+      const created = await createExamPaper({
+        title,
+        subject: paper.subject,
+        duration: paper.duration,
+        total_marks: normalizedQuestions.length,
+        difficulty: paper.difficulty,
+        source_type: "supplementary",
+        source_name: id,
+        sections: [
+          {
+            title: String(parsed.title || "Supplementary Practice"),
+            description: "Generated from wrong questions",
+            marks_per_question: 1,
+            questions: normalizedQuestions,
+          },
+        ],
       })
 
-      toast.success("Practice questions generated")
+      setLastSupplementaryPaperId(created.id)
+      toast.success("Practice set created")
+      navigate(`/exam-paper/${created.id}`)
     } catch (error) {
       console.error("Failed to generate supplementary questions:", error)
       toast.error("Failed to generate practice questions", {
@@ -596,6 +625,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
     } finally {
       setIsGeneratingSupplementary(false)
     }
+
   }
 
   // Save stats to database when switching to stats view
@@ -603,6 +633,12 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
   useEffect(() => {
     const saveStatsToDatabase = async () => {
       if (viewMode !== "stats" || statsSaved || !paper || !id) {
+        return
+      }
+
+      // If not logged in, skip silently
+      const token = localStorage.getItem("auth-token")
+      if (!token) {
         return
       }
 
@@ -618,13 +654,13 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
           total_marks: stats.totalMarks,
           earned_marks: stats.earnedMarks,
           percentage: stats.totalMarks > 0 ? Math.round((stats.earnedMarks / stats.totalMarks) * 100) : 0,
-          questions: stats.byQuestion.map(q => ({
+          questions: stats.byQuestion.map((q) => ({
             question_id: q.question.id,
             question_number: q.number,
             section_title: q.sectionTitle,
             is_answered: q.answered,
             is_correct: q.correct ? true : q.wrong ? false : null,
-            ai_score: q.aiScore || null,
+            ai_score: q.aiScore ?? null,
             marks: q.marks,
             earned_marks: q.earnedMarks,
           })),
@@ -633,6 +669,15 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
         await examStatsApi.saveStats(saveRequest)
         setStatsSaved(true)
       } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+
+        // If token is missing/invalid/expired, the API will return 401.
+        // Don't spam retries in the console; skip silently for this session.
+        if (message.toLowerCase().includes("not authenticated") || message.toLowerCase().includes("unauthorized")) {
+          setStatsSaved(true)
+          return
+        }
+
         console.error("Failed to save exam stats:", error)
       } finally {
         setIsSavingStats(false)
@@ -642,55 +687,32 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
     saveStatsToDatabase()
   }, [viewMode, statsSaved, paper, id, stats])
 
-  if (isLoading) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Spinner className="size-8" />
-      </div>
-    )
-  }
-
-  if (!paper || !currentQ) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-4">
-        <Icon icon="lucide:file-x" className="size-16 text-muted-foreground" />
-        <p className="text-muted-foreground">Exam paper not found</p>
-        <Button onClick={() => navigate("/exam-paper")}>
-          Back to Exam Papers
-        </Button>
-      </div>
-    )
-  }
-
-  const answerState = getCurrentAnswerState()
-  const q = currentQ.question
-
-  // Navigate to specific question
-  const goToQuestion = (index: number) => {
+  const goToQuestion = useCallback((index: number) => {
     setCurrentQuestionIndex(index)
     setShowHint(false)
-  }
+  }, [])
 
-  // Render question navigation sidebar
   const renderSidebar = () => {
+    if (!showSidebar || !paper) return null
+
     let questionCounter = 0
-    
     return (
-      <div className={`shrink-0 border-r bg-muted/20 overflow-y-auto transition-all ${showSidebar ? "w-64" : "w-0"}`}>
-        <div className={`p-4 ${showSidebar ? "block" : "hidden"}`}>
-          <h3 className="font-semibold text-sm text-muted-foreground mb-4 uppercase tracking-wider">
-            Questions
-          </h3>
-          
-          {paper?.sections?.map((section, sIdx) => (
-            <div key={section.id} className="mb-4">
-              {/* Section Title */}
-              <div className="text-xs font-medium text-muted-foreground mb-2 px-2">
-                {String.fromCharCode(65 + sIdx)}. {section.title}
+      <div className="w-80 border-r bg-card shrink-0 overflow-y-auto">
+        <div className="p-4 border-b">
+          <h3 className="font-semibold">Questions</h3>
+          <p className="text-xs text-muted-foreground mt-1">
+            Jump to any question
+          </p>
+        </div>
+
+        <div className="p-4 space-y-4">
+          {paper.sections?.map((section) => (
+            <div key={section.id} className="space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium">{section.title}</p>
+                <span className="text-xs text-muted-foreground">{section.questions?.length || 0}</span>
               </div>
-              
-              {/* Question Grid */}
-              <div className="grid grid-cols-5 gap-1">
+              <div className="flex flex-wrap gap-2">
                 {section.questions?.map((question) => {
                   const qIndex = questionCounter
                   questionCounter++
@@ -699,7 +721,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                   const isCorrect = qAnswer?.isCorrect === true
                   const isWrong = qAnswer?.isCorrect === false
                   const isAnswered = qAnswer?.answer != null
-                  
+
                   return (
                     <button
                       key={question.id}
@@ -719,13 +741,14 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
               </div>
             </div>
           ))}
-          
-          {/* Score Summary */}
-          <div className="mt-6 pt-4 border-t">
+
+          <div className="pt-4 border-t">
             <div className="text-sm space-y-2">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Progress</span>
-                <span>{stats.answered}/{totalQuestions}</span>
+                <span>
+                  {stats.answered}/{totalQuestions}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Correct</span>
@@ -745,6 +768,21 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
       </div>
     )
   }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-[70vh]">
+        <Spinner className="size-6" />
+      </div>
+    )
+  }
+
+  if (!paper || !currentQ) {
+    return null
+  }
+
+  const q = currentQ.question
+  const answerState = getCurrentAnswerState()
 
   // Stats view
   if (viewMode === "stats") {
@@ -838,20 +876,16 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
           </div>
         </div>
 
-        {/* Supplementary Practice (client-only) */}
+        {/* Supplementary Practice (saved to database) */}
         <div className="rounded-xl bg-card border">
           <div className="p-4 border-b bg-muted/30 flex items-center justify-between gap-3">
             <div>
               <h3 className="font-semibold">Supplementary Practice</h3>
               <p className="text-xs text-muted-foreground mt-1">
-                Generates extra questions based on your wrong answers. This is client-only for now.
+                Generates a new practice set based on your wrong answers, saved to database.
               </p>
             </div>
-            <Button
-              variant="outline"
-              onClick={handleGenerateSupplementary}
-              disabled={isGeneratingSupplementary}
-            >
+            <Button variant="outline" onClick={handleGenerateSupplementary} disabled={isGeneratingSupplementary}>
               {isGeneratingSupplementary ? (
                 <>
                   <Spinner className="mr-2 size-4" />
@@ -860,78 +894,23 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
               ) : (
                 <>
                   <Icon icon="lucide:sparkles" className="mr-2 size-4" />
-                  Generate
+                  Generate Practice Set
                 </>
               )}
             </Button>
           </div>
-          <div className="p-4 space-y-4">
-            {!supplementary && (
-              <p className="text-sm text-muted-foreground">
-                Click Generate to create extra practice questions.
-              </p>
-            )}
-
-            {supplementary && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-medium">{supplementary.title}</p>
-                  <Button variant="ghost" size="sm" onClick={() => setSupplementary(null)}>
-                    Clear
-                  </Button>
-                </div>
-
-                <div className="space-y-3">
-                  {supplementary.questions.map((sq, idx) => (
-                    <div key={idx} className="rounded-lg border p-3 bg-muted/20">
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="text-sm font-medium">Q{idx + 1}</p>
-                        <span className="text-xs text-muted-foreground">{sq.type}</span>
-                      </div>
-                      <p className="text-sm mt-2 whitespace-pre-wrap">{sq.question}</p>
-
-                      {sq.options?.length ? (
-                        <div className="mt-2 space-y-1">
-                          {sq.options.map((opt, oIdx) => (
-                            <div key={oIdx} className="text-sm text-muted-foreground">
-                              {opt}
-                            </div>
-                          ))}
-                        </div>
-                      ) : null}
-
-                      <div className="mt-3 text-sm">
-                        <p className="font-medium">Answer</p>
-                        <p className="text-muted-foreground whitespace-pre-wrap">{sq.answer}</p>
-                      </div>
-
-                      {sq.explanation ? (
-                        <div className="mt-3 text-sm">
-                          <p className="font-medium">Explanation</p>
-                          <p className="text-muted-foreground whitespace-pre-wrap">{sq.explanation}</p>
-                        </div>
-                      ) : null}
-
-                      {sq.hint ? (
-                        <div className="mt-3 text-sm">
-                          <p className="font-medium">Hint</p>
-                          <p className="text-muted-foreground whitespace-pre-wrap">{sq.hint}</p>
-                        </div>
-                      ) : null}
-
-                      {sq.key_points?.length ? (
-                        <div className="mt-3 text-sm">
-                          <p className="font-medium">Key Points</p>
-                          <ul className="list-disc pl-5 text-muted-foreground">
-                            {sq.key_points.map((kp, kIdx) => (
-                              <li key={kIdx}>{kp}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
+          <div className="p-4 space-y-3">
+            <p className="text-sm text-muted-foreground">
+              After generating, you will be redirected to the new practice paper.
+            </p>
+            {lastSupplementaryPaperId && (
+              <div className="flex items-center justify-between gap-3 rounded-lg border p-3 bg-muted/20">
+                <p className="text-sm">
+                  Latest created: <span className="font-medium">Re paper</span>
+                </p>
+                <Button variant="outline" size="sm" onClick={() => navigate(`/exam-paper/${lastSupplementaryPaperId}`)}>
+                  Open
+                </Button>
               </div>
             )}
           </div>

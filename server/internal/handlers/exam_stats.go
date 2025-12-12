@@ -20,7 +20,11 @@ func NewExamStatsHandler(examStatsRepo *repository.ExamStatsRepository) *ExamSta
 // CreateExamStats saves exam stats from frontend
 // POST /api/v1/exam-stats
 func (h *ExamStatsHandler) CreateExamStats(c *fiber.Ctx) error {
-	userID := c.Locals("userId").(string)
+	userIDAny := c.Locals("userId")
+	userID, ok := userIDAny.(string)
+	if !ok || userID == "" {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": true, "message": "Not authenticated"})
+	}
 	uid, err := uuid.Parse(userID)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": true, "message": "Invalid user ID"})

@@ -1306,7 +1306,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                             <Icon icon="lucide:message-circle" className="size-5 text-blue-400 shrink-0 mt-0.5" />
                             <div>
                               <p className="font-medium text-blue-400 text-sm">AI Feedback</p>
-                              <p className="text-sm mt-1">{answerState.aiFeedback}</p>
+                              <pre className="text-sm mt-1 whitespace-pre-wrap break-words max-h-64 overflow-auto">{answerState.aiFeedback}</pre>
                             </div>
                           </div>
                         </div>

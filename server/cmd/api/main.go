@@ -46,6 +46,7 @@ func main() {
 	userRepo := repository.NewUserRepository(db.Pool)
 	flashcardRepo := repository.NewFlashcardRepository(db.Pool)
 	examPaperRepo := repository.NewExamPaperRepository(db.Pool)
+	examStatsRepo := repository.NewExamStatsRepository(db.Pool)
 	adminRepo := repository.NewAdminRepository(db.Pool)
 	inviteCodeRepo := repository.NewInviteCodeRepository(db.StdDB())
 	settingsRepo := repository.NewSystemSettingRepository(db.StdDB())
@@ -65,6 +66,7 @@ func main() {
 	authHandler := handlers.NewAuthHandler(userRepo, inviteCodeRepo, jwtConfig)
 	flashcardHandler := handlers.NewFlashcardHandler(flashcardRepo)
 	examPaperHandler := handlers.NewExamPaperHandler(examPaperRepo)
+	examStatsHandler := handlers.NewExamStatsHandler(examStatsRepo)
 	adminHandler := handlers.NewAdminHandler(adminRepo, inviteCodeRepo)
 	settingsHandler := handlers.NewSettingsHandler(settingsRepo)
 
@@ -169,6 +171,14 @@ func main() {
 	examPapers.Get("/", examPaperHandler.ListPapers)
 	examPapers.Get("/:id", examPaperHandler.GetPaper)
 	examPapers.Delete("/:id", examPaperHandler.DeletePaper)
+
+	// Exam Stats routes (all protected)
+	examStats := v1.Group("/exam-stats", middleware.Protected(jwtConfig))
+	examStats.Post("/", examStatsHandler.CreateExamStats)
+	examStats.Get("/:statsId", examStatsHandler.GetExamStats)
+	examStats.Get("/paper/:paperId", examStatsHandler.GetExamStatsByPaper)
+	examStats.Get("/user/all", examStatsHandler.GetUserExamStats)
+	examStats.Get("/:statsId/wrong-questions", examStatsHandler.GetWrongQuestions)
 
 	// Admin routes (protected + admin only)
 	admin := v1.Group("/admin", middleware.Protected(jwtConfig), middleware.AdminOnly())

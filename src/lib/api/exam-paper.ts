@@ -90,6 +90,58 @@ export interface CreateExamPaperRequest {
   }[]
 }
 
+// Exam Stats Types
+export interface ExamQuestionStats {
+  id: string
+  exam_stats_id: string
+  question_id: string
+  question_number: number
+  section_title: string
+  is_answered: boolean
+  is_correct: boolean | null
+  ai_score: number | null
+  marks: number
+  earned_marks: number
+  created_at: string
+}
+
+export interface ExamStats {
+  id: string
+  user_id: string
+  paper_id: string
+  total_questions: number
+  answered: number
+  correct: number
+  wrong: number
+  total_marks: number
+  earned_marks: number
+  percentage: number | null
+  completed_at: string
+  created_at: string
+  questions?: ExamQuestionStats[]
+}
+
+export interface CreateExamStatsRequest {
+  paper_id: string
+  total_questions: number
+  answered: number
+  correct: number
+  wrong: number
+  total_marks: number
+  earned_marks: number
+  percentage?: number
+  questions: {
+    question_id: string
+    question_number: number
+    section_title: string
+    is_answered: boolean
+    is_correct: boolean | null
+    ai_score: number | null
+    marks: number
+    earned_marks: number
+  }[]
+}
+
 /**
  * Make authenticated API request
  */

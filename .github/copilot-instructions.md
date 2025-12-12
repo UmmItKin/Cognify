@@ -1222,6 +1222,31 @@ const handleAIGrade = async (question) => {
 }
 ```
 
+### Stats Persistence
+
+**Auto-Save on Stats View:**
+- When switching to stats view, automatically saves exam stats to database
+- Captures:
+  - Overall performance (score, correct/wrong/unanswered counts)
+  - Per-question metrics (marks, earned marks, AI scores)
+  - User ID, paper ID, completion timestamp
+- Silent error handling (doesn't disrupt user experience if save fails)
+- Only saves once per exam attempt
+
+**API Endpoints:**
+```
+POST   /api/v1/exam-stats              # Save exam stats
+GET    /api/v1/exam-stats/:statsId     # Retrieve specific stats
+GET    /api/v1/exam-stats/paper/:paperId  # All attempts for a paper
+GET    /api/v1/exam-stats/user/all     # User's exam history
+GET    /api/v1/exam-stats/:statsId/wrong-questions  # Questions answered incorrectly
+```
+
+**Frontend Integration:**
+- `examStatsApi.saveStats(request)` - Save exam attempt
+- Auto-called on stats view switch with useEffect
+- Stats object structure: `{ totalQuestions, answered, correct, wrong, totalMarks, earnedMarks, byQuestion[] }`
+
 ### Database Schema
 
 ```sql
@@ -1266,6 +1291,37 @@ CREATE TABLE exam_questions (
     position INTEGER DEFAULT 0,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Exam session stats (overall performance for a paper attempt)
+CREATE TABLE exam_stats (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    paper_id UUID REFERENCES exam_paper_sets(id) ON DELETE CASCADE,
+    total_questions INTEGER NOT NULL,
+    answered INTEGER NOT NULL DEFAULT 0,
+    correct INTEGER NOT NULL DEFAULT 0,
+    wrong INTEGER NOT NULL DEFAULT 0,
+    total_marks INTEGER NOT NULL,
+    earned_marks INTEGER NOT NULL DEFAULT 0,
+    percentage DECIMAL(5,2) DEFAULT 0,
+    completed_at TIMESTAMPTZ DEFAULT NOW(),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Individual question performance (for each question answered)
+CREATE TABLE exam_question_stats (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    exam_stats_id UUID REFERENCES exam_stats(id) ON DELETE CASCADE,
+    question_id UUID REFERENCES exam_questions(id) ON DELETE CASCADE,
+    question_number INTEGER NOT NULL,
+    section_title VARCHAR(255) NOT NULL,
+    is_answered BOOLEAN DEFAULT FALSE,
+    is_correct BOOLEAN,
+    ai_score INTEGER,  -- 0-100 for essay/short-answer, NULL for MCQ/TF
+    marks INTEGER NOT NULL,
+    earned_marks INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
 ```
 
 ### API Endpoints
@@ -1282,7 +1338,22 @@ POST /api/v1/exam-papers
 
 // Delete exam paper
 DELETE /api/v1/exam-papers/:id
-```
+
+// Save exam stats
+POST /api/v1/exam-stats
+Body: { paper_id, total_questions, answered, correct, wrong, total_marks, earned_marks, percentage?, questions[] }
+
+// Get exam stats by ID
+GET /api/v1/exam-stats/:statsId
+
+// Get all attempts for a specific paper
+GET /api/v1/exam-stats/paper/:paperId
+
+// Get all exam stats for user
+GET /api/v1/exam-stats/user/all
+
+// Get incorrectly answered questions for supplementary content
+GET /api/v1/exam-stats/:statsId/wrong-questions
 
 ---
 
@@ -1764,6 +1835,97 @@ const openDeleteDialog = (id: string) => {
 
 ---
 
+### 11. React Hooks Order Violation - Conditional Hook Calls
+
+**Error**: "React has detected a change in the order of Hooks called by ExamPaperViewer"
+
+**Symptoms**: 
+```
+32. undefined                 useEffect
+   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Uncaught Error: Rendered more hooks than during the previous render.
+```
+
+**Root Cause**: Hooks were called conditionally inside other hooks or in conditional render paths.
+
+**Issue - Example 1 (Conditional inside useEffect)**:
+```typescript
+// WRONG - Conditional hook call
+useEffect(() => {
+  if (viewMode === "stats" && !statsSaved && paper && id) {
+    const saveStats = async () => {
+      // ... logic
+    }
+    saveStats()
+  }
+}, [viewMode, statsSaved, paper, id, stats])
+```
+
+**Correct Solution - Move condition to hook body**:
+```typescript
+// CORRECT - Condition is inside hook body, not wrapping the hook
+useEffect(() => {
+  const saveStatsToDatabase = async () => {
+    if (viewMode !== "stats" || statsSaved || !paper || !id) {
+      return  // Early return, not conditional hook
+    }
+    
+    try {
+      // ... save logic
+    } catch (error) {
+      console.error("Failed to save exam stats:", error)
+    }
+  }
+
+  saveStatsToDatabase()
+}, [viewMode, statsSaved, paper, id, stats])
+```
+
+**Issue - Example 2 (useCallback as hook in conditional)**:
+```typescript
+// WRONG - This was the original issue
+// calculateStats was useCallback which IS a hook
+const calculateStats = useCallback(() => {
+  // ...
+}, [allQuestions, userAnswers])
+
+// Then later using it conditionally
+if (viewMode === "stats") {
+  // calculateStats hook may or may not have been called based on render path
+}
+```
+
+**Correct Solution - Convert to regular function**:
+```typescript
+// CORRECT - Regular function, not a hook
+const calculateStats = () => {
+  const stats = {
+    totalQuestions: allQuestions.length,
+    // ...
+  }
+  return stats
+}
+
+const stats = calculateStats()  // Can be called anywhere, no hook rules
+```
+
+**Why This Matters**:
+- React maintains an internal list of hooks for each component
+- This list must be in the same order on every render
+- Conditional hooks can change the order between renders
+- This breaks React's hook reconciliation
+
+**Prevention Rules**:
+1. ✅ Always call hooks at the top level of component (not in conditionals, loops, or nested functions)
+2. ✅ Always call hooks in the same order on every render
+3. ✅ If you need conditional logic, put it INSIDE the hook (early returns), not around it
+4. ✅ If a function doesn't use hooks, convert it to a regular function
+5. ✅ Use ESLint rule `eslint-plugin-react-hooks` to catch violations
+
+**Lesson**: React hooks have strict ordering rules. When in doubt, move conditionals inside hooks rather than wrapping hooks in conditions.
+
+---
+
 ## Development Best Practices (Derived from Errors)
 
 ### When Adding New Features
@@ -1791,6 +1953,39 @@ const openDeleteDialog = (id: string) => {
 - ✅ Add programmatic validation loops
 - ✅ Retry 2-3 times if count doesn't match
 - ✅ Don't rely solely on prompt instructions for critical requirements
+
+### React Hooks Best Practices
+
+**Memoization for Calculated Values**:
+- ✅ Use `useMemo()` for expensive calculations that are dependencies of other hooks
+- ✅ Example: If you calculate stats and use them in a useEffect dependency array, memoize the stats object
+- ✅ This prevents unnecessary hook re-execution when the calculated value hasn't actually changed
+
+**Problem Pattern**:
+```typescript
+// WRONG - stats object is new every render
+const stats = calculateStats()  // New reference every render
+useEffect(() => {
+  saveStats(stats)  // Triggers on every render
+}, [stats])
+// Result: Hook dependency changes cause unnecessary re-renders and potential hook order issues
+```
+
+**Solution Pattern**:
+```typescript
+// CORRECT - memoize stats to only recalculate when actual data changes
+const stats = useMemo(() => {
+  return {
+    totalQuestions: allQuestions.length,
+    correct: userAnswers.filter(a => a.isCorrect).length,
+    // ... more properties
+  }
+}, [userAnswers, allQuestions])
+
+useEffect(() => {
+  saveStats(stats)  // Only re-runs when stats value actually changes
+}, [stats])
+```
 
 ### Database Best Practices
 

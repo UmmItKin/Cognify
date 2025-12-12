@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react"
+import { useState, useEffect, useCallback, useRef, useMemo } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
@@ -6,6 +6,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Icon } from "@iconify/react"
 import { getExamPaper, type ExamPaperSet, type ExamQuestion } from "@/lib/api/exam-paper"
 import { getGeminiKey, getGeminiExamModel } from "@/lib/api/settings"
+import { examStatsApi } from "@/lib/api/exam-stats"
 import { GoogleGenAI } from "@google/genai"
 
 interface UserAnswer {
@@ -29,6 +30,10 @@ export function ExamPaperViewer() {
   // View mode: "practice" or "stats"
   const [viewMode, setViewMode] = useState<"practice" | "stats">("practice")
   
+  // Track if stats have been saved
+  const [statsSaved, setStatsSaved] = useState(false)
+  const [isSavingStats, setIsSavingStats] = useState(false)
+  
   // Sidebar state
   const [showSidebar, setShowSidebar] = useState(true)
   
@@ -46,17 +51,66 @@ export function ExamPaperViewer() {
   const touchStartX = useRef<number>(0)
   const touchEndX = useRef<number>(0)
 
-  // Flatten all questions with section info
-  const allQuestions: Array<{ question: ExamQuestion; sectionTitle: string; marks: number }> = []
-  paper?.sections?.forEach(section => {
-    section.questions?.forEach(q => {
-      allQuestions.push({
-        question: q,
-        sectionTitle: section.title,
-        marks: section.marks_per_question,
+  // Flatten all questions with section info (memoized to prevent recalculation)
+  const allQuestions = useMemo(() => {
+    const questions: Array<{ question: ExamQuestion; sectionTitle: string; marks: number }> = []
+    paper?.sections?.forEach(section => {
+      section.questions?.forEach(q => {
+        questions.push({
+          question: q,
+          sectionTitle: section.title,
+          marks: section.marks_per_question,
+        })
       })
     })
-  })
+    return questions
+  }, [paper])
+
+  // Calculate statistics with memoization to prevent unnecessary recalculations
+  // (Must be above any early returns to keep hook order stable.)
+  const stats = useMemo(() => {
+    const calculatedStats = {
+      totalQuestions: allQuestions.length,
+      answered: 0,
+      correct: 0,
+      wrong: 0,
+      totalMarks: 0,
+      earnedMarks: 0,
+      byQuestion: allQuestions.map((q, idx) => {
+        const answer = userAnswers[q.question.id]
+        const marks = q.marks
+        let earnedMarks = 0
+
+        if (answer?.isCorrect === true) {
+          earnedMarks = marks
+        } else if (answer?.aiScore !== undefined && answer.aiScore !== null) {
+          earnedMarks = Math.round((answer.aiScore / 100) * marks)
+        }
+
+        return {
+          number: idx + 1,
+          sectionTitle: q.sectionTitle,
+          question: q.question,
+          answered: answer?.answer !== null,
+          correct: answer?.isCorrect === true,
+          wrong: answer?.isCorrect === false,
+          aiScore: answer?.aiScore,
+          marks,
+          earnedMarks,
+        }
+      }),
+    }
+
+    calculatedStats.byQuestion.forEach(q => {
+      calculatedStats.totalMarks += q.marks
+      calculatedStats.earnedMarks += q.earnedMarks
+      if (q.answered) calculatedStats.answered++
+      if (q.correct) calculatedStats.correct++
+      if (q.wrong) calculatedStats.wrong++
+    })
+
+    return calculatedStats
+  }, [allQuestions, userAnswers])
 
   const currentQ = allQuestions[currentQuestionIndex]
   const totalQuestions = allQuestions.length
@@ -260,21 +314,6 @@ Respond ONLY with this JSON (no markdown, no code blocks):
   }
 
   // Calculate score
-  const calculateScore = () => {
-    let correct = 0
-    let answered = 0
-    
-    allQuestions.forEach(({ question }) => {
-      const ua = userAnswers[question.id]
-      if (ua?.answer !== null && ua?.answer !== undefined) {
-        answered++
-        if (ua.isCorrect) correct++
-      }
-    })
-    
-    return { correct, answered, total: totalQuestions }
-  }
-
   // Generate PDF
   const downloadPDF = useCallback((includeAnswers: boolean) => {
     if (!paper) return
@@ -437,6 +476,50 @@ Respond ONLY with this JSON (no markdown, no code blocks):
     toast.success("Print dialog opened")
   }, [paper])
 
+  // Save stats to database when switching to stats view
+  // (Must be above any early returns to keep hook order stable.)
+  useEffect(() => {
+    const saveStatsToDatabase = async () => {
+      if (viewMode !== "stats" || statsSaved || !paper || !id) {
+        return
+      }
+
+      try {
+        setIsSavingStats(true)
+
+        const saveRequest = {
+          paper_id: id,
+          total_questions: stats.totalQuestions,
+          answered: stats.answered,
+          correct: stats.correct,
+          wrong: stats.wrong,
+          total_marks: stats.totalMarks,
+          earned_marks: stats.earnedMarks,
+          percentage: stats.totalMarks > 0 ? Math.round((stats.earnedMarks / stats.totalMarks) * 100) : 0,
+          questions: stats.byQuestion.map(q => ({
+            question_id: q.question.id,
+            question_number: q.number,
+            section_title: q.sectionTitle,
+            is_answered: q.answered,
+            is_correct: q.correct ? true : q.wrong ? false : null,
+            ai_score: q.aiScore || null,
+            marks: q.marks,
+            earned_marks: q.earnedMarks,
+          })),
+        }
+
+        await examStatsApi.saveStats(saveRequest)
+        setStatsSaved(true)
+      } catch (error) {
+        console.error("Failed to save exam stats:", error)
+      } finally {
+        setIsSavingStats(false)
+      }
+    }
+
+    saveStatsToDatabase()
+  }, [viewMode, statsSaved, paper, id, stats])
+
   if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
@@ -458,7 +541,6 @@ Respond ONLY with this JSON (no markdown, no code blocks):
   }
 
   const answerState = getCurrentAnswerState()
-  const score = calculateScore()
   const q = currentQ.question
 
   // Navigate to specific question
@@ -521,17 +603,17 @@ Respond ONLY with this JSON (no markdown, no code blocks):
             <div className="text-sm space-y-2">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Progress</span>
-                <span>{score.answered}/{totalQuestions}</span>
+                <span>{stats.answered}/{totalQuestions}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Correct</span>
-                <span className="text-green-400">{score.correct}</span>
+                <span className="text-green-400">{stats.correct}</span>
               </div>
-              {score.answered > 0 && (
+              {stats.answered > 0 && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Score</span>
-                  <span className={score.correct / score.answered >= 0.7 ? "text-green-400" : "text-amber-400"}>
-                    {Math.round((score.correct / score.answered) * 100)}%
+                  <span className={stats.correct / stats.answered >= 0.7 ? "text-green-400" : "text-amber-400"}>
+                    {Math.round((stats.correct / stats.answered) * 100)}%
                   </span>
                 </div>
               )}
@@ -541,53 +623,6 @@ Respond ONLY with this JSON (no markdown, no code blocks):
       </div>
     )
   }
-
-  // Calculate statistics (regular function, not useCallback)
-  const calculateStats = () => {
-    const stats = {
-      totalQuestions: allQuestions.length,
-      answered: 0,
-      correct: 0,
-      wrong: 0,
-      totalMarks: 0,
-      earnedMarks: 0,
-      byQuestion: allQuestions.map((q, idx) => {
-        const answer = userAnswers[q.question.id]
-        const marks = q.marks
-        let earnedMarks = 0
-        
-        if (answer?.isCorrect === true) {
-          earnedMarks = marks
-        } else if (answer?.aiScore !== undefined && answer.aiScore !== null) {
-          earnedMarks = Math.round((answer.aiScore / 100) * marks)
-        }
-        
-        return {
-          number: idx + 1,
-          sectionTitle: q.sectionTitle,
-          question: q.question,
-          answered: answer?.answer !== null,
-          correct: answer?.isCorrect === true,
-          wrong: answer?.isCorrect === false,
-          aiScore: answer?.aiScore,
-          marks,
-          earnedMarks,
-        }
-      }),
-    }
-    
-    stats.byQuestion.forEach(q => {
-      stats.totalMarks += q.marks
-      stats.earnedMarks += q.earnedMarks
-      if (q.answered) stats.answered++
-      if (q.correct) stats.correct++
-      if (q.wrong) stats.wrong++
-    })
-    
-    return stats
-  }
-
-  const stats = calculateStats()
 
   // Stats view
   if (viewMode === "stats") {
@@ -717,7 +752,7 @@ Respond ONLY with this JSON (no markdown, no code blocks):
             <div>
               <h2 className="text-lg font-semibold line-clamp-1">{paper.title}</h2>
               <p className="text-xs text-muted-foreground">
-                {score.correct}/{score.answered} correct • {totalQuestions} questions
+                {stats.correct}/{stats.answered} correct • {totalQuestions} questions
               </p>
             </div>
           </div>

@@ -113,7 +113,8 @@ export function ExamPaperGenerator() {
   const [questionCount, setQuestionCount] = useState<number>(20)
   const [totalMarks, setTotalMarks] = useState<number>(100)
   const [difficulty, setDifficulty] = useState<string>("medium")
-  const [pdfFiles, setPdfFiles] = useState<Array<{ name: string; base64: string }>>([])
+  // Store selected PDF files only. Convert to base64 ONLY when generating.
+  const [pdfFiles, setPdfFiles] = useState<File[]>([])
   const [showAnswers, setShowAnswers] = useState(false)
   
   // Practice mode state
@@ -208,34 +209,13 @@ export function ExamPaperGenerator() {
       return
     }
 
-    toast.info(`Processing ${pdfFilesArray.length} PDF file(s)...`, { description: "This may take a moment" })
-
-    try {
-      const processedFiles = await Promise.all(
-        pdfFilesArray.map(async (file) => {
-          return new Promise<{ name: string; base64: string }>((resolve, reject) => {
-            const reader = new FileReader()
-            reader.onload = (event) => {
-              const base64 = event.target?.result as string
-              const base64Data = base64.split(",")[1]
-              resolve({ name: file.name, base64: base64Data })
-            }
-            reader.onerror = () => reject(new Error(`Failed to read ${file.name}`))
-            reader.readAsDataURL(file)
-          })
-        })
-      )
-
-      setPdfFiles(processedFiles)
-      setInputText("")
-      toast.success(`${processedFiles.length} PDF file(s) loaded`, {
-        description: processedFiles.map(f => f.name).join(", ")
-      })
-    } catch (error) {
-      toast.error("Failed to process PDFs", {
-        description: error instanceof Error ? error.message : "Please try again"
-      })
-    }
+    // IMPORTANT: Do not process/read PDFs on upload.
+    // Only select them here, then convert to base64 on Generate.
+    setPdfFiles(pdfFilesArray)
+    setInputText("")
+    toast.success(`${pdfFilesArray.length} PDF file(s) selected`, {
+      description: pdfFilesArray.map((f) => f.name).join(", "),
+    })
 
     e.target.value = ""
   }, [])
@@ -263,6 +243,18 @@ export function ExamPaperGenerator() {
     setShowAnswers(false)
 
     try {
+      const readPdfAsBase64 = (file: File) =>
+        new Promise<{ name: string; base64: string }>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = (event) => {
+            const base64 = event.target?.result as string
+            const base64Data = base64.split(",")[1]
+            resolve({ name: file.name, base64: base64Data })
+          }
+          reader.onerror = () => reject(new Error(`Failed to read ${file.name}`))
+          reader.readAsDataURL(file)
+        })
+
       const difficultyLabel = DIFFICULTY_LEVELS.find(d => d.id === difficulty)?.label || "Medium"
       const settingsText = `SETTINGS (MUST FOLLOW EXACTLY):
 - Number of questions: ${questionCount} (YOU MUST GENERATE EXACTLY ${questionCount} QUESTIONS TOTAL)
@@ -285,12 +277,14 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
       
       let contents
       if (pdfFiles.length > 0) {
+        toast.info(`Processing ${pdfFiles.length} PDF file(s)...`, { description: "This may take a moment" })
+        const processedPdfFiles = await Promise.all(pdfFiles.map(readPdfAsBase64))
         contents = [
           {
             role: "user",
             parts: [
               { text: `${examPaperPrompt}\n\n${settingsText}${focusAreasText}\n\nGenerate an exam paper from the following PDF document(s).${questionCountReminder}` },
-              ...pdfFiles.map(pdf => ({
+              ...processedPdfFiles.map((pdf) => ({
                 inlineData: {
                   mimeType: "application/pdf",
                   data: pdf.base64,
@@ -434,7 +428,7 @@ Return ONLY the JSON array, nothing else.`
               total_marks: parsed.totalMarks,
               difficulty: difficultyLabel,
               source_type: pdfFiles.length > 0 ? "pdf" : "text",
-              source_name: pdfFiles.length > 0 ? pdfFiles.map(f => f.name).join(", ") : undefined,
+              source_name: pdfFiles.length > 0 ? pdfFiles.map((f) => f.name).join(", ") : undefined,
               sections: parsed.sections.map((section) => ({
                 title: section.title,
                 description: section.description,
@@ -1037,7 +1031,7 @@ Return ONLY the JSON array, nothing else.`
                       <Icon icon="lucide:file-text" className="size-5 text-primary" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{pdf.name}</p>
-                        <p className="text-xs text-muted-foreground">PDF loaded</p>
+                        <p className="text-xs text-muted-foreground">PDF selected (will be processed on Generate)</p>
                       </div>
                       <Button
                         variant="ghost"

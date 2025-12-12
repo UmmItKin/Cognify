@@ -377,6 +377,8 @@ All prompts MUST include anti-prompt-injection rules at the top:
 - `cn()` from `@/lib/utils` for conditional classes
 - `toast.success()` / `toast.error()` from sonner
 - `suppressHydrationWarning` on localStorage-dependent elements
+- **ALL UI text MUST be in English** (not Chinese)
+- **Update this copilot-instructions.md file** whenever you implement new features or fix significant bugs
 
 ## localStorage Keys
 
@@ -1010,7 +1012,7 @@ Located at `/exam-paper` → `src/components/features/exam/ExamPaperGenerator.ts
   - Each PDF file limited to 50MB
   - Files are processed in parallel with `Promise.all()`
   - UI displays all uploaded files with individual remove buttons
-  - Hint shown: "提示：你可以將多份 PDF 合為一份可以更聰明地分析內容。"
+  - Hint shown: "Tip: Merging multiple PDFs into one can help the AI analyze content more intelligently."
 - **Configurable Settings**:
   - Question count: 10, 15, 20, 30, 40, 50
   - Total marks: 50, 100, 150, 200
@@ -1093,7 +1095,8 @@ contents = [
 **UI Features:**
 - Shows all uploaded files in a list
 - Each file has individual remove button
-- Blue hint box: "提示：你可以將多份 PDF 合為一份可以更聰明地分析內容。"
+- Blue hint box: "Tip: Merging multiple PDFs into one can help the AI analyze content more intelligently."
+  - **Always visible** (displays before file upload, not after)
 - Source name saved as comma-separated list: `file1.pdf, file2.pdf`
 
 ### Output JSON Structure

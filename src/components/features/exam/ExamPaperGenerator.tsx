@@ -111,7 +111,7 @@ export function ExamPaperGenerator() {
   const [questionCount, setQuestionCount] = useState<number>(20)
   const [totalMarks, setTotalMarks] = useState<number>(100)
   const [difficulty, setDifficulty] = useState<string>("medium")
-  const [pdfFile, setPdfFile] = useState<{ name: string; base64: string } | null>(null)
+  const [pdfFiles, setPdfFiles] = useState<Array<{ name: string; base64: string }>>([])
   const [showAnswers, setShowAnswers] = useState(false)
   
   // Practice mode state
@@ -167,52 +167,73 @@ export function ExamPaperGenerator() {
 
   // File upload handler
   const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const files = e.target.files
+    if (!files || files.length === 0) return
 
+    const file = files[0]
+
+    // Handle text files (single file only)
     if (file.type === "text/plain" || file.name.endsWith(".txt") || file.name.endsWith(".md")) {
       const text = await file.text()
       setInputText(text)
-      setPdfFile(null)
+      setPdfFiles([])
       toast.success("File loaded")
-    } else if (file.type === "application/pdf") {
-      const maxSize = 50 * 1024 * 1024
-      if (file.size > maxSize) {
-        toast.error("PDF too large", { description: "Maximum file size is 50 MB" })
-        e.target.value = ""
-        return
-      }
-
-      toast.info("Processing PDF...", { description: "This may take a moment" })
-      
-      try {
-        const reader = new FileReader()
-        reader.onload = (event) => {
-          const base64 = event.target?.result as string
-          const base64Data = base64.split(",")[1]
-          setPdfFile({ name: file.name, base64: base64Data })
-          setInputText("")
-          toast.success("PDF loaded", { description: file.name })
-        }
-        reader.onerror = () => {
-          toast.error("Failed to read PDF", { description: "Please try again" })
-        }
-        reader.readAsDataURL(file)
-      } catch (error) {
-        toast.error("Failed to process PDF", { 
-          description: error instanceof Error ? error.message : "Unknown error" 
-        })
-      }
-    } else {
-      toast.error("Unsupported file type", { description: "Please upload TXT, MD, or PDF files" })
+      e.target.value = ""
+      return
     }
+
+    // Handle PDF files (can upload multiple)
+    const pdfFilesArray = Array.from(files).filter(f => f.type === "application/pdf")
     
+    if (pdfFilesArray.length === 0) {
+      toast.error("Unsupported file type", { description: "Please upload PDF, TXT, or MD files" })
+      e.target.value = ""
+      return
+    }
+
+    const maxSize = 50 * 1024 * 1024
+    const oversizedFiles = pdfFilesArray.filter(f => f.size > maxSize)
+    if (oversizedFiles.length > 0) {
+      toast.error("PDF too large", { description: `Maximum file size is 50 MB per file` })
+      e.target.value = ""
+      return
+    }
+
+    toast.info(`Processing ${pdfFilesArray.length} PDF file(s)...`, { description: "This may take a moment" })
+
+    try {
+      const processedFiles = await Promise.all(
+        pdfFilesArray.map(async (file) => {
+          return new Promise<{ name: string; base64: string }>((resolve, reject) => {
+            const reader = new FileReader()
+            reader.onload = (event) => {
+              const base64 = event.target?.result as string
+              const base64Data = base64.split(",")[1]
+              resolve({ name: file.name, base64: base64Data })
+            }
+            reader.onerror = () => reject(new Error(`Failed to read ${file.name}`))
+            reader.readAsDataURL(file)
+          })
+        })
+      )
+
+      setPdfFiles(processedFiles)
+      setInputText("")
+      toast.success(`${processedFiles.length} PDF file(s) loaded`, {
+        description: processedFiles.map(f => f.name).join(", ")
+      })
+    } catch (error) {
+      toast.error("Failed to process PDFs", {
+        description: error instanceof Error ? error.message : "Please try again"
+      })
+    }
+
     e.target.value = ""
   }, [])
 
   // Generate exam paper
   const generateExamPaper = async () => {
-    if (!inputText.trim() && !pdfFile) {
+    if (!inputText.trim() && pdfFiles.length === 0) {
       toast.warning("Please provide some content")
       return
     }
@@ -253,18 +274,18 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
       const questionCountReminder = `\n\nREMINDER: You MUST generate EXACTLY ${questionCount} questions total. Count them before outputting!`
       
       let contents
-      if (pdfFile) {
+      if (pdfFiles.length > 0) {
         contents = [
           {
             role: "user",
             parts: [
-              { text: `${examPaperPrompt}\n\n${settingsText}\n\nGenerate an exam paper from the following PDF document.${questionCountReminder}` },
-              {
+              { text: `${examPaperPrompt}\n\n${settingsText}\n\nGenerate an exam paper from the following PDF document(s).${questionCountReminder}` },
+              ...pdfFiles.map(pdf => ({
                 inlineData: {
                   mimeType: "application/pdf",
-                  data: pdfFile.base64,
+                  data: pdf.base64,
                 },
-              },
+              })),
             ],
           },
         ]
@@ -321,7 +342,7 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
           // Use a simpler prompt that returns questions directly in an array
           const supplementPrompt = `Generate exactly ${needed} exam questions as a JSON array.
 
-Topic/Content: ${pdfFile ? "Based on the uploaded document" : inputText.substring(0, 1000)}
+Topic/Content: ${pdfFiles.length > 0 ? "Based on the uploaded document(s)" : inputText.substring(0, 1000)}
 
 Return ONLY a JSON array of question objects (no wrapper object, no markdown):
 [
@@ -402,8 +423,8 @@ Return ONLY the JSON array, nothing else.`
               duration: parsed.duration,
               total_marks: parsed.totalMarks,
               difficulty: difficultyLabel,
-              source_type: pdfFile ? "pdf" : "text",
-              source_name: pdfFile?.name,
+              source_type: pdfFiles.length > 0 ? "pdf" : "text",
+              source_name: pdfFiles.length > 0 ? pdfFiles.map(f => f.name).join(", ") : undefined,
               sections: parsed.sections.map((section) => ({
                 title: section.title,
                 description: section.description,
@@ -978,38 +999,50 @@ Return ONLY the JSON array, nothing else.`
                 <Icon icon="lucide:upload" className="size-8 text-muted-foreground group-hover:text-primary transition-colors" />
                 <div className="text-center">
                   <p className="font-medium">Upload your notes</p>
-                  <p className="text-sm text-muted-foreground">TXT, MD, or PDF files (max 50MB)</p>
+                  <p className="text-sm text-muted-foreground">TXT, MD, or PDF files (max 50MB per file)</p>
+                  <p className="text-xs text-muted-foreground mt-1">支援多個 PDF 檔案上傳</p>
                 </div>
                 <input
                   type="file"
                   accept=".txt,.md,.pdf"
+                  multiple
                   onChange={handleFileUpload}
                   className="hidden"
                 />
               </label>
               
-              {/* Show loaded PDF */}
-              {pdfFile && (
-                <div className="mt-3 flex items-center gap-2 p-3 rounded-lg bg-primary/10 border border-primary/20">
-                  <Icon icon="lucide:file-text" className="size-5 text-primary" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{pdfFile.name}</p>
-                    <p className="text-xs text-muted-foreground">PDF loaded</p>
+              {/* Show loaded PDFs */}
+              {pdfFiles.length > 0 && (
+                <div className="mt-3 space-y-2">
+                  {pdfFiles.map((pdf, index) => (
+                    <div key={index} className="flex items-center gap-2 p-3 rounded-lg bg-primary/10 border border-primary/20">
+                      <Icon icon="lucide:file-text" className="size-5 text-primary" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{pdf.name}</p>
+                        <p className="text-xs text-muted-foreground">PDF loaded</p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 shrink-0"
+                        onClick={() => setPdfFiles(prev => prev.filter((_, i) => i !== index))}
+                      >
+                        <Icon icon="lucide:x" className="size-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                    <Icon icon="lucide:lightbulb" className="size-4 text-blue-500 shrink-0 mt-0.5" />
+                    <p className="text-xs text-blue-600 dark:text-blue-400">
+                      <strong>提示：</strong>你可以將多份 PDF 合為一份可以更聰明地分析內容。
+                    </p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-8 shrink-0"
-                    onClick={() => setPdfFile(null)}
-                  >
-                    <Icon icon="lucide:x" className="size-4" />
-                  </Button>
                 </div>
               )}
             </div>
 
             {/* Text Input */}
-            {!pdfFile && (
+            {pdfFiles.length === 0 && (
               <textarea
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
@@ -1069,7 +1102,7 @@ Return ONLY the JSON array, nothing else.`
             {/* Generate Button */}
             <Button 
               onClick={generateExamPaper} 
-              disabled={isLoading || (!inputText.trim() && !pdfFile)}
+              disabled={isLoading || (!inputText.trim() && pdfFiles.length === 0)}
               className="w-full"
               size="lg"
             >
@@ -1086,7 +1119,7 @@ Return ONLY the JSON array, nothing else.`
               )}
             </Button>
 
-            {inputText.trim() && !pdfFile && (
+            {inputText.trim() && pdfFiles.length === 0 && (
               <p className="text-xs text-muted-foreground text-center mt-2">
                 {inputText.length} characters
               </p>

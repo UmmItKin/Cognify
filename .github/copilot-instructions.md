@@ -1006,6 +1006,11 @@ Located at `/exam-paper` → `src/components/features/exam/ExamPaperGenerator.ts
 ### Features
 
 - **PDF/Text Input** - Upload lecture notes (PDF, TXT, MD) or paste text
+  - **Multi-file PDF Upload** - Supports uploading multiple PDF files at once
+  - Each PDF file limited to 50MB
+  - Files are processed in parallel with `Promise.all()`
+  - UI displays all uploaded files with individual remove buttons
+  - Hint shown: "提示：你可以將多份 PDF 合為一份可以更聰明地分析內容。"
 - **Configurable Settings**:
   - Question count: 10, 15, 20, 30, 40, 50
   - Total marks: 50, 100, 150, 200
@@ -1040,6 +1045,56 @@ ExamPaperGenerator.tsx
 
 ### Prompt Location
 - `src/prompts/exam-paper-generator.md`
+
+### Multi-File PDF Upload Implementation
+
+The exam generator supports uploading multiple PDF files in a single session:
+
+```typescript
+// State uses array instead of single file
+const [pdfFiles, setPdfFiles] = useState<Array<{ name: string; base64: string }>>([])
+
+// File input allows multiple selection
+<input type="file" accept=".txt,.md,.pdf" multiple onChange={handleFileUpload} />
+
+// Process all PDFs in parallel
+const processedFiles = await Promise.all(
+  pdfFilesArray.map(async (file) => {
+    return new Promise<{ name: string; base64: string }>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = (event) => {
+        const base64 = event.target?.result as string
+        const base64Data = base64.split(",")[1]
+        resolve({ name: file.name, base64: base64Data })
+      }
+      reader.onerror = () => reject(new Error(`Failed to read ${file.name}`))
+      reader.readAsDataURL(file)
+    })
+  })
+)
+
+// Send all PDFs to Gemini API
+contents = [
+  {
+    role: "user",
+    parts: [
+      { text: prompt },
+      ...pdfFiles.map(pdf => ({
+        inlineData: {
+          mimeType: "application/pdf",
+          data: pdf.base64,
+        },
+      })),
+    ],
+  },
+]
+```
+
+**UI Features:**
+- Shows all uploaded files in a list
+- Each file has individual remove button
+- Blue hint box: "提示：你可以將多份 PDF 合為一份可以更聰明地分析內容。"
+- Source name saved as comma-separated list: `file1.pdf, file2.pdf`
 
 ### Output JSON Structure
 

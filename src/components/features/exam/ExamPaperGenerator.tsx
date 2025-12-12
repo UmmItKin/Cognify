@@ -3,6 +3,13 @@ import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
@@ -114,6 +121,13 @@ const QUESTION_TYPE_OPTIONS = [
 
 type QuestionTypeId = (typeof QUESTION_TYPE_OPTIONS)[number]["id"]
 
+type GenerationProgress = {
+  stage: string
+  detail?: string
+  generatedQuestions: number
+  targetQuestions: number
+}
+
 import examPaperPrompt from "@/prompts/exam-paper-generator.md?raw"
 
 export function ExamPaperGenerator() {
@@ -123,6 +137,12 @@ export function ExamPaperGenerator() {
   const [customFocusAreas, setCustomFocusAreas] = useState("")
   const [examPaper, setExamPaper] = useState<ExamPaper | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [generationProgress, setGenerationProgress] = useState<GenerationProgress>({
+    stage: "Preparing...",
+    detail: undefined,
+    generatedQuestions: 0,
+    targetQuestions: 20,
+  })
   const [viewMode, setViewMode] = useState<ViewMode>("input")
   const [questionCount, setQuestionCount] = useState<number>(20)
   const [totalMarks, setTotalMarks] = useState<number>(100)
@@ -299,6 +319,12 @@ export function ExamPaperGenerator() {
     }
 
     setIsLoading(true)
+    setGenerationProgress({
+      stage: "Preparing request...",
+      detail: undefined,
+      generatedQuestions: 0,
+      targetQuestions: questionCount,
+    })
     setExamPaper(null)
     setViewMode("input")
     setShowAnswers(false)
@@ -382,9 +408,16 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
 
       if (mockPdfFiles.length > 0) {
         toast.info(`Processing ${mockPdfFiles.length} mock PDF file(s)...`, { description: "This may take a moment" })
-        const processedMockPdfFiles = await Promise.all(mockPdfFiles.map(readPdfAsBase64))
-        parts.push({ text: `\n\nMOCK PAPER PDF(s) (PRIMARY TEMPLATE, DO NOT COPY): ${processedMockPdfFiles.length} PDF file(s) follow.` })
-        for (const pdf of processedMockPdfFiles) {
+        parts.push({ text: `\n\nMOCK PAPER PDF(s) (PRIMARY TEMPLATE, DO NOT COPY): ${mockPdfFiles.length} PDF file(s) follow.` })
+
+        for (let i = 0; i < mockPdfFiles.length; i++) {
+          const file = mockPdfFiles[i]
+          setGenerationProgress((p) => ({
+            ...p,
+            stage: "Processing mock paper PDFs...",
+            detail: `${i + 1}/${mockPdfFiles.length}: ${file.name}`,
+          }))
+          const pdf = await readPdfAsBase64(file)
           parts.push({ text: `MOCK PDF: ${pdf.name}` })
           parts.push({ inlineData: { mimeType: "application/pdf", data: pdf.base64 } })
         }
@@ -393,9 +426,16 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
       // Source content (LECTURE NOTES / MATERIALS)
       if (hasSourcePdfs) {
         toast.info(`Processing ${pdfFiles.length} PDF file(s)...`, { description: "This may take a moment" })
-        const processedPdfFiles = await Promise.all(pdfFiles.map(readPdfAsBase64))
-        parts.push({ text: `\n\nSOURCE DOCUMENTS (USE FOR CONTENT): ${processedPdfFiles.length} PDF file(s) follow.` })
-        for (const pdf of processedPdfFiles) {
+        parts.push({ text: `\n\nSOURCE DOCUMENTS (USE FOR CONTENT): ${pdfFiles.length} PDF file(s) follow.` })
+
+        for (let i = 0; i < pdfFiles.length; i++) {
+          const file = pdfFiles[i]
+          setGenerationProgress((p) => ({
+            ...p,
+            stage: "Processing source PDFs...",
+            detail: `${i + 1}/${pdfFiles.length}: ${file.name}`,
+          }))
+          const pdf = await readPdfAsBase64(file)
           parts.push({ text: `SOURCE PDF: ${pdf.name}` })
           parts.push({ inlineData: { mimeType: "application/pdf", data: pdf.base64 } })
         }
@@ -405,6 +445,12 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
       }
 
       const contents = [{ role: "user", parts }]
+
+      setGenerationProgress((p) => ({
+        ...p,
+        stage: "Generating exam paper...",
+        detail: "Waiting for Gemini response",
+      }))
       
       const response = await ai.models.generateContent({
         model: geminiModel,
@@ -412,6 +458,12 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
       })
       
       let content = response.text || ""
+
+      setGenerationProgress((p) => ({
+        ...p,
+        stage: "Parsing response...",
+        detail: undefined,
+      }))
 
       if (!content) {
         toast.error("No response from API")
@@ -435,6 +487,14 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
 
         // Count total questions
         let totalQuestions = parsed.sections.reduce((acc, s) => acc + s.questions.length, 0)
+
+        setGenerationProgress((p) => ({
+          ...p,
+          stage: "Generated initial questions",
+          detail: `${totalQuestions}/${questionCount} questions`,
+          generatedQuestions: totalQuestions,
+          targetQuestions: questionCount,
+        }))
         
         // If not enough questions, try to generate more
         const maxRetries = 3
@@ -444,6 +504,14 @@ IMPORTANT: Count all questions across all sections. The total MUST be exactly ${
           retryCount++
           const needed = questionCount - totalQuestions
           toast.info(`Generated ${totalQuestions}/${questionCount} questions, generating ${needed} more...`)
+
+          setGenerationProgress((p) => ({
+            ...p,
+            stage: `Generating more questions (attempt ${retryCount}/${maxRetries})...`,
+            detail: `Need ${needed} more questions`,
+            generatedQuestions: totalQuestions,
+            targetQuestions: questionCount,
+          }))
           
           const effectiveQuestionTypes: QuestionTypeId[] = selectedQuestionTypes.length
             ? selectedQuestionTypes
@@ -520,6 +588,13 @@ Return ONLY the JSON array, nothing else.`
               }
               
               totalQuestions = parsed.sections.reduce((acc, s) => acc + s.questions.length, 0)
+              setGenerationProgress((p) => ({
+                ...p,
+                stage: "Adding generated questions...",
+                detail: `${totalQuestions}/${questionCount} questions`,
+                generatedQuestions: totalQuestions,
+                targetQuestions: questionCount,
+              }))
               console.log(`Added ${supplementQuestions.length} questions, total now: ${totalQuestions}`)
             }
           } catch (supplementError) {
@@ -1094,8 +1169,60 @@ Return ONLY the JSON array, nothing else.`
     )
   }
 
+  const progressPercent =
+    generationProgress.targetQuestions > 0
+      ? Math.min(
+          100,
+          Math.round(
+            (generationProgress.generatedQuestions / generationProgress.targetQuestions) * 100
+          )
+        )
+      : 0
+  const hasDeterminateProgress = generationProgress.generatedQuestions > 0
+
   return (
     <div className="flex flex-col gap-4 h-full">
+      <Dialog open={isLoading}>
+        <DialogContent
+          showCloseButton={false}
+          onEscapeKeyDown={(e) => e.preventDefault()}
+          onPointerDownOutside={(e) => e.preventDefault()}
+          className="sm:max-w-xl"
+        >
+          <DialogHeader>
+            <DialogTitle className="text-xl">Generating exam paper</DialogTitle>
+            <DialogDescription>
+              {generationProgress.stage}
+              {generationProgress.detail ? ` — ${generationProgress.detail}` : ""}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex items-center gap-3">
+            <Spinner className="size-6" />
+            <div className="text-sm text-muted-foreground">
+              {hasDeterminateProgress
+                ? `Progress: ${generationProgress.generatedQuestions}/${generationProgress.targetQuestions} questions (${progressPercent}%)`
+                : `Target: ${generationProgress.targetQuestions} questions`}
+            </div>
+          </div>
+
+          <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+            {hasDeterminateProgress ? (
+              <div
+                className="h-full bg-primary transition-all"
+                style={{ width: `${progressPercent}%` }}
+              />
+            ) : (
+              <div className="h-full w-1/3 bg-primary/80 animate-pulse" />
+            )}
+          </div>
+
+          <div className="text-xs text-muted-foreground">
+            This can take a while for long notes or multiple PDFs.
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {viewMode === "input" ? (
         /* Input Screen */
         <div className="flex-1 flex flex-col items-center justify-center gap-6 py-8">

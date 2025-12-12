@@ -4,6 +4,16 @@ import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
 import { Icon } from "@iconify/react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { createExamPaper, getExamPaper, getExamPapers, type ExamPaperSet, type ExamQuestion } from "@/lib/api/exam-paper"
 import { getGeminiKey, getGeminiExamModel } from "@/lib/api/settings"
 import { examStatsApi } from "@/lib/api/exam-stats"
@@ -52,6 +62,8 @@ export function ExamPaperViewer() {
   // Supplementary practice generation
   const [isGeneratingSupplementary, setIsGeneratingSupplementary] = useState(false)
   const [lastSupplementaryPaperId, setLastSupplementaryPaperId] = useState<string | null>(null)
+  const [lastSupplementaryPaperTitle, setLastSupplementaryPaperTitle] = useState<string | null>(null)
+  const [supplementaryDialogOpen, setSupplementaryDialogOpen] = useState(false)
   
   // Sidebar state
   const [showSidebar, setShowSidebar] = useState(true)
@@ -140,6 +152,7 @@ export function ExamPaperViewer() {
       return
     }
     setLastSupplementaryPaperId(null)
+    setLastSupplementaryPaperTitle(null)
 
     const loadPaper = async () => {
       try {
@@ -499,6 +512,25 @@ Respond ONLY with this JSON (no markdown, no code blocks):
   const handleGenerateSupplementary = async () => {
     if (!paper || !id) return
 
+    const stripRePrefix = (title: string) => {
+      let t = title.trim()
+      // Remove repeated prefixes like: "Re1: ", "Re12 (Weakness Practice): ", etc.
+      // Run multiple times in case older titles got stacked.
+      for (let i = 0; i < 5; i++) {
+        const next = t
+          .replace(/^Re\d+\s*\(Weakness Practice\)\s*:\s*/i, "")
+          .replace(/^Weakness Practice\s*\(Re\d+\)\s*:\s*/i, "")
+          .replace(/^Re\d+\s*:\s*/i, "")
+          .trim()
+        if (next === t) break
+        t = next
+      }
+      return t
+    }
+
+    const rootPaperId = paper.source_type === "supplementary" && paper.source_name ? paper.source_name : id
+    const baseTitle = stripRePrefix(paper.title)
+
     const wrongQuestions = stats.byQuestion.filter(q => q.wrong)
     if (wrongQuestions.length === 0) {
       toast.error("No wrong questions", {
@@ -578,13 +610,13 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
       let existingCount = 0
       try {
         const list = await getExamPapers(200, 0)
-        existingCount = (list.papers || []).filter(p => p.source_type === "supplementary" && p.source_name === id).length
+        existingCount = (list.papers || []).filter(p => p.source_type === "supplementary" && p.source_name === rootPaperId).length
       } catch {
         // Non-fatal: fallback to Re1 if listing fails
       }
 
       const reNumber = existingCount + 1
-      const title = `Re${reNumber}: ${paper.title}`
+      const title = `Re${reNumber} (Weakness Practice): ${baseTitle}`
 
       const normalizedQuestions = questions.slice(0, targetCount).map((q) => ({
         type: String(q.type || "short-answer"),
@@ -603,7 +635,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
         total_marks: normalizedQuestions.length,
         difficulty: paper.difficulty,
         source_type: "supplementary",
-        source_name: id,
+        source_name: rootPaperId,
         sections: [
           {
             title: String(parsed.title || "Supplementary Practice"),
@@ -615,8 +647,9 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
       })
 
       setLastSupplementaryPaperId(created.id)
+      setLastSupplementaryPaperTitle(created.title)
       toast.success("Practice set created")
-      navigate(`/exam-paper/${created.id}`)
+      setSupplementaryDialogOpen(true)
     } catch (error) {
       console.error("Failed to generate supplementary questions:", error)
       toast.error("Failed to generate practice questions", {
@@ -793,6 +826,36 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
         
         {/* Stats Content */}
         <div className="flex-1 flex flex-col gap-4 p-4 overflow-y-auto">
+        <AlertDialog
+          open={supplementaryDialogOpen}
+          onOpenChange={(open) => {
+            setSupplementaryDialogOpen(open)
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Open the new practice set?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {lastSupplementaryPaperTitle
+                  ? `A new weakness practice paper was created: ${lastSupplementaryPaperTitle}`
+                  : "A new weakness practice paper was created."}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Not now</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  if (lastSupplementaryPaperId) {
+                    navigate(`/exam-paper/${lastSupplementaryPaperId}`)
+                  }
+                }}
+              >
+                Open
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
         <div className="flex items-center justify-between border-b pb-4">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => setViewMode("practice")}>
@@ -901,12 +964,12 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
           </div>
           <div className="p-4 space-y-3">
             <p className="text-sm text-muted-foreground">
-              After generating, you will be redirected to the new practice paper.
+              After generating, you can choose whether to open it.
             </p>
             {lastSupplementaryPaperId && (
               <div className="flex items-center justify-between gap-3 rounded-lg border p-3 bg-muted/20">
                 <p className="text-sm">
-                  Latest created: <span className="font-medium">Re paper</span>
+                  Latest created: <span className="font-medium">{lastSupplementaryPaperTitle || "Practice set"}</span>
                 </p>
                 <Button variant="outline" size="sm" onClick={() => navigate(`/exam-paper/${lastSupplementaryPaperId}`)}>
                   Open

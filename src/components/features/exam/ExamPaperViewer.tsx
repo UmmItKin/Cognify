@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react"
-import { useParams, useNavigate } from "react-router-dom"
+import { useParams, useNavigate, useLocation } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
@@ -49,6 +49,7 @@ interface SupplementaryPracticeResult {
 export function ExamPaperViewer() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
   const [paper, setPaper] = useState<ExamPaperSet | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   
@@ -151,25 +152,50 @@ export function ExamPaperViewer() {
       navigate("/exam-paper")
       return
     }
+
+    const prefetchedPaper = (location.state as { prefetchedPaper?: ExamPaperSet } | null)?.prefetchedPaper
+    const hasPrefetch = Boolean(prefetchedPaper && prefetchedPaper.id === id)
+
+    // Reset state when switching to a different paper to avoid blank UI
+    // (e.g. when the previous paper had more questions than the new one).
+    setIsLoading(!hasPrefetch)
+    setPaper(hasPrefetch ? (prefetchedPaper as ExamPaperSet) : null)
+    setViewMode("practice")
+    setCurrentQuestionIndex(0)
+    setUserAnswers({})
+    setTextInputs({})
+    setShowHint(false)
+    setStatsSaved(false)
+    setIsSavingStats(false)
+
     setLastSupplementaryPaperId(null)
     setLastSupplementaryPaperTitle(null)
 
     const loadPaper = async () => {
+      let navigatedAway = false
       try {
         const data = await getExamPaper(id)
         setPaper(data)
+        // Ensure loading spinner doesn't linger if we used prefetch
+        setIsLoading(false)
       } catch (error) {
+        navigatedAway = true
         toast.error("Failed to load exam paper", {
           description: error instanceof Error ? error.message : "Unknown error",
         })
         navigate("/exam-paper")
       } finally {
-        setIsLoading(false)
+        if (!navigatedAway) {
+          // If we didn't prefetch, stop loading here.
+          if (!hasPrefetch) {
+            setIsLoading(false)
+          }
+        }
       }
     }
 
     loadPaper()
-  }, [id, navigate])
+  }, [id, navigate, location.state])
 
   // Navigation functions
   const goToNext = useCallback(() => {

@@ -10,6 +10,7 @@ import { getGeminiKey, getGeminiExamModel } from "@/lib/api/settings"
 import { isAuthenticated } from "@/lib/api/auth"
 import {
   getExamPapers,
+  getExamPaper,
   createExamPaper,
   deleteExamPaper,
   type ExamPaperSet as SavedExamPaper,
@@ -147,8 +148,15 @@ export function ExamPaperGenerator() {
   }, [loadSavedPapers])
 
   // Navigate to exam paper viewer
-  const openExamPaper = (paperId: string) => {
-    navigate(`/exam-paper/${paperId}`)
+  const openExamPaper = async (paperId: string) => {
+    try {
+      // Prefetch to avoid a "full reload" feel (viewer can render immediately)
+      const fullPaper = await getExamPaper(paperId)
+      navigate(`/exam-paper/${paperId}`, { state: { prefetchedPaper: fullPaper } })
+    } catch {
+      // Fallback: still navigate; viewer will fetch
+      navigate(`/exam-paper/${paperId}`)
+    }
   }
 
   // Delete a saved exam paper

@@ -146,10 +146,11 @@ func (r *CheatsheetRepository) CreateCheatsheet(ctx context.Context, userID uuid
 func (r *CheatsheetRepository) UpdateCheatsheet(ctx context.Context, id uuid.UUID, userID uuid.UUID, req *models.UpdateCheatsheetRequest) (*models.Cheatsheet, error) {
 	now := time.Now()
 
-	// Build dynamic update query
-	updateFields := "updated_at = $1"
+	// Build dynamic update query - always include id and userID at fixed positions
 	args := []interface{}{now, id, userID}
-	argIndex := 3
+	argIndex := 4
+
+	updateFields := "updated_at = $1"
 
 	if req.Title != nil {
 		updateFields += fmt.Sprintf(", title = $%d", argIndex)

@@ -34,6 +34,7 @@ import {
   type CheatsheetSection,
   type CheatsheetQuickReference,
 } from "@/lib/api/cheatsheet"
+import { cheatsheetToMarkdown, downloadTextFile } from "@/lib/utils"
 import cheatsheetPrompt from "@/prompts/cheatsheet-generator.md?raw"
 
 interface CheatsheetContent {
@@ -543,6 +544,18 @@ export function CheatsheetGenerator() {
             >
               <Icon icon="lucide:arrow-left" className="size-4 mr-2" />
               Back
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                const markdown = cheatsheetToMarkdown(cheatsheet)
+                const filename = `${cheatsheet.title.replace(/\s+/g, "-").toLowerCase()}.md`
+                downloadTextFile(markdown, filename)
+                toast.success("Cheatsheet downloaded as Markdown!")
+              }}
+            >
+              <Icon icon="lucide:download" className="size-4 mr-2" />
+              Download MD
             </Button>
             <Button
               onClick={saveCurrentCheatsheet}

@@ -73,7 +73,8 @@ export async function getLLMConfig(): Promise<LLMConfigResponse> {
   const result = await response.json()
 
   if (!response.ok) {
-    throw new Error(result.error || result.message || "Failed to get LLM config")
+    const message = typeof result.error === 'string' ? result.error : result.message || "Failed to get LLM config"
+    throw new Error(message)
   }
 
   return result
@@ -87,7 +88,8 @@ export async function getGeminiKey(): Promise<string> {
   const result = await response.json()
 
   if (!response.ok) {
-    throw new Error(result.error || result.message || "Failed to get Gemini key")
+    const message = typeof result.error === 'string' ? result.error : result.message || "Failed to get Gemini key"
+    throw new Error(message)
   }
 
   return result.api_key
@@ -115,7 +117,8 @@ export async function getAdminLLMConfig(): Promise<AdminLLMConfigResponse> {
   const result = await response.json()
 
   if (!response.ok) {
-    throw new Error(result.error || result.message || "Failed to get admin LLM config")
+    const message = typeof result.error === 'string' ? result.error : result.message || "Failed to get admin LLM config"
+    throw new Error(message)
   }
 
   return result
@@ -132,7 +135,8 @@ export async function setActiveProvider(provider: string): Promise<void> {
 
   if (!response.ok) {
     const result = await response.json()
-    throw new Error(result.error || result.message || "Failed to set active provider")
+    const message = typeof result.error === 'string' ? result.error : result.message || "Failed to set active provider"
+    throw new Error(message)
   }
 }
 
@@ -150,7 +154,8 @@ export async function updateLLMProvider(
 
   if (!response.ok) {
     const result = await response.json()
-    throw new Error(result.error || result.message || "Failed to update provider")
+    const message = typeof result.error === 'string' ? result.error : result.message || "Failed to update provider"
+    throw new Error(message)
   }
 }
 
@@ -173,7 +178,8 @@ export async function updateGeminiSettings(
 
   if (!response.ok) {
     const result = await response.json()
-    throw new Error(result.error || result.message || "Failed to update Gemini settings")
+    const message = typeof result.error === 'string' ? result.error : result.message || "Failed to update Gemini settings"
+    throw new Error(message)
   }
 }
 
@@ -185,7 +191,8 @@ export async function getGeminiFlashcardModel(): Promise<string> {
   const result = await response.json()
 
   if (!response.ok) {
-    throw new Error(result.error || result.message || "Failed to get Gemini settings")
+    const message = typeof result.error === 'string' ? result.error : result.message || "Failed to get Gemini settings"
+    throw new Error(message)
   }
 
   return result.flashcard_model || "gemini-2.0-flash"
@@ -200,7 +207,8 @@ export async function getGeminiExamModel(): Promise<string> {
   const result = await response.json()
 
   if (!response.ok) {
-    throw new Error(result.error || result.message || "Failed to get Gemini settings")
+    const message = typeof result.error === 'string' ? result.error : result.message || "Failed to get Gemini settings"
+    throw new Error(message)
   }
 
   return result.exam_model || result.flashcard_model || "gemini-2.0-flash"

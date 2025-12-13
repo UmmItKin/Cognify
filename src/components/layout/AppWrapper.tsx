@@ -39,6 +39,8 @@ import { FlashcardGenerator } from "@/components/features/flashcard/FlashcardGen
 import { FlashcardViewer } from "@/components/features/flashcard/FlashcardViewer"
 import { ExamPaperGenerator } from "@/components/features/exam/ExamPaperGenerator"
 import { ExamPaperViewer } from "@/components/features/exam/ExamPaperViewer"
+import { CheatsheetGenerator } from "@/components/features/cheatsheet/CheatsheetGenerator"
+import { CheatsheetEditor } from "@/components/features/cheatsheet/CheatsheetEditor"
 import { BoyToGirl } from "@/components/features/boy-to-girl/BoyToGirl"
 import { LectureMode } from "@/components/features/lecture/LectureMode"
 import { AdminDashboard } from "@/components/features/admin/AdminDashboard"
@@ -58,6 +60,7 @@ const menuGroups = [
   {
     label: "Study Tools",
     items: [
+      { id: "cheatsheet", title: "Cheatsheet Generator", icon: BookOpen, href: "/cheatsheet" },
       { id: "flashcard", title: "Flashcard Generator", icon: Layers, href: "/flashcard" },
       { id: "exam-paper", title: "Exam Paper Generator", icon: ClipboardList, href: "/exam-paper" },
       { id: "lecture", title: "Lecture Mode 🎓", icon: Mic, href: "/lecture" },
@@ -101,6 +104,8 @@ const routeTitles: Record<string, string> = {
   "/regex-helper": "Regex Helper",
   "/linux-command": "GNU/Linux Command Helper",
   "/apa-reference": "APA 7th Reference Generator",
+  "/cheatsheet": "Cheatsheet Generator",
+  "/cheatsheet/:id": "Edit Cheatsheet",
   "/flashcard": "Flashcard Generator",
   "/exam-paper": "Exam Paper Generator",
   "/exam-paper/:id": "View Exam Paper",
@@ -117,6 +122,9 @@ const routeTitles: Record<string, string> = {
 
 function getPageTitle(pathname: string): string {
   // Handle dynamic routes
+  if (pathname.startsWith("/cheatsheet/") && pathname !== "/cheatsheet") {
+    return "Edit Cheatsheet"
+  }
   if (pathname.startsWith("/flashcard/") && pathname !== "/flashcard") {
     return "Study Flashcards"
   }
@@ -369,6 +377,8 @@ function AppContent() {
             <Route path="/regex-helper" element={<RegexHelper />} />
             <Route path="/linux-command" element={<LinuxCommandAgent />} />
             <Route path="/apa-reference" element={<ApaReferenceGenerator />} />
+            <Route path="/cheatsheet" element={<CheatsheetGenerator />} />
+            <Route path="/cheatsheet/:id" element={<CheatsheetEditor />} />
             <Route path="/flashcard" element={<FlashcardGenerator />} />
             <Route path="/flashcard/:id" element={<FlashcardViewer />} />
             <Route path="/exam-paper" element={<ExamPaperGenerator />} />

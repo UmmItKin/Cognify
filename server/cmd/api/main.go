@@ -47,6 +47,7 @@ func main() {
 	flashcardRepo := repository.NewFlashcardRepository(db.Pool)
 	examPaperRepo := repository.NewExamPaperRepository(db.Pool)
 	examStatsRepo := repository.NewExamStatsRepository(db.Pool)
+	cheatsheetRepo := repository.NewCheatsheetRepository(db.Pool)
 	adminRepo := repository.NewAdminRepository(db.Pool)
 	inviteCodeRepo := repository.NewInviteCodeRepository(db.StdDB())
 	settingsRepo := repository.NewSystemSettingRepository(db.StdDB())
@@ -67,6 +68,7 @@ func main() {
 	flashcardHandler := handlers.NewFlashcardHandler(flashcardRepo)
 	examPaperHandler := handlers.NewExamPaperHandler(examPaperRepo)
 	examStatsHandler := handlers.NewExamStatsHandler(examStatsRepo)
+	cheatsheetHandler := handlers.NewCheatsheetHandler(cheatsheetRepo)
 	adminHandler := handlers.NewAdminHandler(adminRepo, inviteCodeRepo)
 	settingsHandler := handlers.NewSettingsHandler(settingsRepo)
 
@@ -179,6 +181,14 @@ func main() {
 	examStats.Get("/paper/:paperId", examStatsHandler.GetExamStatsByPaper)
 	examStats.Get("/user/all", examStatsHandler.GetUserExamStats)
 	examStats.Get("/:statsId/wrong-questions", examStatsHandler.GetWrongQuestions)
+
+	// Cheatsheet routes (all protected)
+	cheatsheets := v1.Group("/cheatsheets", middleware.Protected(jwtConfig))
+	cheatsheets.Post("/", cheatsheetHandler.CreateCheatsheet)
+	cheatsheets.Get("/", cheatsheetHandler.ListCheatsheets)
+	cheatsheets.Get("/:id", cheatsheetHandler.GetCheatsheet)
+	cheatsheets.Put("/:id", cheatsheetHandler.UpdateCheatsheet)
+	cheatsheets.Delete("/:id", cheatsheetHandler.DeleteCheatsheet)
 
 	// Admin routes (protected + admin only)
 	admin := v1.Group("/admin", middleware.Protected(jwtConfig), middleware.AdminOnly())

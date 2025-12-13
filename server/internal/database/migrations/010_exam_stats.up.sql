@@ -1,5 +1,5 @@
 -- Exam session stats (overall performance for a paper attempt)
-CREATE TABLE exam_stats (
+CREATE TABLE IF NOT EXISTS exam_stats (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID REFERENCES users(id) ON DELETE CASCADE,
     paper_id UUID REFERENCES exam_paper_sets(id) ON DELETE CASCADE,
@@ -15,7 +15,7 @@ CREATE TABLE exam_stats (
 );
 
 -- Individual question performance (for each question answered)
-CREATE TABLE exam_question_stats (
+CREATE TABLE IF NOT EXISTS exam_question_stats (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     exam_stats_id UUID REFERENCES exam_stats(id) ON DELETE CASCADE,
     question_id UUID REFERENCES exam_questions(id) ON DELETE CASCADE,
@@ -29,7 +29,7 @@ CREATE TABLE exam_question_stats (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Create indexes for faster queries
-CREATE INDEX idx_exam_stats_user_id ON exam_stats(user_id);
-CREATE INDEX idx_exam_stats_paper_id ON exam_stats(paper_id);
-CREATE INDEX idx_exam_question_stats_exam_stats_id ON exam_question_stats(exam_stats_id);
+-- Create indexes for faster queries (idempotent)
+CREATE INDEX IF NOT EXISTS idx_exam_stats_user_id ON exam_stats(user_id);
+CREATE INDEX IF NOT EXISTS idx_exam_stats_paper_id ON exam_stats(paper_id);
+CREATE INDEX IF NOT EXISTS idx_exam_question_stats_exam_stats_id ON exam_question_stats(exam_stats_id);

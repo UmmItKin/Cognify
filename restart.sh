@@ -88,6 +88,19 @@ restart_all() {
     fi
 }
 
+# Stop all services
+down_all() {
+    print_status "Stopping all development services..."
+    docker compose --profile dev down
+    
+    if [ $? -eq 0 ]; then
+        print_success "All services stopped successfully"
+    else
+        print_error "Failed to stop services"
+        return 1
+    fi
+}
+
 # Rebuild and restart a service
 rebuild_service() {
     local service=$1
@@ -133,6 +146,7 @@ usage() {
     echo "  --fresh, -f      Full rebuild with --no-cache (use after adding npm packages)"
     echo "  --logs, -l       Show logs for service(s)"
     echo "  --status, -s     Show status of all services"
+    echo "  --down           Stop all services"
     echo "  --help, -h       Show this help message"
     echo ""
     echo "Services:"
@@ -149,6 +163,7 @@ usage() {
     echo "  $0 -f frontend        # Full rebuild frontend (after bun add)"
     echo "  $0 -l api             # Show API logs"
     echo "  $0 -s                 # Show status"
+    echo "  $0 --down             # Stop all services"
 }
 
 # Main
@@ -175,6 +190,10 @@ main() {
                 ;;
             --status|-s)
                 command="status"
+                shift
+                ;;
+            --down)
+                command="down"
                 shift
                 ;;
             --help|-h)
@@ -237,6 +256,9 @@ main() {
             ;;
         status)
             docker compose --profile dev ps
+            ;;
+        down)
+            down_all
             ;;
     esac
 }

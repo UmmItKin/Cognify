@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom"
 import { Home } from "lucide-react"
 
 export function NotFound() {
@@ -10,13 +9,13 @@ export function NotFound() {
         <p className="text-muted-foreground mb-8 max-w-md">
           The page you're looking for doesn't exist or has been moved.
         </p>
-        <Link
-          to="/"
+        <a
+          href="/"
           className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
         >
           <Home className="size-5" />
           Back to Home
-        </Link>
+        </a>
       </div>
     </div>
   )

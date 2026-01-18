@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/UmmItKin/humanizeAI/server/internal/models"
@@ -258,25 +259,25 @@ func (r *InviteCodeRepository) Update(ctx context.Context, id string, req *model
 		if err != nil {
 			return err
 		}
-		updates = append(updates, "code_hash = $"+string(rune('0'+argIndex)))
+		updates = append(updates, fmt.Sprintf("code_hash = $%d", argIndex))
 		args = append(args, codeHash)
 		argIndex++
 	}
 
 	if req.Description != nil {
-		updates = append(updates, "description = $"+string(rune('0'+argIndex)))
+		updates = append(updates, fmt.Sprintf("description = $%d", argIndex))
 		args = append(args, *req.Description)
 		argIndex++
 	}
 
 	if req.MaxUses != nil {
-		updates = append(updates, "max_uses = $"+string(rune('0'+argIndex)))
+		updates = append(updates, fmt.Sprintf("max_uses = $%d", argIndex))
 		args = append(args, *req.MaxUses)
 		argIndex++
 	}
 
 	if req.IsActive != nil {
-		updates = append(updates, "is_active = $"+string(rune('0'+argIndex)))
+		updates = append(updates, fmt.Sprintf("is_active = $%d", argIndex))
 		args = append(args, *req.IsActive)
 		argIndex++
 	}
@@ -298,7 +299,7 @@ func (r *InviteCodeRepository) Update(ctx context.Context, id string, req *model
 		}
 		query += u
 	}
-	query += " WHERE id = $" + string(rune('0'+argIndex))
+	query += fmt.Sprintf(" WHERE id = $%d", argIndex)
 
 	result, err := r.db.ExecContext(ctx, query, args...)
 	if err != nil {

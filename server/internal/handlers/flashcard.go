@@ -2,8 +2,8 @@ package handlers
 
 import (
 	"github.com/gofiber/fiber/v2"
-	"github.com/google/uuid"
 
+	"github.com/UmmItKin/humanizeAI/server/internal/models"
 	"github.com/UmmItKin/humanizeAI/server/internal/repository"
 )
 
@@ -26,14 +26,14 @@ type CreateSetRequest struct {
 	Flashcards []struct {
 		Front    string `json:"front" validate:"required"`
 		Back     string `json:"back" validate:"required"`
-		Hint     string `json:"hint"`
-		Category string `json:"category"`
+		Hint     *string `json:"hint"`
+		Category *string `json:"category"`
 	} `json:"flashcards" validate:"required,min=1,dive"`
 }
 
 // CreateSet creates a new flashcard set with cards
 func (h *FlashcardHandler) CreateSet(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
@@ -54,7 +54,7 @@ func (h *FlashcardHandler) CreateSet(c *fiber.Ctx) error {
 	}
 
 	// Build the set
-	set := &repository.FlashcardSet{
+	set := &models.FlashcardSet{
 		UserID:     userID,
 		Title:      req.Title,
 		SourceType: req.SourceType,
@@ -64,7 +64,7 @@ func (h *FlashcardHandler) CreateSet(c *fiber.Ctx) error {
 
 	// Convert flashcards
 	for _, fc := range req.Flashcards {
-		set.Flashcards = append(set.Flashcards, repository.Flashcard{
+		set.Flashcards = append(set.Flashcards, models.Flashcard{
 			Front:    fc.Front,
 			Back:     fc.Back,
 			Hint:     fc.Hint,
@@ -86,22 +86,16 @@ func (h *FlashcardHandler) CreateSet(c *fiber.Ctx) error {
 
 // GetSet retrieves a single flashcard set with all cards
 func (h *FlashcardHandler) GetSet(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
 		})
 	}
 
-	setIDStr := c.Params("id")
-	setID, err := uuid.Parse(setIDStr)
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid set ID",
-		})
-	}
+	setID := c.Params("id")
 
-	set, err := h.repo.GetSetByID(c.Context(), setID, userID)
+	set, err := h.repo.SetByID(c.Context(), setID, userID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to retrieve flashcard set",
@@ -121,7 +115,7 @@ func (h *FlashcardHandler) GetSet(c *fiber.Ctx) error {
 
 // ListSets retrieves all flashcard sets for the user
 func (h *FlashcardHandler) ListSets(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
@@ -136,7 +130,7 @@ func (h *FlashcardHandler) ListSets(c *fiber.Ctx) error {
 		limit = 100
 	}
 
-	sets, total, err := h.repo.GetSetsByUserID(c.Context(), userID, limit, offset)
+	sets, total, err := h.repo.SetsByUserID(c.Context(), userID, limit, offset)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to retrieve flashcard sets",
@@ -159,20 +153,14 @@ type UpdateSetRequest struct {
 
 // UpdateSet updates a flashcard set's metadata
 func (h *FlashcardHandler) UpdateSet(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
 		})
 	}
 
-	setIDStr := c.Params("id")
-	setID, err := uuid.Parse(setIDStr)
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid set ID",
-		})
-	}
+	setID := c.Params("id")
 
 	var req UpdateSetRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -181,7 +169,7 @@ func (h *FlashcardHandler) UpdateSet(c *fiber.Ctx) error {
 		})
 	}
 
-	set := &repository.FlashcardSet{
+	set := &models.FlashcardSet{
 		ID:         setID,
 		UserID:     userID,
 		Title:      req.Title,
@@ -201,20 +189,14 @@ func (h *FlashcardHandler) UpdateSet(c *fiber.Ctx) error {
 
 // DeleteSet deletes a flashcard set
 func (h *FlashcardHandler) DeleteSet(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
 		})
 	}
 
-	setIDStr := c.Params("id")
-	setID, err := uuid.Parse(setIDStr)
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid set ID",
-		})
-	}
+	setID := c.Params("id")
 
 	if err := h.repo.DeleteSet(c.Context(), setID, userID); err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
@@ -229,28 +211,22 @@ func (h *FlashcardHandler) DeleteSet(c *fiber.Ctx) error {
 
 // AddCardRequest represents the request body for adding a card
 type AddCardRequest struct {
-	Front    string `json:"front" validate:"required"`
-	Back     string `json:"back" validate:"required"`
-	Hint     string `json:"hint"`
-	Category string `json:"category"`
+	Front    string  `json:"front" validate:"required"`
+	Back     string  `json:"back" validate:"required"`
+	Hint     *string `json:"hint"`
+	Category *string `json:"category"`
 }
 
 // AddCard adds a new card to a set
 func (h *FlashcardHandler) AddCard(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
 		})
 	}
 
-	setIDStr := c.Params("id")
-	setID, err := uuid.Parse(setIDStr)
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid set ID",
-		})
-	}
+	setID := c.Params("id")
 
 	var req AddCardRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -259,7 +235,7 @@ func (h *FlashcardHandler) AddCard(c *fiber.Ctx) error {
 		})
 	}
 
-	card := &repository.Flashcard{
+	card := &models.Flashcard{
 		SetID:    setID,
 		Front:    req.Front,
 		Back:     req.Back,
@@ -280,28 +256,22 @@ func (h *FlashcardHandler) AddCard(c *fiber.Ctx) error {
 
 // UpdateCardRequest represents the request body for updating a card
 type UpdateCardRequest struct {
-	Front    string `json:"front" validate:"required"`
-	Back     string `json:"back" validate:"required"`
-	Hint     string `json:"hint"`
-	Category string `json:"category"`
+	Front    string  `json:"front" validate:"required"`
+	Back     string  `json:"back" validate:"required"`
+	Hint     *string `json:"hint"`
+	Category *string `json:"category"`
 }
 
 // UpdateCard updates a flashcard
 func (h *FlashcardHandler) UpdateCard(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
 		})
 	}
 
-	cardIDStr := c.Params("cardId")
-	cardID, err := uuid.Parse(cardIDStr)
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid card ID",
-		})
-	}
+	cardID := c.Params("cardId")
 
 	var req UpdateCardRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -310,7 +280,7 @@ func (h *FlashcardHandler) UpdateCard(c *fiber.Ctx) error {
 		})
 	}
 
-	card := &repository.Flashcard{
+	card := &models.Flashcard{
 		ID:       cardID,
 		Front:    req.Front,
 		Back:     req.Back,
@@ -331,20 +301,14 @@ func (h *FlashcardHandler) UpdateCard(c *fiber.Ctx) error {
 
 // DeleteCard deletes a flashcard
 func (h *FlashcardHandler) DeleteCard(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
 		})
 	}
 
-	cardIDStr := c.Params("cardId")
-	cardID, err := uuid.Parse(cardIDStr)
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid card ID",
-		})
-	}
+	cardID := c.Params("cardId")
 
 	if err := h.repo.DeleteCard(c.Context(), cardID, userID); err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{

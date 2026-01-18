@@ -10,6 +10,7 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel"
 import wordAlternativesPrompt from "@/prompts/word-alternatives.md?raw"
+import { AuthProvider } from "@/hooks/use-auth"
 
 interface Alternative {
   word: string
@@ -17,7 +18,7 @@ interface Alternative {
   example: string
 }
 
-export function WordFinder() {
+function WordFinderContent() {
   const [inputWord, setInputWord] = useState("")
   const [alternatives, setAlternatives] = useState<Alternative[]>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -260,5 +261,13 @@ export function WordFinder() {
         )}
       </div>
     </div>
+  )
+}
+
+export function WordFinder() {
+  return (
+    <AuthProvider>
+      <WordFinderContent />
+    </AuthProvider>
   )
 }

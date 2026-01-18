@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Icon } from "@iconify/react"
 import { cn } from "@/lib/utils"
-import { useAuth } from "@/hooks/use-auth"
+import { useAuth, AuthProvider } from "@/hooks/use-auth"
 
 type BillingCycle = "monthly" | "yearly"
 
@@ -95,7 +95,7 @@ const PLANS: Plan[] = [
   },
 ]
 
-export function PricingPage() {
+function PricingContent() {
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("yearly")
   const { user, isAuthenticated } = useAuth()
 
@@ -251,5 +251,13 @@ export function PricingPage() {
         All plans include access to core features. Upgrade anytime. Cancel anytime.
       </p>
     </div>
+  )
+}
+
+export function PricingPage() {
+  return (
+    <AuthProvider>
+      <PricingContent />
+    </AuthProvider>
   )
 }

@@ -6,7 +6,6 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/google/uuid"
 )
 
 // JWTConfig holds JWT configuration
@@ -86,17 +85,8 @@ func Protected(cfg *JWTConfig) fiber.Handler {
 			})
 		}
 
-		// Parse userID as UUID
-		userID, err := uuid.Parse(claims.UserID)
-		if err != nil {
-			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"error":   true,
-				"message": "Invalid user ID in token",
-			})
-		}
-
 		// Store user info in context
-		c.Locals("userID", userID)
+		c.Locals("userID", claims.UserID)
 		c.Locals("email", claims.Email)
 		c.Locals("isAdmin", claims.IsAdmin)
 		c.Locals("isSuperAdmin", claims.IsSuperAdmin)

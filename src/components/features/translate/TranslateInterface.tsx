@@ -11,10 +11,11 @@ import {
 } from "@/components/ui/select"
 import translateZhEnPrompt from "@/prompts/translate-zh-en.md?raw"
 import translateEnZhPrompt from "@/prompts/translate-en-zh.md?raw"
+import { AuthProvider } from "@/hooks/use-auth"
 
 type TranslateDirection = "zh-en" | "en-zh"
 
-export function TranslateInterface() {
+function TranslateInterfaceContent() {
   const [inputText, setInputText] = useState("")
   const [outputText, setOutputText] = useState("")
   const [isLoading, setIsLoading] = useState(false)
@@ -192,5 +193,13 @@ export function TranslateInterface() {
         </div>
       )}
     </div>
+  )
+}
+
+export function TranslateInterface() {
+  return (
+    <AuthProvider>
+      <TranslateInterfaceContent />
+    </AuthProvider>
   )
 }

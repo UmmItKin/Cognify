@@ -1,5 +1,4 @@
 import { useState, useCallback, useEffect } from "react"
-import { useParams, useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import {
   AlertDialog,
@@ -21,6 +20,7 @@ import {
   type FlashcardSet as SavedFlashcardSet,
   type Flashcard as SavedFlashcard,
 } from "@/lib/api/flashcard"
+import { AuthProvider } from "@/hooks/use-auth"
 
 interface Flashcard {
   id: number
@@ -40,10 +40,7 @@ interface FlashcardSet {
   flashcards: Flashcard[]
 }
 
-export function FlashcardViewer() {
-  const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
-  
+function FlashcardViewerContent({ id }: { id: string }) {
   const [flashcardSet, setFlashcardSet] = useState<FlashcardSet | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -114,7 +111,7 @@ export function FlashcardViewer() {
     try {
       await deleteFlashcardSet(id)
       toast.success("Flashcard set deleted")
-      navigate("/flashcard")
+      window.location.href = "/flashcard"
     } catch (err) {
       toast.error("Failed to delete", {
         description: err instanceof Error ? err.message : "Unknown error",
@@ -207,7 +204,7 @@ export function FlashcardViewer() {
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
         <Icon icon="lucide:alert-circle" className="h-12 w-12 text-destructive" />
         <p className="text-destructive">{error}</p>
-        <Button variant="outline" onClick={() => navigate("/flashcard")}>
+        <Button variant="outline" onClick={() => window.location.href = "/flashcard"}>
           <Icon icon="lucide:arrow-left" className="mr-2 h-4 w-4" />
           Back to Flashcards
         </Button>
@@ -221,7 +218,7 @@ export function FlashcardViewer() {
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
         <Icon icon="lucide:file-question" className="h-12 w-12 text-muted-foreground" />
         <p className="text-muted-foreground">Flashcard set not found</p>
-        <Button variant="outline" onClick={() => navigate("/flashcard")}>
+        <Button variant="outline" onClick={() => window.location.href = "/flashcard"}>
           <Icon icon="lucide:arrow-left" className="mr-2 h-4 w-4" />
           Back to Flashcards
         </Button>
@@ -236,7 +233,7 @@ export function FlashcardViewer() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/flashcard")}>
+          <Button variant="ghost" size="icon" onClick={() => window.location.href = "/flashcard"}>
             <Icon icon="lucide:arrow-left" className="h-5 w-5" />
           </Button>
           <div>
@@ -424,5 +421,13 @@ export function FlashcardViewer() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  )
+}
+
+export function FlashcardViewer(props: { id: string }) {
+  return (
+    <AuthProvider>
+      <FlashcardViewerContent {...props} />
+    </AuthProvider>
   )
 }

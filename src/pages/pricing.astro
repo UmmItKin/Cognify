@@ -1,0 +1,8 @@
+---
+import AppLayout from '@/layouts/AppLayout.astro';
+import { PricingPage } from '@/components/features/pricing/PricingPage';
+---
+
+<AppLayout title="Pricing">
+	<PricingPage client:only="react" />
+</AppLayout>

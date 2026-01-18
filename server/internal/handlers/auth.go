@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
-	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/UmmItKin/humanizeAI/server/internal/middleware"
@@ -169,7 +168,7 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	defer cancel()
 
 	// Get user by email
-	user, err := h.userRepo.GetByEmail(ctx, req.Email)
+	user, err := h.userRepo.ByEmail(ctx, req.Email)
 	if err != nil {
 		if errors.Is(err, repository.ErrUserNotFound) {
 			// Use generic message for security (don't reveal if email exists)
@@ -213,12 +212,12 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 // Me returns the current authenticated user
 // GET /api/v1/auth/me
 func (h *AuthHandler) Me(c *fiber.Ctx) error {
-	userID := c.Locals("userID").(uuid.UUID).String()
+	userID := c.Locals("userID").(string)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	user, err := h.userRepo.GetByID(ctx, userID)
+	user, err := h.userRepo.ByID(ctx, userID)
 	if err != nil {
 		if errors.Is(err, repository.ErrUserNotFound) {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
@@ -243,7 +242,7 @@ func (h *AuthHandler) Me(c *fiber.Ctx) error {
 // UpdateProfile updates the current user's profile
 // PUT /api/v1/auth/me
 func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
-	userID := c.Locals("userID").(uuid.UUID).String()
+	userID := c.Locals("userID").(string)
 
 	var req struct {
 		DisplayName string `json:"display_name" validate:"max=100"`
@@ -258,7 +257,7 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	user, err := h.userRepo.GetByID(ctx, userID)
+	user, err := h.userRepo.ByID(ctx, userID)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"error":   true,
@@ -285,7 +284,7 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 // ChangePassword changes the current user's password
 // PUT /api/v1/auth/password
 func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
-	userID := c.Locals("userID").(uuid.UUID).String()
+	userID := c.Locals("userID").(string)
 
 	var req struct {
 		CurrentPassword string `json:"current_password" validate:"required"`
@@ -308,7 +307,7 @@ func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	user, err := h.userRepo.GetByID(ctx, userID)
+	user, err := h.userRepo.ByID(ctx, userID)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"error":   true,

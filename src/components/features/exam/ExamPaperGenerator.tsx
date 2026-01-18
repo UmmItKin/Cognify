@@ -1,5 +1,4 @@
 import { useState, useCallback, useEffect } from "react"
-import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
@@ -24,6 +23,8 @@ import {
   deleteExamPaper,
   type ExamPaperSet as SavedExamPaper,
 } from "@/lib/api/exam-paper"
+import { AuthProvider } from "@/hooks/use-auth"
+import examPaperPrompt from "@/prompts/exam-paper-generator.md?raw"
 
 // Types
 interface MCQuestion {
@@ -100,6 +101,13 @@ interface ExamPaper {
 
 type ViewMode = "input" | "preview" | "history"
 
+type GenerationProgress = {
+  stage: string
+  detail?: string
+  generatedQuestions: number
+  targetQuestions: number
+}
+
 const DIFFICULTY_LEVELS = [
   { id: "easy", label: "Easy", description: "Basic recall, MCQ/TF focused" },
   { id: "medium", label: "Medium", description: "Understanding, mixed types" },
@@ -121,17 +129,7 @@ const QUESTION_TYPE_OPTIONS = [
 
 type QuestionTypeId = (typeof QUESTION_TYPE_OPTIONS)[number]["id"]
 
-type GenerationProgress = {
-  stage: string
-  detail?: string
-  generatedQuestions: number
-  targetQuestions: number
-}
-
-import examPaperPrompt from "@/prompts/exam-paper-generator.md?raw"
-
-export function ExamPaperGenerator() {
-  const navigate = useNavigate()
+function ExamPaperGeneratorContent() {
   const [inputText, setInputText] = useState("")
   const [mockPaperText, setMockPaperText] = useState("")
   const [customFocusAreas, setCustomFocusAreas] = useState("")
@@ -215,14 +213,7 @@ export function ExamPaperGenerator() {
 
   // Navigate to exam paper viewer
   const openExamPaper = async (paperId: string) => {
-    try {
-      // Prefetch to avoid a "full reload" feel (viewer can render immediately)
-      const fullPaper = await getExamPaper(paperId)
-      navigate(`/exam-paper/${paperId}`, { state: { prefetchedPaper: fullPaper } })
-    } catch {
-      // Fallback: still navigate; viewer will fetch
-      navigate(`/exam-paper/${paperId}`)
-    }
+     window.location.href = `/exam-paper/${paperId}`
   }
 
   // Delete a saved exam paper
@@ -699,7 +690,7 @@ Return ONLY the JSON array, nothing else.`
               detail: "Almost there",
             }))
             appendLog("Opening viewer...")
-            navigate(`/exam-paper/${savedPaper.id}`)
+            window.location.href = `/exam-paper/${savedPaper.id}`
           } catch (saveError) {
             console.error("Auto-save failed:", saveError)
             appendLog("Auto-save failed")
@@ -1786,5 +1777,13 @@ Return ONLY the JSON array, nothing else.`
         </div>
       )}
     </div>
+  )
+}
+
+export function ExamPaperGenerator() {
+  return (
+    <AuthProvider>
+      <ExamPaperGeneratorContent />
+    </AuthProvider>
   )
 }

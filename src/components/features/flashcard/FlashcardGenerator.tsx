@@ -1,5 +1,4 @@
 import { useState, useCallback, useEffect } from "react"
-import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
@@ -26,6 +25,7 @@ import {
   deleteFlashcardSet,
   type FlashcardSet as SavedFlashcardSet,
 } from "@/lib/api/flashcard"
+import { AuthProvider } from "@/hooks/use-auth"
 
 interface Flashcard {
   id: number
@@ -54,8 +54,7 @@ const DIFFICULTY_LEVELS = [
 
 const CARD_COUNT_OPTIONS = [5, 10, 15, 20, 30, 50] as const
 
-export function FlashcardGenerator() {
-  const navigate = useNavigate()
+function FlashcardGeneratorContent() {
   const [inputText, setInputText] = useState("")
   const [flashcardSet, setFlashcardSet] = useState<FlashcardSet | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -100,7 +99,7 @@ export function FlashcardGenerator() {
 
   // Navigate to flashcard viewer
   const openFlashcardSet = (setId: string) => {
-    navigate(`/flashcard/${setId}`)
+    window.location.href = `/flashcard/${setId}`
   }
 
   // Open delete confirmation dialog
@@ -769,5 +768,13 @@ export function FlashcardGenerator() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  )
+}
+
+export function FlashcardGenerator() {
+  return (
+    <AuthProvider>
+      <FlashcardGeneratorContent />
+    </AuthProvider>
   )
 }

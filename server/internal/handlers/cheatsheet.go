@@ -2,10 +2,8 @@ package handlers
 
 import (
 	"errors"
-	"log"
 
 	"github.com/gofiber/fiber/v2"
-	"github.com/google/uuid"
 
 	"github.com/UmmItKin/humanizeAI/server/internal/models"
 	"github.com/UmmItKin/humanizeAI/server/internal/repository"
@@ -23,7 +21,7 @@ func NewCheatsheetHandler(repo *repository.CheatsheetRepository) *CheatsheetHand
 
 // ListCheatsheets retrieves all cheatsheets for the authenticated user
 func (h *CheatsheetHandler) ListCheatsheets(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
@@ -76,23 +74,18 @@ func (h *CheatsheetHandler) ListCheatsheets(c *fiber.Ctx) error {
 
 // GetCheatsheet retrieves a single cheatsheet by ID
 func (h *CheatsheetHandler) GetCheatsheet(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
 		})
 	}
 
-	id, err := uuid.Parse(c.Params("id"))
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid cheatsheet ID",
-		})
-	}
+	id := c.Params("id")
 
 	cheatsheet, err := h.repo.GetCheatsheet(c.Context(), id, userID)
 	if err != nil {
-		if errors.Is(err, errors.New("no rows in result set")) {
+		if errors.Is(err, repository.ErrCheatsheetNotFound) {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"error": "Cheatsheet not found",
 			})
@@ -107,7 +100,7 @@ func (h *CheatsheetHandler) GetCheatsheet(c *fiber.Ctx) error {
 
 // CreateCheatsheet creates a new cheatsheet
 func (h *CheatsheetHandler) CreateCheatsheet(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
@@ -138,7 +131,6 @@ func (h *CheatsheetHandler) CreateCheatsheet(c *fiber.Ctx) error {
 	// Create cheatsheet
 	cheatsheet, err := h.repo.CreateCheatsheet(c.Context(), userID, &req)
 	if err != nil {
-		log.Printf("Error creating cheatsheet: %v", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to create cheatsheet",
 		})
@@ -149,19 +141,14 @@ func (h *CheatsheetHandler) CreateCheatsheet(c *fiber.Ctx) error {
 
 // UpdateCheatsheet updates an existing cheatsheet
 func (h *CheatsheetHandler) UpdateCheatsheet(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
 		})
 	}
 
-	id, err := uuid.Parse(c.Params("id"))
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid cheatsheet ID",
-		})
-	}
+	id := c.Params("id")
 
 	var req models.UpdateCheatsheetRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -173,7 +160,7 @@ func (h *CheatsheetHandler) UpdateCheatsheet(c *fiber.Ctx) error {
 	// Update cheatsheet
 	cheatsheet, err := h.repo.UpdateCheatsheet(c.Context(), id, userID, &req)
 	if err != nil {
-		if errors.Is(err, errors.New("cheatsheet not found")) {
+		if errors.Is(err, repository.ErrCheatsheetNotFound) {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"error": "Cheatsheet not found",
 			})
@@ -188,23 +175,18 @@ func (h *CheatsheetHandler) UpdateCheatsheet(c *fiber.Ctx) error {
 
 // DeleteCheatsheet deletes a cheatsheet
 func (h *CheatsheetHandler) DeleteCheatsheet(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
 		})
 	}
 
-	id, err := uuid.Parse(c.Params("id"))
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid cheatsheet ID",
-		})
-	}
+	id := c.Params("id")
 
-	err = h.repo.DeleteCheatsheet(c.Context(), id, userID)
+	err := h.repo.DeleteCheatsheet(c.Context(), id, userID)
 	if err != nil {
-		if errors.Is(err, errors.New("cheatsheet not found")) {
+		if errors.Is(err, repository.ErrCheatsheetNotFound) {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"error": "Cheatsheet not found",
 			})

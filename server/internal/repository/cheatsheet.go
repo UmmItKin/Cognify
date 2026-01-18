@@ -3,13 +3,20 @@ package repository
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/UmmItKin/humanizeAI/server/internal/models"
+)
+
+// Sentinel errors for cheatsheet operations
+var (
+	ErrCheatsheetNotFound = errors.New("cheatsheet not found")
 )
 
 // CheatsheetRepository handles database operations for cheatsheets
@@ -23,7 +30,7 @@ func NewCheatsheetRepository(pool *pgxpool.Pool) *CheatsheetRepository {
 }
 
 // scanCheatsheet helper function to properly unmarshal JSONB content
-func scanCheatsheet(id uuid.UUID, userID uuid.UUID, title string, subject, sourceType, sourceName *string, contentBytes []byte, createdAt, updatedAt time.Time) (*models.Cheatsheet, error) {
+func scanCheatsheet(id, userID string, title string, subject, sourceType, sourceName *string, contentBytes []byte, createdAt, updatedAt time.Time) (*models.Cheatsheet, error) {
 	var content models.CheatsheetContent
 	if err := json.Unmarshal(contentBytes, &content); err != nil {
 		return nil, fmt.Errorf("failed to unmarshal content: %w", err)
@@ -48,7 +55,7 @@ func scanCheatsheet(id uuid.UUID, userID uuid.UUID, title string, subject, sourc
 }
 
 // GetCheatsheets retrieves all cheatsheets for a user with pagination
-func (r *CheatsheetRepository) GetCheatsheets(ctx context.Context, userID uuid.UUID, limit, offset int) ([]models.Cheatsheet, error) {
+func (r *CheatsheetRepository) GetCheatsheets(ctx context.Context, userID string, limit, offset int) ([]models.Cheatsheet, error) {
 	query := `
 		SELECT id, user_id, title, subject, source_type, source_name, content, created_at, updated_at
 		FROM cheatsheets
@@ -65,7 +72,7 @@ func (r *CheatsheetRepository) GetCheatsheets(ctx context.Context, userID uuid.U
 
 	var cheatsheets []models.Cheatsheet
 	for rows.Next() {
-		var id, userIDVal uuid.UUID
+		var id, userIDVal string
 		var title string
 		var subject, sourceType, sourceName *string
 		var contentBytes []byte
@@ -86,14 +93,14 @@ func (r *CheatsheetRepository) GetCheatsheets(ctx context.Context, userID uuid.U
 }
 
 // GetCheatsheet retrieves a single cheatsheet by ID
-func (r *CheatsheetRepository) GetCheatsheet(ctx context.Context, id uuid.UUID, userID uuid.UUID) (*models.Cheatsheet, error) {
+func (r *CheatsheetRepository) GetCheatsheet(ctx context.Context, id, userID string) (*models.Cheatsheet, error) {
 	query := `
 		SELECT id, user_id, title, subject, source_type, source_name, content, created_at, updated_at
 		FROM cheatsheets
 		WHERE id = $1 AND user_id = $2
 	`
 
-	var csID, csUserID uuid.UUID
+	var csID, csUserID string
 	var title string
 	var subject, sourceType, sourceName *string
 	var contentBytes []byte
@@ -103,6 +110,9 @@ func (r *CheatsheetRepository) GetCheatsheet(ctx context.Context, id uuid.UUID, 
 		&csID, &csUserID, &title, &subject, &sourceType, &sourceName, &contentBytes, &createdAt, &updatedAt,
 	)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrCheatsheetNotFound
+		}
 		return nil, fmt.Errorf("query failed: %w", err)
 	}
 
@@ -110,8 +120,8 @@ func (r *CheatsheetRepository) GetCheatsheet(ctx context.Context, id uuid.UUID, 
 }
 
 // CreateCheatsheet creates a new cheatsheet
-func (r *CheatsheetRepository) CreateCheatsheet(ctx context.Context, userID uuid.UUID, req *models.CreateCheatsheetRequest) (*models.Cheatsheet, error) {
-	id := uuid.New()
+func (r *CheatsheetRepository) CreateCheatsheet(ctx context.Context, userID string, req *models.CreateCheatsheetRequest) (*models.Cheatsheet, error) {
+	id := uuid.NewString()
 	now := time.Now()
 
 	// Convert content to JSON
@@ -126,7 +136,7 @@ func (r *CheatsheetRepository) CreateCheatsheet(ctx context.Context, userID uuid
 		RETURNING id, user_id, title, subject, source_type, source_name, content, created_at, updated_at
 	`
 
-	var csID, csUserID uuid.UUID
+	var csID, csUserID string
 	var title string
 	var subject, sourceType, sourceName *string
 	var contentBytes []byte
@@ -143,7 +153,7 @@ func (r *CheatsheetRepository) CreateCheatsheet(ctx context.Context, userID uuid
 }
 
 // UpdateCheatsheet updates an existing cheatsheet
-func (r *CheatsheetRepository) UpdateCheatsheet(ctx context.Context, id uuid.UUID, userID uuid.UUID, req *models.UpdateCheatsheetRequest) (*models.Cheatsheet, error) {
+func (r *CheatsheetRepository) UpdateCheatsheet(ctx context.Context, id, userID string, req *models.UpdateCheatsheetRequest) (*models.Cheatsheet, error) {
 	now := time.Now()
 
 	// Build dynamic update query - always include id and userID at fixed positions
@@ -179,7 +189,7 @@ func (r *CheatsheetRepository) UpdateCheatsheet(ctx context.Context, id uuid.UUI
 		RETURNING id, user_id, title, subject, source_type, source_name, content, created_at, updated_at
 	`, updateFields)
 
-	var csID, csUserID uuid.UUID
+	var csID, csUserID string
 	var title string
 	var subject, sourceType, sourceName *string
 	var contentBytes []byte
@@ -196,7 +206,7 @@ func (r *CheatsheetRepository) UpdateCheatsheet(ctx context.Context, id uuid.UUI
 }
 
 // DeleteCheatsheet deletes a cheatsheet
-func (r *CheatsheetRepository) DeleteCheatsheet(ctx context.Context, id uuid.UUID, userID uuid.UUID) error {
+func (r *CheatsheetRepository) DeleteCheatsheet(ctx context.Context, id, userID string) error {
 	query := `
 		DELETE FROM cheatsheets
 		WHERE id = $1 AND user_id = $2
@@ -208,14 +218,14 @@ func (r *CheatsheetRepository) DeleteCheatsheet(ctx context.Context, id uuid.UUI
 	}
 
 	if result.RowsAffected() == 0 {
-		return fmt.Errorf("cheatsheet not found")
+		return ErrCheatsheetNotFound
 	}
 
 	return nil
 }
 
 // CountCheatsheets returns the total count of cheatsheets for a user
-func (r *CheatsheetRepository) CountCheatsheets(ctx context.Context, userID uuid.UUID) (int, error) {
+func (r *CheatsheetRepository) CountCheatsheets(ctx context.Context, userID string) (int, error) {
 	query := `
 		SELECT COUNT(*) FROM cheatsheets WHERE user_id = $1
 	`

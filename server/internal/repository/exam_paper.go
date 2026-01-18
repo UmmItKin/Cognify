@@ -2,57 +2,12 @@ package repository
 
 import (
 	"context"
-	"encoding/json"
-	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/UmmItKin/humanizeAI/server/internal/models"
 )
-
-// ExamPaperSet represents a complete exam paper
-type ExamPaperSet struct {
-	ID             uuid.UUID     `json:"id"`
-	UserID         uuid.UUID     `json:"user_id"`
-	Title          string        `json:"title"`
-	Subject        string        `json:"subject,omitempty"`
-	Duration       string        `json:"duration,omitempty"`
-	TotalMarks     int           `json:"total_marks"`
-	Difficulty     string        `json:"difficulty,omitempty"`
-	SourceType     string        `json:"source_type,omitempty"`
-	SourceName     string        `json:"source_name,omitempty"`
-	TotalQuestions int           `json:"total_questions"`
-	CreatedAt      time.Time     `json:"created_at"`
-	Sections       []ExamSection `json:"sections,omitempty"`
-}
-
-// ExamSection represents a section in an exam paper
-type ExamSection struct {
-	ID               uuid.UUID      `json:"id"`
-	PaperID          uuid.UUID      `json:"paper_id"`
-	Title            string         `json:"title"`
-	Description      string         `json:"description,omitempty"`
-	MarksPerQuestion int            `json:"marks_per_question"`
-	Position         int            `json:"position"`
-	CreatedAt        time.Time      `json:"created_at"`
-	Questions        []ExamQuestion `json:"questions,omitempty"`
-}
-
-// ExamQuestion represents a single question
-type ExamQuestion struct {
-	ID           uuid.UUID       `json:"id"`
-	SectionID    uuid.UUID       `json:"section_id"`
-	QuestionType string          `json:"type"`
-	Question     string          `json:"question"`
-	Options      json.RawMessage `json:"options,omitempty"`
-	Answer       string          `json:"answer"`
-	Explanation  *string         `json:"explanation,omitempty"`
-	Hint         *string         `json:"hint,omitempty"`
-	KeyPoints    json.RawMessage `json:"key_points,omitempty"`
-	Rubric       json.RawMessage `json:"rubric,omitempty"`
-	Position     int             `json:"position"`
-	CreatedAt    time.Time       `json:"created_at"`
-}
 
 // ExamPaperRepository handles exam paper database operations
 type ExamPaperRepository struct {
@@ -65,7 +20,7 @@ func NewExamPaperRepository(pool *pgxpool.Pool) *ExamPaperRepository {
 }
 
 // CreatePaper creates a new exam paper with sections and questions
-func (r *ExamPaperRepository) CreatePaper(ctx context.Context, paper *ExamPaperSet) error {
+func (r *ExamPaperRepository) CreatePaper(ctx context.Context, paper *models.ExamPaperSet) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -130,9 +85,9 @@ func (r *ExamPaperRepository) CreatePaper(ctx context.Context, paper *ExamPaperS
 	return tx.Commit(ctx)
 }
 
-// GetPaperByID retrieves an exam paper with all sections and questions
-func (r *ExamPaperRepository) GetPaperByID(ctx context.Context, paperID, userID uuid.UUID) (*ExamPaperSet, error) {
-	paper := &ExamPaperSet{}
+// PaperByID retrieves an exam paper with all sections and questions
+func (r *ExamPaperRepository) PaperByID(ctx context.Context, paperID, userID string) (*models.ExamPaperSet, error) {
+	paper := &models.ExamPaperSet{}
 
 	// Get the paper
 	err := r.pool.QueryRow(ctx, `
@@ -164,7 +119,7 @@ func (r *ExamPaperRepository) GetPaperByID(ctx context.Context, paperID, userID 
 	defer sectionRows.Close()
 
 	for sectionRows.Next() {
-		var section ExamSection
+		var section models.ExamSection
 		err := sectionRows.Scan(
 			&section.ID, &section.PaperID, &section.Title, &section.Description,
 			&section.MarksPerQuestion, &section.Position, &section.CreatedAt,
@@ -190,7 +145,7 @@ func (r *ExamPaperRepository) GetPaperByID(ctx context.Context, paperID, userID 
 		}
 
 		for questionRows.Next() {
-			var q ExamQuestion
+			var q models.ExamQuestion
 			err := questionRows.Scan(
 				&q.ID, &q.SectionID, &q.QuestionType, &q.Question, &q.Options,
 				&q.Answer, &q.Explanation, &q.KeyPoints, &q.Rubric, &q.Position, &q.CreatedAt, &q.Hint,
@@ -207,8 +162,8 @@ func (r *ExamPaperRepository) GetPaperByID(ctx context.Context, paperID, userID 
 	return paper, nil
 }
 
-// GetPapersByUserID retrieves all exam papers for a user (without questions)
-func (r *ExamPaperRepository) GetPapersByUserID(ctx context.Context, userID uuid.UUID, limit, offset int) ([]ExamPaperSet, int, error) {
+// PapersByUserID retrieves all exam papers for a user (without questions)
+func (r *ExamPaperRepository) PapersByUserID(ctx context.Context, userID string, limit, offset int) ([]models.ExamPaperSet, int, error) {
 	// Get total count
 	var total int
 	err := r.pool.QueryRow(ctx, `
@@ -231,9 +186,9 @@ func (r *ExamPaperRepository) GetPapersByUserID(ctx context.Context, userID uuid
 	}
 	defer rows.Close()
 
-	var papers []ExamPaperSet
+	var papers []models.ExamPaperSet
 	for rows.Next() {
-		var paper ExamPaperSet
+		var paper models.ExamPaperSet
 		err := rows.Scan(
 			&paper.ID, &paper.UserID, &paper.Title, &paper.Subject, &paper.Duration,
 			&paper.TotalMarks, &paper.Difficulty, &paper.SourceType, &paper.SourceName,
@@ -249,7 +204,7 @@ func (r *ExamPaperRepository) GetPapersByUserID(ctx context.Context, userID uuid
 }
 
 // DeletePaper deletes an exam paper (cascades to sections and questions)
-func (r *ExamPaperRepository) DeletePaper(ctx context.Context, paperID, userID uuid.UUID) error {
+func (r *ExamPaperRepository) DeletePaper(ctx context.Context, paperID, userID string) error {
 	result, err := r.pool.Exec(ctx, `
 		DELETE FROM exam_paper_sets
 		WHERE id = $1 AND user_id = $2

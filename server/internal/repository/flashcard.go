@@ -2,37 +2,13 @@ package repository
 
 import (
 	"context"
-	"time"
+	"errors"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/UmmItKin/humanizeAI/server/internal/models"
 )
-
-// FlashcardSet represents a collection of flashcards
-type FlashcardSet struct {
-	ID         uuid.UUID   `json:"id"`
-	UserID     uuid.UUID   `json:"user_id"`
-	Title      string      `json:"title"`
-	SourceType string      `json:"source_type,omitempty"` // pdf, text, url
-	SourceName string      `json:"source_name,omitempty"`
-	Difficulty string      `json:"difficulty,omitempty"`
-	TotalCards int         `json:"total_cards"`
-	CreatedAt  time.Time   `json:"created_at"`
-	Flashcards []Flashcard `json:"flashcards,omitempty"`
-}
-
-// Flashcard represents a single flashcard
-type Flashcard struct {
-	ID        uuid.UUID `json:"id"`
-	SetID     uuid.UUID `json:"set_id"`
-	Front     string    `json:"front"`
-	Back      string    `json:"back"`
-	Hint      string    `json:"hint,omitempty"`
-	Category  string    `json:"category,omitempty"`
-	Position  int       `json:"position"`
-	CreatedAt time.Time `json:"created_at"`
-}
 
 // FlashcardRepository handles flashcard database operations
 type FlashcardRepository struct {
@@ -45,7 +21,7 @@ func NewFlashcardRepository(pool *pgxpool.Pool) *FlashcardRepository {
 }
 
 // CreateSet creates a new flashcard set with cards
-func (r *FlashcardRepository) CreateSet(ctx context.Context, set *FlashcardSet) error {
+func (r *FlashcardRepository) CreateSet(ctx context.Context, set *models.FlashcardSet) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -71,13 +47,13 @@ func (r *FlashcardRepository) CreateSet(ctx context.Context, set *FlashcardSet) 
 	for i := range set.Flashcards {
 		card := &set.Flashcards[i]
 		card.SetID = set.ID
-		card.Position = i
+		card.OrderIndex = i
 
 		err = tx.QueryRow(ctx, `
 			INSERT INTO flashcards (set_id, front, back, hint, category, position)
 			VALUES ($1, $2, $3, $4, $5, $6)
 			RETURNING id, created_at
-		`, card.SetID, card.Front, card.Back, card.Hint, card.Category, card.Position).Scan(
+		`, card.SetID, card.Front, card.Back, card.Hint, card.Category, card.OrderIndex).Scan(
 			&card.ID, &card.CreatedAt,
 		)
 		if err != nil {
@@ -88,9 +64,9 @@ func (r *FlashcardRepository) CreateSet(ctx context.Context, set *FlashcardSet) 
 	return tx.Commit(ctx)
 }
 
-// GetSetByID retrieves a flashcard set with all its cards
-func (r *FlashcardRepository) GetSetByID(ctx context.Context, setID, userID uuid.UUID) (*FlashcardSet, error) {
-	set := &FlashcardSet{}
+// SetByID retrieves a flashcard set with all its cards
+func (r *FlashcardRepository) SetByID(ctx context.Context, setID, userID string) (*models.FlashcardSet, error) {
+	set := &models.FlashcardSet{}
 
 	// Get the set
 	err := r.pool.QueryRow(ctx, `
@@ -102,7 +78,7 @@ func (r *FlashcardRepository) GetSetByID(ctx context.Context, setID, userID uuid
 		&set.SourceType, &set.SourceName, &set.Difficulty, &set.TotalCards, &set.CreatedAt,
 	)
 	if err != nil {
-		if err == pgx.ErrNoRows {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, err
@@ -121,8 +97,8 @@ func (r *FlashcardRepository) GetSetByID(ctx context.Context, setID, userID uuid
 	defer rows.Close()
 
 	for rows.Next() {
-		var card Flashcard
-		err := rows.Scan(&card.ID, &card.SetID, &card.Front, &card.Back, &card.Hint, &card.Category, &card.Position, &card.CreatedAt)
+		var card models.Flashcard
+		err := rows.Scan(&card.ID, &card.SetID, &card.Front, &card.Back, &card.Hint, &card.Category, &card.OrderIndex, &card.CreatedAt)
 		if err != nil {
 			return nil, err
 		}
@@ -132,8 +108,8 @@ func (r *FlashcardRepository) GetSetByID(ctx context.Context, setID, userID uuid
 	return set, nil
 }
 
-// GetSetsByUserID retrieves all flashcard sets for a user (without cards)
-func (r *FlashcardRepository) GetSetsByUserID(ctx context.Context, userID uuid.UUID, limit, offset int) ([]FlashcardSet, int, error) {
+// SetsByUserID retrieves all flashcard sets for a user (without cards)
+func (r *FlashcardRepository) SetsByUserID(ctx context.Context, userID string, limit, offset int) ([]models.FlashcardSet, int, error) {
 	// Get total count
 	var total int
 	err := r.pool.QueryRow(ctx, `
@@ -156,9 +132,9 @@ func (r *FlashcardRepository) GetSetsByUserID(ctx context.Context, userID uuid.U
 	}
 	defer rows.Close()
 
-	var sets []FlashcardSet
+	var sets []models.FlashcardSet
 	for rows.Next() {
-		var set FlashcardSet
+		var set models.FlashcardSet
 		err := rows.Scan(
 			&set.ID, &set.UserID, &set.Title,
 			&set.SourceType, &set.SourceName, &set.Difficulty, &set.TotalCards, &set.CreatedAt,
@@ -173,7 +149,7 @@ func (r *FlashcardRepository) GetSetsByUserID(ctx context.Context, userID uuid.U
 }
 
 // UpdateSet updates a flashcard set's metadata
-func (r *FlashcardRepository) UpdateSet(ctx context.Context, set *FlashcardSet) error {
+func (r *FlashcardRepository) UpdateSet(ctx context.Context, set *models.FlashcardSet) error {
 	result, err := r.pool.Exec(ctx, `
 		UPDATE flashcard_sets
 		SET title = $1, difficulty = $2
@@ -191,7 +167,7 @@ func (r *FlashcardRepository) UpdateSet(ctx context.Context, set *FlashcardSet) 
 }
 
 // DeleteSet deletes a flashcard set and all its cards
-func (r *FlashcardRepository) DeleteSet(ctx context.Context, setID, userID uuid.UUID) error {
+func (r *FlashcardRepository) DeleteSet(ctx context.Context, setID, userID string) error {
 	result, err := r.pool.Exec(ctx, `
 		DELETE FROM flashcard_sets WHERE id = $1 AND user_id = $2
 	`, setID, userID)
@@ -207,9 +183,9 @@ func (r *FlashcardRepository) DeleteSet(ctx context.Context, setID, userID uuid.
 }
 
 // AddCard adds a new card to a set
-func (r *FlashcardRepository) AddCard(ctx context.Context, card *Flashcard, userID uuid.UUID) error {
+func (r *FlashcardRepository) AddCard(ctx context.Context, card *models.Flashcard, userID string) error {
 	// Verify ownership
-	var ownerID uuid.UUID
+	var ownerID string
 	err := r.pool.QueryRow(ctx, `
 		SELECT user_id FROM flashcard_sets WHERE id = $1
 	`, card.SetID).Scan(&ownerID)
@@ -226,13 +202,13 @@ func (r *FlashcardRepository) AddCard(ctx context.Context, card *Flashcard, user
 		SELECT COALESCE(MAX(position), -1) FROM flashcards WHERE set_id = $1
 	`, card.SetID).Scan(&maxPos)
 
-	card.Position = maxPos + 1
+	card.OrderIndex = maxPos + 1
 
 	err = r.pool.QueryRow(ctx, `
 		INSERT INTO flashcards (set_id, front, back, hint, category, position)
 		VALUES ($1, $2, $3, $4, $5, $6)
 		RETURNING id, created_at
-	`, card.SetID, card.Front, card.Back, card.Hint, card.Category, card.Position).Scan(&card.ID, &card.CreatedAt)
+	`, card.SetID, card.Front, card.Back, card.Hint, card.Category, card.OrderIndex).Scan(&card.ID, &card.CreatedAt)
 	if err != nil {
 		return err
 	}
@@ -246,7 +222,7 @@ func (r *FlashcardRepository) AddCard(ctx context.Context, card *Flashcard, user
 }
 
 // UpdateCard updates a flashcard
-func (r *FlashcardRepository) UpdateCard(ctx context.Context, card *Flashcard, userID uuid.UUID) error {
+func (r *FlashcardRepository) UpdateCard(ctx context.Context, card *models.Flashcard, userID string) error {
 	result, err := r.pool.Exec(ctx, `
 		UPDATE flashcards f
 		SET front = $1, back = $2, hint = $3, category = $4
@@ -265,9 +241,9 @@ func (r *FlashcardRepository) UpdateCard(ctx context.Context, card *Flashcard, u
 }
 
 // DeleteCard deletes a flashcard
-func (r *FlashcardRepository) DeleteCard(ctx context.Context, cardID, userID uuid.UUID) error {
+func (r *FlashcardRepository) DeleteCard(ctx context.Context, cardID, userID string) error {
 	// Get set_id first for updating total_cards
-	var setID uuid.UUID
+	var setID string
 	err := r.pool.QueryRow(ctx, `
 		SELECT f.set_id FROM flashcards f
 		JOIN flashcard_sets fs ON f.set_id = fs.id

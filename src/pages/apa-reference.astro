@@ -1,0 +1,8 @@
+---
+import AppLayout from '@/layouts/AppLayout.astro';
+import { ApaReferenceGenerator } from '@/components/features/apa/ApaReferenceGenerator';
+---
+
+<AppLayout title="APA Reference Generator">
+	<ApaReferenceGenerator client:only="react" />
+</AppLayout>

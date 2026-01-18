@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react"
-import { useParams, useNavigate, useLocation } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
@@ -18,6 +17,7 @@ import { createExamPaper, getExamPaper, getExamPapers, type ExamPaperSet, type E
 import { getGeminiKey, getGeminiExamModel } from "@/lib/api/settings"
 import { examStatsApi } from "@/lib/api/exam-stats"
 import { GoogleGenAI } from "@google/genai"
+import { AuthProvider } from "@/hooks/use-auth"
 
 interface UserAnswer {
   questionId: string
@@ -91,10 +91,7 @@ const normalizeMcqOptions = (options?: string[] | null): string[] => {
   return withPrefixes
 }
 
-export function ExamPaperViewer() {
-  const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
-  const location = useLocation()
+function ExamPaperViewerContent({ id }: { id: string }) {
   const [paper, setPaper] = useState<ExamPaperSet | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   
@@ -194,17 +191,12 @@ export function ExamPaperViewer() {
 
   useEffect(() => {
     if (!id) {
-      navigate("/exam-paper")
+      window.location.href = "/exam-paper"
       return
     }
 
-    const prefetchedPaper = (location.state as { prefetchedPaper?: ExamPaperSet } | null)?.prefetchedPaper
-    const hasPrefetch = Boolean(prefetchedPaper && prefetchedPaper.id === id)
-
-    // Reset state when switching to a different paper to avoid blank UI
-    // (e.g. when the previous paper had more questions than the new one).
-    setIsLoading(!hasPrefetch)
-    setPaper(hasPrefetch ? (prefetchedPaper as ExamPaperSet) : null)
+    setIsLoading(true)
+    setPaper(null)
     setViewMode("practice")
     setCurrentQuestionIndex(0)
     setUserAnswers({})
@@ -217,30 +209,21 @@ export function ExamPaperViewer() {
     setLastSupplementaryPaperTitle(null)
 
     const loadPaper = async () => {
-      let navigatedAway = false
       try {
         const data = await getExamPaper(id)
         setPaper(data)
-        // Ensure loading spinner doesn't linger if we used prefetch
-        setIsLoading(false)
       } catch (error) {
-        navigatedAway = true
         toast.error("Failed to load exam paper", {
           description: error instanceof Error ? error.message : "Unknown error",
         })
-        navigate("/exam-paper")
+        window.location.href = "/exam-paper"
       } finally {
-        if (!navigatedAway) {
-          // If we didn't prefetch, stop loading here.
-          if (!hasPrefetch) {
-            setIsLoading(false)
-          }
-        }
+        setIsLoading(false)
       }
     }
 
     loadPaper()
-  }, [id, navigate, location.state])
+  }, [id])
 
   // Navigation functions
   const goToNext = useCallback(() => {
@@ -939,7 +922,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
               <AlertDialogAction
                 onClick={() => {
                   if (lastSupplementaryPaperId) {
-                    navigate(`/exam-paper/${lastSupplementaryPaperId}`)
+                    window.location.href = `/exam-paper/${lastSupplementaryPaperId}`
                   }
                 }}
               >
@@ -1064,7 +1047,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                 <p className="text-sm">
                   Latest created: <span className="font-medium">{lastSupplementaryPaperTitle || "Practice set"}</span>
                 </p>
-                <Button variant="outline" size="sm" onClick={() => navigate(`/exam-paper/${lastSupplementaryPaperId}`)}>
+                <Button variant="outline" size="sm" onClick={() => window.location.href = `/exam-paper/${lastSupplementaryPaperId}`}>
                   Open
                 </Button>
               </div>
@@ -1078,7 +1061,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
             <Icon icon="lucide:arrow-left" className="mr-2 size-4" />
             Back to Practice
           </Button>
-          <Button variant="outline" onClick={() => navigate("/exam-paper")} className="flex-1">
+          <Button variant="outline" onClick={() => window.location.href = "/exam-paper"} className="flex-1">
             <Icon icon="lucide:plus" className="mr-2 size-4" />
             New Exam
           </Button>
@@ -1102,7 +1085,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
             <Button variant="ghost" size="icon" onClick={() => setShowSidebar(!showSidebar)}>
               <Icon icon={showSidebar ? "lucide:panel-left-close" : "lucide:panel-left"} className="size-5" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => navigate("/exam-paper")}>
+            <Button variant="ghost" size="icon" onClick={() => window.location.href = "/exam-paper"}>
               <Icon icon="lucide:arrow-left" className="size-5" />
             </Button>
             <div>
@@ -1465,5 +1448,13 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
       </div>
       </div>
     </div>
+  )
+}
+
+export function ExamPaperViewer(props: { id: string }) {
+  return (
+    <AuthProvider>
+      <ExamPaperViewerContent {...props} />
+    </AuthProvider>
   )
 }

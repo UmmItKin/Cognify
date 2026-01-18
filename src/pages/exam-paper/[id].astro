@@ -1,0 +1,10 @@
+---
+import AppLayout from '@/layouts/AppLayout.astro';
+import { ExamPaperViewer } from '@/components/features/exam/ExamPaperViewer';
+
+const { id } = Astro.params;
+---
+
+<AppLayout title="View Exam Paper">
+	<ExamPaperViewer client:only="react" id={id as string} />
+</AppLayout>

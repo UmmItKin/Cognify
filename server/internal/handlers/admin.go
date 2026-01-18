@@ -1,10 +1,7 @@
 package handlers
 
 import (
-	"errors"
-
 	"github.com/gofiber/fiber/v2"
-	"github.com/google/uuid"
 
 	"github.com/UmmItKin/humanizeAI/server/internal/models"
 	"github.com/UmmItKin/humanizeAI/server/internal/repository"
@@ -26,7 +23,7 @@ func NewAdminHandler(repo *repository.AdminRepository, inviteCodeRepo *repositor
 
 // GetStats returns dashboard statistics
 func (h *AdminHandler) GetStats(c *fiber.Ctx) error {
-	stats, err := h.repo.GetStats(c.Context())
+	stats, err := h.repo.Stats(c.Context())
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to fetch statistics",
@@ -47,7 +44,7 @@ func (h *AdminHandler) GetUsers(c *fiber.Ctx) error {
 		limit = 100
 	}
 
-	users, total, err := h.repo.GetUsers(c.Context(), limit, offset)
+	users, total, err := h.repo.Users(c.Context(), limit, offset)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to fetch users",
@@ -64,16 +61,10 @@ func (h *AdminHandler) GetUsers(c *fiber.Ctx) error {
 
 // DeleteUser deletes a user and all their data
 func (h *AdminHandler) DeleteUser(c *fiber.Ctx) error {
-	userIDStr := c.Params("id")
-	userID, err := uuid.Parse(userIDStr)
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid user ID",
-		})
-	}
+	userID := c.Params("id")
 
 	// Get current admin's ID to prevent self-deletion
-	currentUserID := c.Locals("userID").(uuid.UUID)
+	currentUserID := c.Locals("userID").(string)
 	if userID == currentUserID {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Cannot delete your own account",
@@ -93,16 +84,10 @@ func (h *AdminHandler) DeleteUser(c *fiber.Ctx) error {
 
 // UpdateUserAdmin toggles a user's admin status
 func (h *AdminHandler) UpdateUserAdmin(c *fiber.Ctx) error {
-	userIDStr := c.Params("id")
-	userID, err := uuid.Parse(userIDStr)
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid user ID",
-		})
-	}
+	userID := c.Params("id")
 
 	// Get current admin's ID to prevent self-modification
-	currentUserID := c.Locals("userID").(uuid.UUID)
+	currentUserID := c.Locals("userID").(string)
 	if userID == currentUserID {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Cannot modify your own admin status",
@@ -110,7 +95,7 @@ func (h *AdminHandler) UpdateUserAdmin(c *fiber.Ctx) error {
 	}
 
 	// Check current user's permissions
-	currentIsAdmin, currentIsSuperAdmin, _, err := h.repo.GetUserPermissions(c.Context(), currentUserID)
+	currentIsAdmin, currentIsSuperAdmin, _, err := h.repo.UserPermissions(c.Context(), currentUserID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to verify permissions",
@@ -125,7 +110,7 @@ func (h *AdminHandler) UpdateUserAdmin(c *fiber.Ctx) error {
 	}
 
 	// Check target user's permissions
-	targetIsAdmin, targetIsSuperAdmin, targetPromotedBy, err := h.repo.GetUserPermissions(c.Context(), userID)
+	targetIsAdmin, targetIsSuperAdmin, targetPromotedBy, err := h.repo.UserPermissions(c.Context(), userID)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"error": "Target user not found",
@@ -228,7 +213,7 @@ func (h *AdminHandler) CreateInviteCode(c *fiber.Ctx) error {
 	}
 
 	// Get admin user ID
-	adminID := c.Locals("userID").(uuid.UUID).String()
+	adminID := c.Locals("userID").(string)
 
 	code, err := h.inviteCodeRepo.Create(c.Context(), req.Code, req.Description, req.MaxUses, &adminID)
 	if err != nil {
@@ -257,11 +242,6 @@ func (h *AdminHandler) CreateInviteCode(c *fiber.Ctx) error {
 // UpdateInviteCode updates an existing invite code
 func (h *AdminHandler) UpdateInviteCode(c *fiber.Ctx) error {
 	codeID := c.Params("id")
-	if _, err := uuid.Parse(codeID); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid invite code ID",
-		})
-	}
 
 	var req models.UpdateInviteCodeRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -271,11 +251,6 @@ func (h *AdminHandler) UpdateInviteCode(c *fiber.Ctx) error {
 	}
 
 	if err := h.inviteCodeRepo.Update(c.Context(), codeID, &req); err != nil {
-		if errors.Is(err, repository.ErrInviteCodeNotFound) {
-			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-				"error": "Invite code not found",
-			})
-		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to update invite code",
 		})
@@ -305,18 +280,8 @@ func (h *AdminHandler) UpdateInviteCode(c *fiber.Ctx) error {
 // DeleteInviteCode deletes an invite code
 func (h *AdminHandler) DeleteInviteCode(c *fiber.Ctx) error {
 	codeID := c.Params("id")
-	if _, err := uuid.Parse(codeID); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid invite code ID",
-		})
-	}
 
 	if err := h.inviteCodeRepo.Delete(c.Context(), codeID); err != nil {
-		if errors.Is(err, repository.ErrInviteCodeNotFound) {
-			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-				"error": "Invite code not found",
-			})
-		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to delete invite code",
 		})

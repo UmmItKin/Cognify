@@ -31,6 +31,7 @@ import {
   type DocumentResult,
   type ShortenResult,
 } from "@/hooks/use-document-processor"
+import { AuthProvider } from "@/hooks/use-auth"
 
 // Prompts
 import normalPrompt from "@/prompts/documents/normal.md?raw"
@@ -249,7 +250,7 @@ function ShortenView({ result }: { result: ShortenResult }) {
   )
 }
 
-export function DocumentTools() {
+function DocumentToolsContent() {
   const [selectedMode, setSelectedMode] = useState<ModeId>("Normal")
   const [inputText, setInputText] = useState("")
   const [targetWords, setTargetWords] = useState("")
@@ -424,5 +425,13 @@ export function DocumentTools() {
         </DialogContent>
       </Dialog>
     </>
+  )
+}
+
+export function DocumentTools() {
+  return (
+    <AuthProvider>
+      <DocumentToolsContent />
+    </AuthProvider>
   )
 }

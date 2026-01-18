@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/UmmItKin/humanizeAI/server/internal/models"
@@ -42,7 +43,8 @@ func (r *UserRepository) Create(ctx context.Context, user *models.User) error {
 
 	if err != nil {
 		// Check for unique constraint violation
-		if err.Error() == `ERROR: duplicate key value violates unique constraint "users_email_key" (SQLSTATE 23505)` {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 			return ErrUserAlreadyExists
 		}
 		return err
@@ -51,8 +53,8 @@ func (r *UserRepository) Create(ctx context.Context, user *models.User) error {
 	return nil
 }
 
-// GetByID retrieves a user by ID
-func (r *UserRepository) GetByID(ctx context.Context, id string) (*models.User, error) {
+// ByID retrieves a user by ID
+func (r *UserRepository) ByID(ctx context.Context, id string) (*models.User, error) {
 	query := `
 		SELECT id, email, password_hash, display_name, COALESCE(is_admin, false), COALESCE(is_super_admin, false), created_at, updated_at
 		FROM users
@@ -81,8 +83,8 @@ func (r *UserRepository) GetByID(ctx context.Context, id string) (*models.User, 
 	return user, nil
 }
 
-// GetByEmail retrieves a user by email
-func (r *UserRepository) GetByEmail(ctx context.Context, email string) (*models.User, error) {
+// ByEmail retrieves a user by email
+func (r *UserRepository) ByEmail(ctx context.Context, email string) (*models.User, error) {
 	query := `
 		SELECT id, email, password_hash, display_name, COALESCE(is_admin, false), COALESCE(is_super_admin, false), created_at, updated_at
 		FROM users

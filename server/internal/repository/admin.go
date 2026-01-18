@@ -3,7 +3,6 @@ package repository
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -40,8 +39,8 @@ func NewAdminRepository(pool *pgxpool.Pool) *AdminRepository {
 	return &AdminRepository{pool: pool}
 }
 
-// GetStats retrieves dashboard statistics
-func (r *AdminRepository) GetStats(ctx context.Context) (*AdminStats, error) {
+// Stats retrieves dashboard statistics
+func (r *AdminRepository) Stats(ctx context.Context) (*AdminStats, error) {
 	stats := &AdminStats{}
 
 	// Total users
@@ -92,8 +91,8 @@ func (r *AdminRepository) GetStats(ctx context.Context) (*AdminStats, error) {
 	return stats, nil
 }
 
-// GetUsers retrieves all users with their stats
-func (r *AdminRepository) GetUsers(ctx context.Context, limit, offset int) ([]UserSummary, int, error) {
+// Users retrieves all users with their stats
+func (r *AdminRepository) Users(ctx context.Context, limit, offset int) ([]UserSummary, int, error) {
 	// Get total count
 	var total int
 	err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM users`).Scan(&total)
@@ -153,7 +152,7 @@ func (r *AdminRepository) GetUsers(ctx context.Context, limit, offset int) ([]Us
 }
 
 // DeleteUser deletes a user and all their related data
-func (r *AdminRepository) DeleteUser(ctx context.Context, userID uuid.UUID) error {
+func (r *AdminRepository) DeleteUser(ctx context.Context, userID string) error {
 	// Use transaction to ensure all deletes succeed or none
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -186,7 +185,7 @@ func (r *AdminRepository) DeleteUser(ctx context.Context, userID uuid.UUID) erro
 }
 
 // UpdateUserAdmin updates a user's admin status and tracks who promoted them
-func (r *AdminRepository) UpdateUserAdmin(ctx context.Context, userID uuid.UUID, isAdmin bool, promotedBy uuid.UUID) error {
+func (r *AdminRepository) UpdateUserAdmin(ctx context.Context, userID string, isAdmin bool, promotedBy string) error {
 	if isAdmin {
 		// When granting admin, set promoted_by and promoted_at
 		_, err := r.pool.Exec(ctx, `
@@ -202,13 +201,11 @@ func (r *AdminRepository) UpdateUserAdmin(ctx context.Context, userID uuid.UUID,
 	}
 }
 
-// GetUserPermissions retrieves a user's admin, super_admin status and who promoted them
-func (r *AdminRepository) GetUserPermissions(ctx context.Context, userID uuid.UUID) (isAdmin bool, isSuperAdmin bool, promotedBy *uuid.UUID, err error) {
-	var promotedByNullable *uuid.UUID
+// UserPermissions retrieves a user's admin, super_admin status and who promoted them
+func (r *AdminRepository) UserPermissions(ctx context.Context, userID string) (isAdmin bool, isSuperAdmin bool, promotedBy *string, err error) {
 	err = r.pool.QueryRow(ctx, `
 		SELECT COALESCE(is_admin, false), COALESCE(is_super_admin, false), promoted_by
 		FROM users WHERE id = $1
-	`, userID).Scan(&isAdmin, &isSuperAdmin, &promotedByNullable)
-	promotedBy = promotedByNullable
+	`, userID).Scan(&isAdmin, &isSuperAdmin, &promotedBy)
 	return
 }

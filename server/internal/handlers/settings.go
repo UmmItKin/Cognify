@@ -7,7 +7,6 @@ import (
 	"net/http"
 
 	"github.com/gofiber/fiber/v2"
-	"github.com/google/uuid"
 
 	"github.com/UmmItKin/humanizeAI/server/internal/models"
 	"github.com/UmmItKin/humanizeAI/server/internal/repository"
@@ -133,7 +132,7 @@ func (h *SettingsHandler) GetAdminLLMConfig(c *fiber.Ctx) error {
 // UpdateLLMProvider updates a specific provider's settings (admin only)
 func (h *SettingsHandler) UpdateLLMProvider(c *fiber.Ctx) error {
 	providerID := c.Params("provider")
-	adminID := c.Locals("userID").(uuid.UUID).String()
+	adminID := c.Locals("userID").(string)
 	ctx := c.Context()
 
 	var req struct {
@@ -204,7 +203,7 @@ func (h *SettingsHandler) UpdateLLMProvider(c *fiber.Ctx) error {
 
 // SetActiveProvider sets the active LLM provider (admin only)
 func (h *SettingsHandler) SetActiveProvider(c *fiber.Ctx) error {
-	adminID := c.Locals("userID").(uuid.UUID).String()
+	adminID := c.Locals("userID").(string)
 	ctx := c.Context()
 
 	var req struct {
@@ -239,7 +238,7 @@ func (h *SettingsHandler) SetActiveProvider(c *fiber.Ctx) error {
 
 // UpdateGeminiKey updates the Gemini settings (admin only)
 func (h *SettingsHandler) UpdateGeminiKey(c *fiber.Ctx) error {
-	adminID := c.Locals("userID").(uuid.UUID).String()
+	adminID := c.Locals("userID").(string)
 	ctx := c.Context()
 
 	var req struct {

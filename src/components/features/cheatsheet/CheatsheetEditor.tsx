@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react"
-import { useParams, useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -34,10 +33,9 @@ import {
   type CheatsheetSubsection,
   type CheatsheetExample,
 } from "@/lib/api/cheatsheet"
+import { AuthProvider } from "@/hooks/use-auth"
 
-export function CheatsheetEditor() {
-  const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
+function CheatsheetEditorContent({ id }: { id: string }) {
   const [cheatsheet, setCheatsheet] = useState<CheatsheetData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
@@ -68,14 +66,14 @@ export function CheatsheetEditor() {
         toast.error("Failed to load cheatsheet", {
           description: error instanceof Error ? error.message : "Unknown error",
         })
-        navigate("/cheatsheet")
+        window.location.href = "/cheatsheet"
       } finally {
         setIsLoading(false)
       }
     }
 
     loadCheatsheet()
-  }, [id, navigate])
+  }, [id])
 
   // Save cheatsheet changes
   const handleSave = async () => {
@@ -105,7 +103,7 @@ export function CheatsheetEditor() {
     try {
       await deleteCheatsheet(id)
       toast.success("Cheatsheet deleted")
-      navigate("/cheatsheet")
+      window.location.href = "/cheatsheet"
     } catch (error) {
       toast.error("Failed to delete cheatsheet", {
         description: error instanceof Error ? error.message : "Unknown error",
@@ -309,7 +307,7 @@ export function CheatsheetEditor() {
     return (
       <div className="text-center py-12">
         <p className="text-muted-foreground mb-4">Cheatsheet not found</p>
-        <Button onClick={() => navigate("/cheatsheet")}>Back to Cheatsheets</Button>
+        <Button onClick={() => window.location.href = "/cheatsheet"}>Back to Cheatsheets</Button>
       </div>
     )
   }
@@ -356,7 +354,7 @@ export function CheatsheetEditor() {
               </>
             )}
           </Button>
-          <Button variant="outline" onClick={() => navigate("/cheatsheet")}>
+          <Button variant="outline" onClick={() => window.location.href = "/cheatsheet"}>
             <Icon icon="lucide:arrow-left" className="size-4 mr-2" />
             Back
           </Button>
@@ -699,5 +697,13 @@ export function CheatsheetEditor() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  )
+}
+
+export function CheatsheetEditor(props: { id: string }) {
+  return (
+    <AuthProvider>
+      <CheatsheetEditorContent {...props} />
+    </AuthProvider>
   )
 }

@@ -1,5 +1,4 @@
 import { useState, useCallback, useEffect } from "react"
-import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -36,23 +35,9 @@ import {
 } from "@/lib/api/cheatsheet"
 import { cheatsheetToMarkdown, downloadTextFile } from "@/lib/utils"
 import cheatsheetPrompt from "@/prompts/cheatsheet-generator.md?raw"
+import { AuthProvider } from "@/hooks/use-auth"
 
-interface CheatsheetContent {
-  sections: CheatsheetSection[]
-  quickReference?: CheatsheetQuickReference
-}
-
-interface GeneratedCheatsheet {
-  title: string
-  subject?: string
-  content: CheatsheetContent
-  error?: string
-}
-
-type ViewMode = "input" | "preview" | "history"
-
-export function CheatsheetGenerator() {
-  const navigate = useNavigate()
+function CheatsheetGeneratorContent() {
   const [inputText, setInputText] = useState("")
   const [cheatsheet, setCheatsheet] = useState<GeneratedCheatsheet | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -118,7 +103,7 @@ export function CheatsheetGenerator() {
 
   // Navigate to cheatsheet editor
   const openCheatsheetEditor = (id: string) => {
-    navigate(`/cheatsheet/${id}`)
+    window.location.href = `/cheatsheet/${id}`
   }
 
   // Handle file upload (PDF or TXT)
@@ -788,4 +773,12 @@ export function CheatsheetGenerator() {
   }
 
   return null
+}
+
+export function CheatsheetGenerator() {
+  return (
+    <AuthProvider>
+      <CheatsheetGeneratorContent />
+    </AuthProvider>
+  )
 }

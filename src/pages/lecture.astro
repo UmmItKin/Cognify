@@ -1,0 +1,8 @@
+---
+import AppLayout from '@/layouts/AppLayout.astro';
+import { LectureMode } from '@/components/features/lecture/LectureMode';
+---
+
+<AppLayout title="Lecture Mode">
+	<LectureMode client:only="react" />
+</AppLayout>

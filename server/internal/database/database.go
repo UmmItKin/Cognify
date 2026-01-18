@@ -3,46 +3,19 @@ package database
 import (
 	"context"
 	"database/sql"
-	_ "embed"
+	"embed"
 	"fmt"
+	"io/fs"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
 )
 
-//go:embed migrations/001_init.up.sql
-var migration001 string
-
-//go:embed migrations/002_flashcard_updates.up.sql
-var migration002 string
-
-//go:embed migrations/003_admin_role.up.sql
-var migration003 string
-
-//go:embed migrations/004_invite_codes.up.sql
-var migration004 string
-
-//go:embed migrations/005_system_settings.up.sql
-var migration005 string
-
-//go:embed migrations/006_super_admin.up.sql
-var migration006 string
-
-//go:embed migrations/007_admin_promoted_by.up.sql
-var migration007 string
-
-//go:embed migrations/008_exam_papers.up.sql
-var migration008 string
-
-//go:embed migrations/009_exam_questions_hint.up.sql
-var migration009 string
-
-//go:embed migrations/010_exam_stats.up.sql
-var migration010 string
-
-//go:embed migrations/011_cheatsheets.up.sql
-var migration011 string
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
 
 // DB holds the database connection pool
 type DB struct {
@@ -107,27 +80,29 @@ func (db *DB) Health(ctx context.Context) error {
 
 // Migrate runs database migrations
 func (db *DB) Migrate(ctx context.Context) error {
-	migrations := []struct {
-		name string
-		sql  string
-	}{
-		{"001_init", migration001},
-		{"002_flashcard_updates", migration002},
-		{"003_admin_role", migration003},
-		{"004_invite_codes", migration004},
-		{"005_system_settings", migration005},
-		{"006_super_admin", migration006},
-		{"007_admin_promoted_by", migration007},
-		{"008_exam_papers", migration008},
-		{"009_exam_questions_hint", migration009},
-		{"010_exam_stats", migration010},
-		{"011_cheatsheets", migration011},
+	files, err := fs.ReadDir(migrationsFS, "migrations")
+	if err != nil {
+		return fmt.Errorf("failed to read migrations directory: %w", err)
 	}
 
-	for _, m := range migrations {
-		_, err := db.Pool.Exec(ctx, m.sql)
+	var upMigrations []string
+	for _, file := range files {
+		if !file.IsDir() && strings.HasSuffix(file.Name(), ".up.sql") {
+			upMigrations = append(upMigrations, file.Name())
+		}
+	}
+
+	sort.Strings(upMigrations)
+
+	for _, fileName := range upMigrations {
+		content, err := fs.ReadFile(migrationsFS, "migrations/"+fileName)
 		if err != nil {
-			return fmt.Errorf("failed to run migration %s: %w", m.name, err)
+			return fmt.Errorf("failed to read migration file %s: %w", fileName, err)
+		}
+
+		_, err = db.Pool.Exec(ctx, string(content))
+		if err != nil {
+			return fmt.Errorf("failed to run migration %s: %w", fileName, err)
 		}
 	}
 	return nil

@@ -2,16 +2,9 @@ import { useState, useEffect } from "react"
 import { Trash2, Copy, Calendar } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { AuthProvider } from "@/hooks/use-auth"
 
-interface HistoryItem {
-  id: string
-  timestamp: number
-  mode: string
-  input: string
-  output: string
-}
-
-export function HistoryList() {
+function HistoryListContent() {
   const [history, setHistory] = useState<HistoryItem[]>([])
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [expandedOutputs, setExpandedOutputs] = useState<Set<string>>(new Set())
@@ -183,5 +176,13 @@ export function HistoryList() {
         ))}
       </div>
     </div>
+  )
+}
+
+export function HistoryList() {
+  return (
+    <AuthProvider>
+      <HistoryListContent />
+    </AuthProvider>
   )
 }

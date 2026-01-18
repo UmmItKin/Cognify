@@ -10,13 +10,14 @@ import regexScriptPrompt from "@/prompts/regex/script.md?raw"
 import regexChatPrompt from "@/prompts/regex/chat.md?raw"
 import aiPromptTemplate from "@/prompts/regex/ai-prompt-template.md?raw"
 import reportTemplate from "@/prompts/regex/report-template.md?raw"
+import { AuthProvider } from "@/hooks/use-auth"
 
 interface ChatMessage {
   role: "user" | "assistant"
   content: string
 }
 
-export function RegexHelper() {
+function RegexHelperContent() {
   const [file, setFile] = useState<File | null>(null)
   const [fileContent, setFileContent] = useState("")
   const [fileAnalysis, setFileAnalysis] = useState("")
@@ -592,5 +593,13 @@ Question: How many unique email records are there?`}
         </div>
       </div>
     </div>
+  )
+}
+
+export function RegexHelper() {
+  return (
+    <AuthProvider>
+      <RegexHelperContent />
+    </AuthProvider>
   )
 }

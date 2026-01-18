@@ -1,15 +1,14 @@
 package models
 
 import (
-	"github.com/google/uuid"
 	"time"
 )
 
 // ExamStats represents overall performance for an exam attempt
 type ExamStats struct {
-	ID             uuid.UUID `json:"id" db:"id"`
-	UserID         uuid.UUID `json:"user_id" db:"user_id"`
-	PaperID        uuid.UUID `json:"paper_id" db:"paper_id"`
+	ID             string    `json:"id" db:"id"`
+	UserID         string    `json:"user_id" db:"user_id"`
+	PaperID        string    `json:"paper_id" db:"paper_id"`
 	TotalQuestions int       `json:"total_questions" db:"total_questions"`
 	Answered       int       `json:"answered" db:"answered"`
 	Correct        int       `json:"correct" db:"correct"`
@@ -26,22 +25,22 @@ type ExamStats struct {
 
 // ExamQuestionStats represents performance for a single question
 type ExamQuestionStats struct {
-	ID              uuid.UUID `json:"id" db:"id"`
-	ExamStatsID     uuid.UUID `json:"exam_stats_id" db:"exam_stats_id"`
-	QuestionID      uuid.UUID `json:"question_id" db:"question_id"`
-	QuestionNumber  int       `json:"question_number" db:"question_number"`
-	SectionTitle    string    `json:"section_title" db:"section_title"`
-	IsAnswered      bool      `json:"is_answered" db:"is_answered"`
-	IsCorrect       *bool     `json:"is_correct" db:"is_correct"`
-	AIScore         *int      `json:"ai_score" db:"ai_score"`
-	Marks           int       `json:"marks" db:"marks"`
-	EarnedMarks     int       `json:"earned_marks" db:"earned_marks"`
-	CreatedAt       time.Time `json:"created_at" db:"created_at"`
+	ID             string    `json:"id" db:"id"`
+	ExamStatsID    string    `json:"exam_stats_id" db:"exam_stats_id"`
+	QuestionID     string    `json:"question_id" db:"question_id"`
+	QuestionNumber int       `json:"question_number" db:"question_number"`
+	SectionTitle   string    `json:"section_title" db:"section_title"`
+	IsAnswered     bool      `json:"is_answered" db:"is_answered"`
+	IsCorrect      *bool     `json:"is_correct" db:"is_correct"`
+	AIScore        *int      `json:"ai_score" db:"ai_score"`
+	Marks          int       `json:"marks" db:"marks"`
+	EarnedMarks    int       `json:"earned_marks" db:"earned_marks"`
+	CreatedAt      time.Time `json:"created_at" db:"created_at"`
 }
 
 // CreateExamStatsRequest for API
 type CreateExamStatsRequest struct {
-	PaperID        uuid.UUID                     `json:"paper_id"`
+	PaperID        string                        `json:"paper_id"`
 	TotalQuestions int                           `json:"total_questions"`
 	Answered       int                           `json:"answered"`
 	Correct        int                           `json:"correct"`
@@ -53,12 +52,12 @@ type CreateExamStatsRequest struct {
 }
 
 type CreateQuestionStatsRequest struct {
-	QuestionID     uuid.UUID `json:"question_id"`
-	QuestionNumber int       `json:"question_number"`
-	SectionTitle   string    `json:"section_title"`
-	IsAnswered     bool      `json:"is_answered"`
-	IsCorrect      *bool     `json:"is_correct"`
-	AIScore        *int      `json:"ai_score"`
-	Marks          int       `json:"marks"`
-	EarnedMarks    int       `json:"earned_marks"`
+	QuestionID     string `json:"question_id"`
+	QuestionNumber int    `json:"question_number"`
+	SectionTitle   string `json:"section_title"`
+	IsAnswered     bool   `json:"is_answered"`
+	IsCorrect      *bool  `json:"is_correct"`
+	AIScore        *int   `json:"ai_score"`
+	Marks          int    `json:"marks"`
+	EarnedMarks    int    `json:"earned_marks"`
 }

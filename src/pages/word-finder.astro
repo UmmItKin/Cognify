@@ -1,0 +1,8 @@
+---
+import AppLayout from '@/layouts/AppLayout.astro';
+import { WordFinder } from '@/components/features/word-finder/WordFinder';
+---
+
+<AppLayout title="Word Finder">
+	<WordFinder client:only="react" />
+</AppLayout>

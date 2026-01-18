@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
 import { Icon } from "@iconify/react"
+import { AuthProvider } from "@/hooks/use-auth"
 
 // Base instruction to preserve identity
 const IDENTITY_PRESERVATION = `CRITICAL: You MUST preserve the person's identity exactly:
@@ -30,7 +31,7 @@ const TRANSFORM_STYLES = [
   { id: "cheongsam", label: "旗袍", prompt: `${IDENTITY_PRESERVATION}\n\nChange ONLY the clothing to: a traditional Chinese cheongsam/qipao dress. Keep everything else identical.` },
 ] as const
 
-export function BoyToGirl() {
+function BoyToGirlContent() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [resultImage, setResultImage] = useState<string | null>(null)
@@ -292,5 +293,13 @@ export function BoyToGirl() {
         <p>Uses your custom base URL if configured in Settings. Edits the uploaded image to transform clothing.</p>
       </div>
     </div>
+  )
+}
+
+export function BoyToGirl() {
+  return (
+    <AuthProvider>
+      <BoyToGirlContent />
+    </AuthProvider>
   )
 }

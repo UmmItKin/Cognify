@@ -23,7 +23,6 @@ import {
 } from "@/components/ui/dialog"
 import { Icon } from "@iconify/react"
 import { toast } from "sonner"
-import { useNavigate } from "react-router-dom"
 import { isAuthenticated, getStoredUser } from "@/lib/api/auth"
 import {
   getAdminStats,
@@ -38,48 +37,10 @@ import {
   type UserSummary,
   type InviteCode,
 } from "@/lib/api/admin"
+import { AuthProvider } from "@/hooks/use-auth"
 
-interface StatCardProps {
-  title: string
-  value: number | string
-  icon: string
-  description?: string
-  trend?: { value: number; label: string }
-}
+function AdminDashboardContent() {
 
-function StatCard({ title, value, icon, description, trend }: StatCardProps) {
-  return (
-    <div className="rounded-xl border bg-card p-6 shadow-sm">
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <p className="text-sm font-medium text-muted-foreground">{title}</p>
-          <p className="text-3xl font-bold">{value}</p>
-          {description && (
-            <p className="text-xs text-muted-foreground">{description}</p>
-          )}
-        </div>
-        <div className="rounded-full bg-primary/10 p-3">
-          <Icon icon={icon} className="size-6 text-primary" />
-        </div>
-      </div>
-      {trend && (
-        <div className="mt-4 flex items-center gap-1 text-sm">
-          <Icon
-            icon={trend.value >= 0 ? "lucide:trending-up" : "lucide:trending-down"}
-            className={`size-4 ${trend.value >= 0 ? "text-green-500" : "text-red-500"}`}
-          />
-          <span className={trend.value >= 0 ? "text-green-500" : "text-red-500"}>
-            {trend.value >= 0 ? "+" : ""}{trend.value}
-          </span>
-          <span className="text-muted-foreground">{trend.label}</span>
-        </div>
-      )}
-    </div>
-  )
-}
-
-export function AdminDashboard() {
-  const navigate = useNavigate()
   const [isLoading, setIsLoading] = useState(true)
   const [stats, setStats] = useState<AdminStats | null>(null)
   const [users, setUsers] = useState<UserSummary[]>([])
@@ -119,9 +80,9 @@ export function AdminDashboard() {
     const user = getStoredUser()
     if (!isAuthenticated() || !user?.is_admin) {
       toast.error("Admin access required")
-      navigate("/")
+      window.location.href = "/"
     }
-  }, [navigate])
+  }, [])
 
   // Load stats
   const loadStats = useCallback(async () => {
@@ -1040,5 +1001,13 @@ export function AdminDashboard() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  )
+}
+
+export function AdminDashboard() {
+  return (
+    <AuthProvider>
+      <AdminDashboardContent />
+    </AuthProvider>
   )
 }

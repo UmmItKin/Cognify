@@ -5,8 +5,8 @@ import (
 	"log"
 
 	"github.com/gofiber/fiber/v2"
-	"github.com/google/uuid"
 
+	"github.com/UmmItKin/humanizeAI/server/internal/models"
 	"github.com/UmmItKin/humanizeAI/server/internal/repository"
 )
 
@@ -48,7 +48,7 @@ type CreatePaperRequest struct {
 
 // CreatePaper creates a new exam paper with sections and questions
 func (h *ExamPaperHandler) CreatePaper(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
@@ -69,7 +69,7 @@ func (h *ExamPaperHandler) CreatePaper(c *fiber.Ctx) error {
 	}
 
 	// Build the paper
-	paper := &repository.ExamPaperSet{
+	paper := &models.ExamPaperSet{
 		UserID:     userID,
 		Title:      req.Title,
 		Subject:    req.Subject,
@@ -82,7 +82,7 @@ func (h *ExamPaperHandler) CreatePaper(c *fiber.Ctx) error {
 
 	// Convert sections and questions
 	for _, s := range req.Sections {
-		section := repository.ExamSection{
+		section := models.ExamSection{
 			Title:            s.Title,
 			Description:      s.Description,
 			MarksPerQuestion: s.MarksPerQuestion,
@@ -97,7 +97,7 @@ func (h *ExamPaperHandler) CreatePaper(c *fiber.Ctx) error {
 			if q.Hint != "" {
 				hint = &q.Hint
 			}
-			question := repository.ExamQuestion{
+			question := models.ExamQuestion{
 				QuestionType: q.Type,
 				Question:     q.Question,
 				Options:      q.Options,
@@ -127,22 +127,16 @@ func (h *ExamPaperHandler) CreatePaper(c *fiber.Ctx) error {
 
 // GetPaper retrieves a single exam paper with all sections and questions
 func (h *ExamPaperHandler) GetPaper(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
 		})
 	}
 
-	paperIDStr := c.Params("id")
-	paperID, err := uuid.Parse(paperIDStr)
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid paper ID",
-		})
-	}
+	paperID := c.Params("id")
 
-	paper, err := h.repo.GetPaperByID(c.Context(), paperID, userID)
+	paper, err := h.repo.PaperByID(c.Context(), paperID, userID)
 	if err != nil {
 		log.Printf("❌ GetPaper error for ID %s: %v", paperID, err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -164,7 +158,7 @@ func (h *ExamPaperHandler) GetPaper(c *fiber.Ctx) error {
 
 // ListPapers retrieves all exam papers for the user
 func (h *ExamPaperHandler) ListPapers(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
@@ -179,7 +173,7 @@ func (h *ExamPaperHandler) ListPapers(c *fiber.Ctx) error {
 		limit = 100
 	}
 
-	papers, total, err := h.repo.GetPapersByUserID(c.Context(), userID, limit, offset)
+	papers, total, err := h.repo.PapersByUserID(c.Context(), userID, limit, offset)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to retrieve exam papers",
@@ -196,20 +190,14 @@ func (h *ExamPaperHandler) ListPapers(c *fiber.Ctx) error {
 
 // DeletePaper deletes an exam paper
 func (h *ExamPaperHandler) DeletePaper(c *fiber.Ctx) error {
-	userID, ok := c.Locals("userID").(uuid.UUID)
+	userID, ok := c.Locals("userID").(string)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
 		})
 	}
 
-	paperIDStr := c.Params("id")
-	paperID, err := uuid.Parse(paperIDStr)
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid paper ID",
-		})
-	}
+	paperID := c.Params("id")
 
 	if err := h.repo.DeletePaper(c.Context(), paperID, userID); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -221,3 +209,4 @@ func (h *ExamPaperHandler) DeletePaper(c *fiber.Ctx) error {
 		"message": "Exam paper deleted successfully",
 	})
 }
+

@@ -3,11 +3,13 @@ package repository
 import (
 	"context"
 	"errors"
+	"time"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/UmmItKin/humanizeAI/server/internal/models"
-	"time"
 )
 
 type ExamStatsRepository struct {
@@ -19,7 +21,7 @@ func NewExamStatsRepository(db *pgxpool.Pool) *ExamStatsRepository {
 }
 
 // CreateExamStats saves exam stats and question details to database
-func (r *ExamStatsRepository) CreateExamStats(ctx context.Context, userID uuid.UUID, req *models.CreateExamStatsRequest) (*models.ExamStats, error) {
+func (r *ExamStatsRepository) CreateExamStats(ctx context.Context, userID string, req *models.CreateExamStatsRequest) (*models.ExamStats, error) {
 	tx, err := r.db.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
 		return nil, err
@@ -27,7 +29,7 @@ func (r *ExamStatsRepository) CreateExamStats(ctx context.Context, userID uuid.U
 	defer tx.Rollback(ctx)
 
 	// Create exam_stats record
-	statsID := uuid.New()
+	statsID := uuid.NewString()
 	var createdAt time.Time
 	err = tx.QueryRow(ctx,
 		`INSERT INTO exam_stats 
@@ -73,7 +75,7 @@ func (r *ExamStatsRepository) CreateExamStats(ctx context.Context, userID uuid.U
 }
 
 // GetExamStats retrieves exam stats with all question details
-func (r *ExamStatsRepository) GetExamStats(ctx context.Context, statsID uuid.UUID) (*models.ExamStats, error) {
+func (r *ExamStatsRepository) GetExamStats(ctx context.Context, statsID string) (*models.ExamStats, error) {
 	stats := &models.ExamStats{}
 
 	err := r.db.QueryRow(ctx,
@@ -115,7 +117,7 @@ func (r *ExamStatsRepository) GetExamStats(ctx context.Context, statsID uuid.UUI
 }
 
 // GetExamStatsByPaper retrieves all stats for a user's attempt on a specific paper
-func (r *ExamStatsRepository) GetExamStatsByPaper(ctx context.Context, userID, paperID uuid.UUID) ([]*models.ExamStats, error) {
+func (r *ExamStatsRepository) GetExamStatsByPaper(ctx context.Context, userID, paperID string) ([]*models.ExamStats, error) {
 	rows, err := r.db.Query(ctx,
 		`SELECT id, user_id, paper_id, total_questions, answered, correct, wrong, total_marks, earned_marks, percentage, completed_at, created_at
 		FROM exam_stats WHERE user_id = $1 AND paper_id = $2 ORDER BY completed_at DESC`,
@@ -140,7 +142,7 @@ func (r *ExamStatsRepository) GetExamStatsByPaper(ctx context.Context, userID, p
 }
 
 // GetExamStatsForUser retrieves all exam stats for a user
-func (r *ExamStatsRepository) GetExamStatsForUser(ctx context.Context, userID uuid.UUID) ([]*models.ExamStats, error) {
+func (r *ExamStatsRepository) GetExamStatsForUser(ctx context.Context, userID string) ([]*models.ExamStats, error) {
 	rows, err := r.db.Query(ctx,
 		`SELECT id, user_id, paper_id, total_questions, answered, correct, wrong, total_marks, earned_marks, percentage, completed_at, created_at
 		FROM exam_stats WHERE user_id = $1 ORDER BY completed_at DESC`,
@@ -165,7 +167,7 @@ func (r *ExamStatsRepository) GetExamStatsForUser(ctx context.Context, userID uu
 }
 
 // GetWrongQuestionsForSupplements retrieves questions user answered incorrectly
-func (r *ExamStatsRepository) GetWrongQuestionsForSupplements(ctx context.Context, statsID uuid.UUID) ([]*models.ExamQuestionStats, error) {
+func (r *ExamStatsRepository) GetWrongQuestionsForSupplements(ctx context.Context, statsID string) ([]*models.ExamQuestionStats, error) {
 	rows, err := r.db.Query(ctx,
 		`SELECT id, exam_stats_id, question_id, question_number, section_title, is_answered, is_correct, ai_score, marks, earned_marks, created_at
 		FROM exam_question_stats WHERE exam_stats_id = $1 AND is_correct = false ORDER BY question_number ASC`,

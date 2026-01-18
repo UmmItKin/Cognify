@@ -1,0 +1,8 @@
+---
+import AppLayout from '@/layouts/AppLayout.astro';
+import { CheatsheetGenerator } from '@/components/features/cheatsheet/CheatsheetGenerator';
+---
+
+<AppLayout title="Cheatsheet Generator">
+	<CheatsheetGenerator client:only="react" />
+</AppLayout>

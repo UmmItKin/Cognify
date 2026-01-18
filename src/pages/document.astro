@@ -1,0 +1,8 @@
+---
+import AppLayout from '@/layouts/AppLayout.astro';
+import { DocumentTools } from '@/components/features/document/DocumentTools';
+---
+
+<AppLayout title="Document Tools">
+	<DocumentTools client:only="react" />
+</AppLayout>

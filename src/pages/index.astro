@@ -1,18 +1,8 @@
 ---
-import '../styles/global.css';
-import { AppWrapper } from "@/components/layout/AppWrapper";
+import AppLayout from '@/layouts/AppLayout.astro';
+import { HomePage } from "@/components/layout/HomePage";
 ---
 
-<html lang="en" class="dark">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="generator" content={Astro.generator} />
-		<title>LK AI</title>
-	</head>
-
-	<body>
-		<AppWrapper client:only="react" />
-	</body>
-</html>
+<AppLayout>
+	<HomePage client:only="react" />
+</AppLayout>

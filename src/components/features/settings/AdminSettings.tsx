@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react"
 import { toast } from "sonner"
-import { useNavigate } from "react-router-dom"
 import { Spinner } from "@/components/ui/spinner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -22,6 +21,7 @@ import {
   updateGeminiSettings,
   type AdminLLMConfigResponse,
 } from "@/lib/api/settings"
+import { AuthProvider } from "@/hooks/use-auth"
 
 // Provider metadata for LLM tab
 const PROVIDER_INFO: Record<string, { name: string; description: string; url: string; models: { value: string; label: string }[] }> = {
@@ -91,8 +91,7 @@ const GEMINI_LECTURE_MODELS = [
   { value: "gemini-2.5-flash-native-audio-preview-09-2025", label: "Gemini 2.5 Flash Native Audio ⭐" },
 ]
 
-export function AdminSettings() {
-  const navigate = useNavigate()
+function AdminSettingsContent() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState<string | null>(null)
   const [config, setConfig] = useState<AdminLLMConfigResponse | null>(null)
@@ -111,9 +110,9 @@ export function AdminSettings() {
     const user = getStoredUser()
     if (!isAuthenticated() || !user?.is_admin) {
       toast.error("Admin access required")
-      navigate("/")
+      window.location.href = "/"
     }
-  }, [navigate])
+  }, [])
 
   // Load config
   const loadConfig = useCallback(async () => {
@@ -725,5 +724,13 @@ export function AdminSettings() {
         </p>
       </div>
     </div>
+  )
+}
+
+export function AdminSettings() {
+  return (
+    <AuthProvider>
+      <AdminSettingsContent />
+    </AuthProvider>
   )
 }

@@ -37,9 +37,6 @@ src/
 │   │   ├── auth/              # Authentication pages
 │   │   │   ├── LoginPage.tsx, SignupPage.tsx, OtpPage.tsx
 │   │   │   └── login-form.tsx, signup-form.tsx, otp-form.tsx
-│   │   ├── cheatsheet/        # Cheatsheet generator (PDF + Gemini)
-│   │   │   ├── CheatsheetGenerator.tsx  # Generate cheatsheets from PDF/text
-│   │   │   └── CheatsheetEditor.tsx     # Edit/manage saved cheatsheets
 │   │   ├── document/          # Document processing
 │   │   │   └── DocumentTools.tsx
 │   │   ├── exam/              # Exam paper generator (PDF + Gemini)
@@ -62,8 +59,6 @@ src/
 │   │   │   └── RegexHelper.tsx
 │   │   ├── settings/          # Admin system settings
 │   │   │   └── AdminSettings.tsx  # Tabbed settings (LLM/Flashcard/Lecture)
-│   │   ├── translate/         # Translation
-│   │   │   └── TranslateInterface.tsx
 │   │   └── word-finder/       # Word alternatives
 │   │       └── WordFinder.tsx
 │   ├── layout/                # Layout components
@@ -89,8 +84,7 @@ src/
 │   │   ├── admin.ts           # Admin API client (stats, users, delete)
 │   │   ├── settings.ts        # System settings API (Gemini, LLM providers)
 │   │   ├── flashcard.ts       # Flashcard CRUD API
-│   │   ├── exam-paper.ts      # Exam paper CRUD API
-│   │   └── cheatsheet.ts      # Cheatsheet CRUD API
+│   │   └── exam-paper.ts      # Exam paper CRUD API
 │   ├── audio-utils.ts         # Audio encoding/decoding for Gemini Live
 │   ├── lecture-types.ts       # Types for Lecture Mode
 │   └── utils.ts
@@ -145,13 +139,10 @@ server/                         # Go Backend
 | `/` | HomePage | LK AI home page |
 | `/document` | DocumentTools | Text processing/grammar/organize modes |
 | `/word-finder` | WordFinder | Word alternatives |
-| `/translate` | TranslateInterface | 中文 ↔ English |
 | `/regex-helper` | RegexHelper | Regex assistance |
 | `/linux-command` | LinuxCommandAgent | Linux command help |
 | `/apa-reference` | ApaReferenceGenerator | APA 7th citations |
 | `/lecture` | LectureMode | Gemini Live voice lecture |
-| `/cheatsheet` | CheatsheetGenerator | Cheatsheet generator |
-| `/cheatsheet/:id` | CheatsheetEditor | Edit/manage saved cheatsheets |
 | `/flashcard` | FlashcardGenerator | Flashcard generator |
 | `/flashcard/:id` | FlashcardViewer | View/study a specific flashcard set |
 | `/exam-paper` | ExamPaperGenerator | Exam paper generator |
@@ -973,82 +964,6 @@ const currentPlanId = isUnlimited ? "pro" : "free"
 **Note**: Stripe integration planned for future. Currently:
 - `is_admin = true` → Unlimited Plan (all features)
 - `is_admin = false` → Free Plan (limited features)
-
----
-
-## Cheatsheet System
-
-### Components
-
-1. **CheatsheetGenerator** (`/cheatsheet`)
-   - Upload PDF or paste text lecture notes
-   - AI generates concise, scannable cheatsheet
-   - Left panel: PDF preview; Right panel: Generated cheatsheet
-   - **Auto-saves** to backend after generation
-
-2. **CheatsheetEditor** (`/cheatsheet/:id`)
-   - View and edit saved cheatsheets
-   - Edit sections, subsections, key terms, memory aids, and examples
-   - Manage quick reference (formulas, definitions, mnemonics)
-   - Save changes to backend
-
-### Features
-
-- **PDF/Text Input** - Upload lecture notes (PDF, TXT, MD) or paste text
-- **Side-by-Side View** - PDF preview on left, cheatsheet on right
-- **Structured Output**:
-  - Sections with subsections
-  - Key terms and memory aids
-  - Real-world examples
-  - Quick reference section (formulas, definitions, mnemonics)
-- **Full Editing** - Edit all aspects of generated cheatsheet
-- **Auto-save** - Saves to database after generation
-- **Responsive** - Works on desktop (optimal for side-by-side view)
-
-### Prompt Location
-
-- `src/prompts/cheatsheet-generator.md`
-
-### API Endpoints
-
-```
-GET    /api/v1/cheatsheets              # List user's cheatsheets
-GET    /api/v1/cheatsheets/:id          # Get single cheatsheet
-POST   /api/v1/cheatsheets              # Create new cheatsheet
-PUT    /api/v1/cheatsheets/:id          # Update cheatsheet
-DELETE /api/v1/cheatsheets/:id          # Delete cheatsheet
-```
-
-### Output JSON Structure
-
-```typescript
-interface CheatsheetData {
-  title: string
-  subject?: string
-  content: {
-    sections: {
-      id: string
-      title: string
-      subsections: {
-        id: string
-        title: string
-        content: string
-        keyTerms?: string[]
-        memoryAid?: string
-        examples?: {
-          title: string
-          content: string
-        }[]
-      }[]
-    }[]
-    quickReference?: {
-      formulas?: string[]
-      definitions?: string[]
-      mnemonics?: string[]
-    }
-  }
-}
-```
 
 ---
 

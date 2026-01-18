@@ -17,7 +17,6 @@ A full-stack web application for AI-powered text processing and humanization. Tr
 
 ### Additional Tools
 - **Word Finder** - Find word alternatives
-- **Translate** - 中文 ↔ English translation
 - **Regex Helper** - AI-powered regex assistance
 - **Linux Command** - Linux command help
 - **APA Reference** - APA 7th edition citation generator

@@ -70,7 +70,7 @@ export function SignupForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} autoComplete="on" method="post">
         <FieldGroup>
           <div className="flex flex-col items-center gap-2 text-center">
             <a
@@ -94,6 +94,7 @@ export function SignupForm({
             <FieldLabel htmlFor="fullname">Full Name</FieldLabel>
             <Input
               id="fullname"
+              name="fullname"
               type="text"
               placeholder="Leon Kennedy"
               value={name}
@@ -107,19 +108,21 @@ export function SignupForm({
             <FieldLabel htmlFor="email">Email</FieldLabel>
             <Input
               id="email"
+              name="email"
               type="email"
               placeholder="leon.kennedy@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={isLoading}
               required
-              autoComplete="email"
+              autoComplete="email username"
             />
           </Field>
           <Field>
             <FieldLabel htmlFor="password">Password</FieldLabel>
             <Input
               id="password"
+              name="password"
               type="password"
               placeholder="At least 8 characters"
               value={password}
@@ -133,6 +136,7 @@ export function SignupForm({
             <FieldLabel htmlFor="confirm-password">Confirm Password</FieldLabel>
             <Input
               id="confirm-password"
+              name="confirm-password"
               type="password"
               placeholder="Confirm your password"
               value={confirmPassword}

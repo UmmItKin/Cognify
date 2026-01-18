@@ -56,7 +56,7 @@ export function LoginForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} autoComplete="on" method="post">
         <FieldGroup>
           <div className="flex flex-col items-center gap-2 text-center">
             <a
@@ -80,19 +80,21 @@ export function LoginForm({
             <FieldLabel htmlFor="email">Email</FieldLabel>
             <Input
               id="email"
+              name="email"
               type="email"
               placeholder="m@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={isLoading}
               required
-              autoComplete="email"
+              autoComplete="email username"
             />
           </Field>
           <Field>
             <FieldLabel htmlFor="password">Password</FieldLabel>
             <Input
               id="password"
+              name="password"
               type="password"
               placeholder="Enter your password"
               value={password}

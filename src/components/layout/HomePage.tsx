@@ -1,9 +1,15 @@
-import { Sparkles } from "lucide-react"
+import { Sparkles, ChevronDown } from "lucide-react"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Icon } from "@iconify/react"
 import { cn } from "@/lib/utils"
 import { useAuth, AuthProvider } from "@/hooks/use-auth"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 
 type BillingCycle = "monthly" | "yearly"
 
@@ -148,19 +154,18 @@ function HomePageContent() {
         </h1>
         
         <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-          <TypewriterText 
-            text="Your AI companion to help make your learning process more effective and efficient."
-            delay={500}
-            speed={25}
-          />
+          The all-in-one AI platform for smarter learning, productivity, and creativity.
         </p>
-        <p className="text-md text-muted-foreground max-w-2xl mx-auto min-h-[3rem]">
-          <TypewriterText 
-            text="This Cheap, Fast, and Secure AI tool is designed to assist and one shot all the Assignment, Homework and Project work. All the stuff is just under 50$ per month."
-            delay={3500}
-            speed={20}
-          />
-        </p>
+
+        {/* CTA Buttons */}
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+          <Button size="lg" variant="outline" className="min-w-[180px] rounded-full">
+            See features
+          </Button>
+          <Button size="lg" className="min-w-[180px] rounded-full">
+            Start Learning
+          </Button>
+        </div>
       </div>
 
       {/* Pricing Section */}
@@ -308,6 +313,69 @@ function HomePageContent() {
         <p className="text-center text-sm text-muted-foreground">
           All plans include access to core features. Upgrade anytime. Cancel anytime.
         </p>
+      </div>
+
+      {/* FAQ Section */}
+      <div className="flex flex-col items-center gap-8 w-full max-w-3xl mt-16">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold sm:text-3xl">
+            Frequently Asked Questions
+          </h2>
+          <p className="mt-2 text-muted-foreground">
+            Got questions? We've got answers.
+          </p>
+        </div>
+
+        <Accordion type="single" collapsible className="w-full">
+          <AccordionItem value="item-1">
+            <AccordionTrigger>What is LK AI?</AccordionTrigger>
+            <AccordionContent>
+              LK AI is an all-in-one AI-powered learning assistant designed to help students and professionals 
+              work more efficiently. It includes tools for document processing, flashcard generation, exam preparation, 
+              and more.
+            </AccordionContent>
+          </AccordionItem>
+          
+          <AccordionItem value="item-2">
+            <AccordionTrigger>How does the free plan work?</AccordionTrigger>
+            <AccordionContent>
+              The free plan gives you access to essential tools with daily limits. You get 5 document processes per day, 
+              basic word finder, regex helper, and more. It's perfect for trying out the platform before committing.
+            </AccordionContent>
+          </AccordionItem>
+          
+          <AccordionItem value="item-3">
+            <AccordionTrigger>Can I cancel my subscription anytime?</AccordionTrigger>
+            <AccordionContent>
+              Yes! You can cancel your subscription at any time. There are no long-term contracts or hidden fees. 
+              If you cancel, you'll continue to have access until the end of your billing period.
+            </AccordionContent>
+          </AccordionItem>
+          
+          <AccordionItem value="item-4">
+            <AccordionTrigger>What AI models does LK AI use?</AccordionTrigger>
+            <AccordionContent>
+              LK AI supports multiple AI providers including Grok, OpenAI, DeepSeek, Perplexity, and Google Gemini. 
+              You can configure your preferred provider in the settings to suit your needs.
+            </AccordionContent>
+          </AccordionItem>
+          
+          <AccordionItem value="item-5">
+            <AccordionTrigger>Is my data secure?</AccordionTrigger>
+            <AccordionContent>
+              Absolutely. We take data security seriously. Your data is encrypted in transit and at rest. 
+              We do not share your data with third parties, and you can delete your account and all associated data at any time.
+            </AccordionContent>
+          </AccordionItem>
+          
+          <AccordionItem value="item-6">
+            <AccordionTrigger>How do I get an invite code?</AccordionTrigger>
+            <AccordionContent>
+              Invite codes are distributed through our official channels and existing users. 
+              Contact us or ask a friend who's already using LK AI to get an invite code.
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </div>
     </div>
   )

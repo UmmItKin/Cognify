@@ -49,6 +49,7 @@ Transform the text to sound like well-written academic prose - clear, authoritat
 5. PRESERVE every single piece of information from the original text
 6. Only improve the academic writing style while keeping ALL content intact
 7. The humanized version must have the same number of key points and ideas as the original
+8. **PRESERVE paragraph structure and line breaks** - Keep the same paragraph breaks as the original input. If the original has 3 paragraphs, output 3 paragraphs
 
 ## Error Handling
 

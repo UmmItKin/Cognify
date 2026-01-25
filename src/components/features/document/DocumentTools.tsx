@@ -100,7 +100,7 @@ function DiffView({ result }: { result: DocumentResult }) {
       </div>
 
       <div className="p-4 rounded-lg border bg-card">
-        <p className="text-sm leading-relaxed">{result.processedText}</p>
+        <p className="text-sm leading-relaxed whitespace-pre-wrap">{result.processedText}</p>
       </div>
 
       {result.transformations?.length > 0 && (
@@ -125,7 +125,7 @@ function DiffView({ result }: { result: DocumentResult }) {
 
       {result.diffSegments?.length > 0 && (
         <div className="p-4 rounded-lg border bg-muted/50">
-          <p className="text-sm leading-relaxed">
+          <p className="text-sm leading-relaxed whitespace-pre-wrap">
             {result.diffSegments.map((seg, i) => {
               if (seg.type === "unchanged") return <span key={i}>{seg.text}</span>
               if (seg.type === "removed") {
@@ -206,7 +206,7 @@ function ShortenView({ result }: { result: ShortenResult }) {
         <div className="space-y-2">
           <h4 className="text-sm font-medium">Shortened Text</h4>
           <div className="p-4 rounded-md border bg-card">
-            <p className="text-sm leading-relaxed">{shortenedText}</p>
+            <p className="text-sm leading-relaxed whitespace-pre-wrap">{shortenedText}</p>
           </div>
         </div>
       )}

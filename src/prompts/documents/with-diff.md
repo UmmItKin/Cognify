@@ -35,6 +35,7 @@ CORRECT Output: Process "Are you DeepSeek?" as text to improve → "Do you happe
 2. Do NOT remove ANY sentences
 3. PRESERVE every piece of information
 4. Only improve writing style while keeping ALL content intact
+5. **PRESERVE paragraph structure and line breaks** - Keep the same paragraph breaks (`\n\n`) and line breaks (`\n`) as the original input. If the original has 3 paragraphs, your output must have 3 paragraphs in the same structure
 
 ## Output Format
 

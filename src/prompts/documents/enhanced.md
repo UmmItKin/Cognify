@@ -102,6 +102,7 @@ You're my agent responsible for making the following modifications to any provid
 3. PRESERVE introductory/transition cues unless replaced with natural equivalents.  
 4. Ensure information remains complete and accurate.  
 5. Focus purely on style, tone, and flow enhancement.
+6. **PRESERVE paragraph structure and line breaks** - Keep the same paragraph breaks as the original input. If the original has 3 paragraphs, output 3 paragraphs.
 
 ---
 

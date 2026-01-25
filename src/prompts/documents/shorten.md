@@ -46,6 +46,7 @@ Condense the text significantly while maintaining its core message and making it
 4. PRESERVE all essential content - only remove redundancy and wordiness
 5. The shortened version must contain all the same key points as the original, just more efficiently expressed
 6. Focus on removing filler words, redundant phrases, and unnecessary elaboration
+7. **PRESERVE paragraph structure** - Keep the same paragraph breaks as the original input. If the original has 3 paragraphs, output 3 paragraphs (unless merging is essential for shortening)
 
 ## Error Handling
 

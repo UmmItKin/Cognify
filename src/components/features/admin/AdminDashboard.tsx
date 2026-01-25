@@ -39,8 +39,43 @@ import {
 } from "@/lib/api/admin"
 import { AuthProvider } from "@/hooks/use-auth"
 
-function AdminDashboardContent() {
+// StatCard component for displaying statistics
+function StatCard({
+  title,
+  value,
+  icon,
+  description,
+  trend,
+}: {
+  title: string
+  value: number | string
+  icon: string
+  description?: string
+  trend?: { value: number; label: string }
+}) {
+  return (
+    <div className="rounded-xl border bg-card p-4">
+      <div className="flex items-center justify-between">
+        <span className="text-sm text-muted-foreground">{title}</span>
+        <Icon icon={icon} className="size-5 text-muted-foreground" />
+      </div>
+      <div className="mt-2">
+        <span className="text-2xl font-bold">{value}</span>
+        {trend && (
+          <span className="ml-2 text-sm text-green-500">
+            +{trend.value} {trend.label}
+          </span>
+        )}
+      </div>
+      {description && (
+        <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+      )}
+    </div>
+  )
+}
 
+function AdminDashboardContent() {
+  const [isClient, setIsClient] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [stats, setStats] = useState<AdminStats | null>(null)
   const [users, setUsers] = useState<UserSummary[]>([])
@@ -75,14 +110,19 @@ function AdminDashboardContent() {
 
   const USERS_PER_PAGE = 10
 
-  // Check admin access
   useEffect(() => {
+    setIsClient(true)
+  }, [])
+
+  useEffect(() => {
+    if (!isClient) return
+    
     const user = getStoredUser()
     if (!isAuthenticated() || !user?.is_admin) {
       toast.error("Admin access required")
       window.location.href = "/"
     }
-  }, [])
+  }, [isClient])
 
   // Load stats
   const loadStats = useCallback(async () => {
@@ -127,15 +167,20 @@ function AdminDashboardContent() {
     }
   }, [])
 
-  // Initial load
+  // Initial load (only after client is ready and auth verified)
   useEffect(() => {
+    if (!isClient) return
+    
+    const user = getStoredUser()
+    if (!isAuthenticated() || !user?.is_admin) return
+    
     const init = async () => {
       setIsLoading(true)
       await Promise.all([loadStats(), loadUsers(0), loadInviteCodes()])
       setIsLoading(false)
     }
     init()
-  }, [loadStats, loadUsers, loadInviteCodes])
+  }, [isClient, loadStats, loadUsers, loadInviteCodes])
 
   // Handle page change
   const handlePageChange = (newPage: number) => {
@@ -305,7 +350,8 @@ function AdminDashboardContent() {
     }
   }
 
-  if (isLoading) {
+  // Show loading while waiting for client hydration or data loading
+  if (!isClient || isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
         <Spinner className="size-8" />

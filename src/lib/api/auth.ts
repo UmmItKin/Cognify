@@ -3,7 +3,7 @@
  * Connects to Go backend for user authentication
  */
 
-const API_BASE_URL = import.meta.env.PUBLIC_API_URL || "http://localhost:8081"
+import { API_BASE_URL } from "./base"
 
 export interface User {
   id: string

@@ -5,7 +5,7 @@
 
 import { getAuthToken } from "./auth"
 
-const API_BASE_URL = import.meta.env.PUBLIC_API_URL || "http://localhost:8081"
+import { API_BASE_URL } from "./base"
 
 export interface Flashcard {
   id: string

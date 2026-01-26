@@ -3,7 +3,7 @@
  * Handles LLM settings for admin and proxy calls for all users
  */
 
-const API_URL = import.meta.env.PUBLIC_API_URL || "http://localhost:8081"
+import { API_BASE_URL as API_URL } from "./base"
 
 function getAuthHeader(): HeadersInit {
   const token = localStorage.getItem("auth-token")

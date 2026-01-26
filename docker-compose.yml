@@ -84,7 +84,7 @@ services:
       - ENV=development
       - DATABASE_URL=postgres://humanize:humanize_secret@postgres:5432/humanizeai?sslmode=disable
       - JWT_SECRET=dev-secret-change-in-production
-      - CORS_ORIGINS=http://localhost:4321,http://localhost:3000
+      - CORS_ORIGINS=*
     ports:
       - "8081:8081"
     volumes:

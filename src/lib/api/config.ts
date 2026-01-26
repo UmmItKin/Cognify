@@ -182,7 +182,7 @@ export function hasValidApiKey(provider?: Provider): boolean {
   return config.apiKey.length > 0
 }
 
-const API_URL = import.meta.env.PUBLIC_API_URL || "http://localhost:8081"
+import { API_BASE_URL as API_URL } from "./base"
 
 /**
  * Make an API request through the backend proxy

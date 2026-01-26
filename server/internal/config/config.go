@@ -40,7 +40,7 @@ func Load() (*Config, error) {
 		JWTSecret:     getEnv("JWT_SECRET", "dev-secret-change-in-production"),
 		JWTExpiry:     expiry,
 		EncryptionKey: getEnv("ENCRYPTION_KEY", "dev-encryption-key-32-bytes!!"),
-		CORSOrigins:   getEnv("CORS_ORIGINS", "http://localhost:4321"),
+		CORSOrigins:   getEnv("CORS_ORIGINS", "*"),
 	}, nil
 }
 

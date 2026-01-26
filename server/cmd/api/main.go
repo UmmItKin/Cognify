@@ -81,12 +81,22 @@ func main() {
 	app.Use(logger.New(logger.Config{
 		Format: "${time} | ${status} | ${latency} | ${method} ${path}\n",
 	}))
-	app.Use(cors.New(cors.Config{
-		AllowOrigins:     cfg.CORSOrigins,
+
+	corsConfig := cors.Config{
 		AllowHeaders:     "Origin, Content-Type, Accept, Authorization",
 		AllowMethods:     "GET, POST, PUT, DELETE, OPTIONS",
 		AllowCredentials: true,
-	}))
+	}
+
+	if cfg.CORSOrigins == "*" {
+		corsConfig.AllowOriginsFunc = func(origin string) bool {
+			return true
+		}
+	} else {
+		corsConfig.AllowOrigins = cfg.CORSOrigins
+	}
+
+	app.Use(cors.New(corsConfig))
 
 	// Root endpoint
 	app.Get("/", func(c *fiber.Ctx) error {
@@ -121,7 +131,7 @@ func main() {
 
 	// API v1 routes
 	v1 := app.Group("/api/v1")
-	
+
 	// Public routes (no auth required)
 	v1.Get("/", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
@@ -148,7 +158,7 @@ func main() {
 	auth := v1.Group("/auth")
 	auth.Post("/register", authHandler.Register)
 	auth.Post("/login", authHandler.Login)
-	
+
 	// Protected auth routes
 	auth.Get("/me", middleware.Protected(jwtConfig), authHandler.Me)
 	auth.Put("/me", middleware.Protected(jwtConfig), authHandler.UpdateProfile)
@@ -186,13 +196,13 @@ func main() {
 	admin.Get("/users", adminHandler.GetUsers)
 	admin.Delete("/users/:id", adminHandler.DeleteUser)
 	admin.Put("/users/:id/admin", adminHandler.UpdateUserAdmin)
-	
+
 	// Admin invite code routes
 	admin.Get("/invite-codes", adminHandler.GetInviteCodes)
 	admin.Post("/invite-codes", adminHandler.CreateInviteCode)
 	admin.Put("/invite-codes/:id", adminHandler.UpdateInviteCode)
 	admin.Delete("/invite-codes/:id", adminHandler.DeleteInviteCode)
-	
+
 	// Admin settings routes (LLM config)
 	admin.Get("/settings/llm", settingsHandler.GetAdminLLMConfig)
 	admin.Put("/settings/llm/provider", settingsHandler.SetActiveProvider)

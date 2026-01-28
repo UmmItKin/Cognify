@@ -129,24 +129,6 @@ export async function getFlashcardSet(setId: string): Promise<FlashcardSet> {
 }
 
 /**
- * Update a flashcard set's metadata
- */
-export async function updateFlashcardSet(
-  setId: string,
-  data: { title: string; difficulty?: string }
-): Promise<void> {
-  const response = await flashcardFetch(`/api/v1/flashcards/${setId}`, {
-    method: "PUT",
-    body: JSON.stringify(data),
-  })
-
-  if (!response.ok) {
-    const result = await response.json()
-    throw new Error(result.error || "Failed to update flashcard set")
-  }
-}
-
-/**
  * Delete a flashcard set
  */
 export async function deleteFlashcardSet(setId: string): Promise<void> {
@@ -157,65 +139,5 @@ export async function deleteFlashcardSet(setId: string): Promise<void> {
   if (!response.ok) {
     const result = await response.json()
     throw new Error(result.error || "Failed to delete flashcard set")
-  }
-}
-
-/**
- * Add a card to a set
- */
-export async function addCard(
-  setId: string,
-  card: { front: string; back: string; hint?: string; category?: string }
-): Promise<Flashcard> {
-  const response = await flashcardFetch(`/api/v1/flashcards/${setId}/cards`, {
-    method: "POST",
-    body: JSON.stringify(card),
-  })
-
-  const result = await response.json()
-
-  if (!response.ok) {
-    throw new Error(result.error || "Failed to add card")
-  }
-
-  return result.card
-}
-
-/**
- * Update a card
- */
-export async function updateCard(
-  setId: string,
-  cardId: string,
-  card: { front: string; back: string; hint?: string; category?: string }
-): Promise<void> {
-  const response = await flashcardFetch(
-    `/api/v1/flashcards/${setId}/cards/${cardId}`,
-    {
-      method: "PUT",
-      body: JSON.stringify(card),
-    }
-  )
-
-  if (!response.ok) {
-    const result = await response.json()
-    throw new Error(result.error || "Failed to update card")
-  }
-}
-
-/**
- * Delete a card
- */
-export async function deleteCard(setId: string, cardId: string): Promise<void> {
-  const response = await flashcardFetch(
-    `/api/v1/flashcards/${setId}/cards/${cardId}`,
-    {
-      method: "DELETE",
-    }
-  )
-
-  if (!response.ok) {
-    const result = await response.json()
-    throw new Error(result.error || "Failed to delete card")
   }
 }

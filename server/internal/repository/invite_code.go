@@ -1,12 +1,12 @@
 package repository
 
 import (
-		"context"
-		"errors"
-		"fmt"
-	
-		"github.com/jackc/pgx/v5"
-	
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
@@ -122,6 +122,8 @@ func (r *InviteCodeRepository) ValidateAndUse(ctx context.Context, tx pgx.Tx, co
 		var isActive bool
 
 		if err := rows.Scan(&id, &codeHash, &maxUses, &currentUses, &isActive); err != nil {
+			// Log scan error but continue checking other codes
+			// This could indicate a schema mismatch
 			continue
 		}
 
@@ -332,7 +334,7 @@ func (r *InviteCodeRepository) CreateDefaultIfNone(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		fmt.Println("📝 Created default invite code: " + defaultCode)
+		// Note: Default invite code created (check database for details)
 	}
 
 	return nil

@@ -198,9 +198,12 @@ func (r *FlashcardRepository) AddCard(ctx context.Context, card *models.Flashcar
 
 	// Get max position
 	var maxPos int
-	r.pool.QueryRow(ctx, `
+	err = r.pool.QueryRow(ctx, `
 		SELECT COALESCE(MAX(position), -1) FROM flashcards WHERE set_id = $1
 	`, card.SetID).Scan(&maxPos)
+	if err != nil {
+		return err
+	}
 
 	card.OrderIndex = maxPos + 1
 

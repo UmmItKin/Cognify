@@ -52,21 +52,6 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	// Check if user already exists
-	exists, err := h.userRepo.Exists(ctx, req.Email)
-	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error":   true,
-			"message": "Database error",
-		})
-	}
-	if exists {
-		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
-			"error":   true,
-			"message": "User with this email already exists",
-		})
-	}
-
 	// Hash password
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
@@ -76,14 +61,24 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		})
 	}
 
-	// Create user first (we need the user ID for invite code usage tracking)
+	// Start transaction
+	tx, err := h.userRepo.BeginTx(ctx)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error":   true,
+			"message": "Database error",
+		})
+	}
+	defer tx.Rollback(ctx)
+
+	// Create user
 	user := &models.User{
 		Email:        req.Email,
 		PasswordHash: string(hashedPassword),
 		DisplayName:  req.DisplayName,
 	}
 
-	if err := h.userRepo.Create(ctx, user); err != nil {
+	if err := h.userRepo.CreateWithTx(ctx, tx, user); err != nil {
 		if errors.Is(err, repository.ErrUserAlreadyExists) {
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
 				"error":   true,
@@ -96,12 +91,9 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate and use invite code
-	_, err = h.inviteCodeRepo.ValidateAndUse(ctx, req.InviteCode, user.ID)
+	// Validate and use invite code within the same transaction
+	_, err = h.inviteCodeRepo.ValidateAndUse(ctx, tx, req.InviteCode, user.ID)
 	if err != nil {
-		// Delete the user if invite code is invalid
-		_ = h.userRepo.Delete(ctx, user.ID)
-
 		switch {
 		case errors.Is(err, repository.ErrInviteCodeInvalid):
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -124,6 +116,14 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 				"message": "Failed to validate invite code",
 			})
 		}
+	}
+
+	// Commit transaction
+	if err := tx.Commit(ctx); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error":   true,
+			"message": "Failed to complete registration",
+		})
 	}
 
 	// Generate JWT token
@@ -169,9 +169,15 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 
 	// Get user by email
 	user, err := h.userRepo.ByEmail(ctx, req.Email)
+	
+	// Dummy hash for timing attack mitigation (cost 10, same as default)
+	// $2a$10$X.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x
+	dummyHash := "$2a$10$e0MYzXyjpJS7Pd0RVvHwHe.1snF7/S8S.0123456789012345678"
+
 	if err != nil {
 		if errors.Is(err, repository.ErrUserNotFound) {
-			// Use generic message for security (don't reveal if email exists)
+			// Simulate bcrypt comparison to prevent timing attacks
+			bcrypt.CompareHashAndPassword([]byte(dummyHash), []byte(req.Password))
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"error":   true,
 				"message": "Invalid email or password",

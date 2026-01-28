@@ -1,14 +1,17 @@
 package repository
 
 import (
-	"context"
-	"database/sql"
-	"errors"
-	"fmt"
-	"time"
+		"context"
+		"errors"
+		"fmt"
+	
+		"github.com/jackc/pgx/v5"
+	
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/crypto/bcrypt"
 
 	"github.com/UmmItKin/humanizeAI/server/internal/models"
-	"golang.org/x/crypto/bcrypt"
 )
 
 var (
@@ -21,12 +24,12 @@ var (
 
 // InviteCodeRepository handles invite code database operations
 type InviteCodeRepository struct {
-	db *sql.DB
+	pool *pgxpool.Pool
 }
 
 // NewInviteCodeRepository creates a new InviteCodeRepository
-func NewInviteCodeRepository(db *sql.DB) *InviteCodeRepository {
-	return &InviteCodeRepository{db: db}
+func NewInviteCodeRepository(pool *pgxpool.Pool) *InviteCodeRepository {
+	return &InviteCodeRepository{pool: pool}
 }
 
 // hashCode hashes an invite code using bcrypt
@@ -77,11 +80,15 @@ func (r *InviteCodeRepository) Create(ctx context.Context, code string, descript
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING id, created_at, updated_at`
 
-	err = r.db.QueryRowContext(ctx, query,
+	err = r.pool.QueryRow(ctx, query,
 		codeHash, codeHint, description, maxUses, 0, true, createdBy,
 	).Scan(&inviteCode.ID, &inviteCode.CreatedAt, &inviteCode.UpdatedAt)
 
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return nil, ErrInviteCodeExists
+		}
 		return nil, err
 	}
 
@@ -90,15 +97,15 @@ func (r *InviteCodeRepository) Create(ctx context.Context, code string, descript
 }
 
 // ValidateAndUse validates an invite code and records its usage
-// Returns the invite code ID if valid, or an error
-func (r *InviteCodeRepository) ValidateAndUse(ctx context.Context, code string, userID string) (string, error) {
+// Uses a provided transaction to ensure atomicity with user creation
+func (r *InviteCodeRepository) ValidateAndUse(ctx context.Context, tx pgx.Tx, code string, userID string) (string, error) {
 	// Get all active invite codes
 	query := `
 		SELECT id, code_hash, max_uses, current_uses, is_active
 		FROM invite_codes
 		WHERE is_active = true`
 
-	rows, err := r.db.QueryContext(ctx, query)
+	rows, err := tx.Query(ctx, query)
 	if err != nil {
 		return "", err
 	}
@@ -107,6 +114,8 @@ func (r *InviteCodeRepository) ValidateAndUse(ctx context.Context, code string, 
 	var matchedID string
 	var matchedMaxUses, matchedCurrentUses int
 
+	// Scan all codes to find match (slow, due to bcrypt)
+	// TODO: Optimize by storing fast hash for lookup
 	for rows.Next() {
 		var id, codeHash string
 		var maxUses, currentUses int
@@ -116,7 +125,6 @@ func (r *InviteCodeRepository) ValidateAndUse(ctx context.Context, code string, 
 			continue
 		}
 
-		// Check if code matches this hash
 		if verifyCode(code, codeHash) {
 			matchedID = id
 			matchedMaxUses = maxUses
@@ -129,20 +137,13 @@ func (r *InviteCodeRepository) ValidateAndUse(ctx context.Context, code string, 
 		return "", ErrInviteCodeInvalid
 	}
 
-	// Check if code has remaining uses (0 = unlimited)
+	// Check usage limits
 	if matchedMaxUses > 0 && matchedCurrentUses >= matchedMaxUses {
 		return "", ErrInviteCodeExhausted
 	}
 
-	// Start transaction
-	tx, err := r.db.BeginTx(ctx, nil)
-	if err != nil {
-		return "", err
-	}
-	defer tx.Rollback()
-
 	// Increment usage count
-	_, err = tx.ExecContext(ctx, `
+	_, err = tx.Exec(ctx, `
 		UPDATE invite_codes 
 		SET current_uses = current_uses + 1, updated_at = NOW()
 		WHERE id = $1`, matchedID)
@@ -151,25 +152,20 @@ func (r *InviteCodeRepository) ValidateAndUse(ctx context.Context, code string, 
 	}
 
 	// Record usage
-	_, err = tx.ExecContext(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO invite_code_usage (invite_code_id, user_id)
 		VALUES ($1, $2)`, matchedID, userID)
 	if err != nil {
 		return "", err
 	}
 
-	if err := tx.Commit(); err != nil {
-		return "", err
-	}
-
 	return matchedID, nil
 }
 
-// GetAll returns all invite codes (for admin)
+// GetAll returns all invite codes
 func (r *InviteCodeRepository) GetAll(ctx context.Context, limit, offset int) ([]models.InviteCode, int, error) {
-	// Get total count
 	var total int
-	err := r.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM invite_codes").Scan(&total)
+	err := r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM invite_codes").Scan(&total)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -180,7 +176,7 @@ func (r *InviteCodeRepository) GetAll(ctx context.Context, limit, offset int) ([
 		ORDER BY created_at DESC
 		LIMIT $1 OFFSET $2`
 
-	rows, err := r.db.QueryContext(ctx, query, limit, offset)
+	rows, err := r.pool.Query(ctx, query, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -222,7 +218,7 @@ func (r *InviteCodeRepository) GetByID(ctx context.Context, id string) (*models.
 
 	var code models.InviteCode
 	var codeHint *string
-	err := r.db.QueryRowContext(ctx, query, id).Scan(
+	err := r.pool.QueryRow(ctx, query, id).Scan(
 		&code.ID,
 		&codeHint,
 		&code.Description,
@@ -233,10 +229,10 @@ func (r *InviteCodeRepository) GetByID(ctx context.Context, id string) (*models.
 		&code.CreatedAt,
 		&code.UpdatedAt,
 	)
-	if err == sql.ErrNoRows {
-		return nil, ErrInviteCodeNotFound
-	}
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrInviteCodeNotFound
+		}
 		return nil, err
 	}
 	if codeHint != nil {
@@ -248,13 +244,11 @@ func (r *InviteCodeRepository) GetByID(ctx context.Context, id string) (*models.
 
 // Update updates an invite code
 func (r *InviteCodeRepository) Update(ctx context.Context, id string, req *models.UpdateInviteCodeRequest) error {
-	// Build dynamic update query
 	updates := []string{}
 	args := []interface{}{}
 	argIndex := 1
 
 	if req.Code != nil {
-		// Hash new code
 		codeHash, err := hashCode(*req.Code)
 		if err != nil {
 			return err
@@ -283,13 +277,10 @@ func (r *InviteCodeRepository) Update(ctx context.Context, id string, req *model
 	}
 
 	if len(updates) == 0 {
-		return nil // Nothing to update
+		return nil
 	}
 
-	// Add updated_at
 	updates = append(updates, "updated_at = NOW()")
-
-	// Add id as last argument
 	args = append(args, id)
 
 	query := "UPDATE invite_codes SET "
@@ -301,13 +292,12 @@ func (r *InviteCodeRepository) Update(ctx context.Context, id string, req *model
 	}
 	query += fmt.Sprintf(" WHERE id = $%d", argIndex)
 
-	result, err := r.db.ExecContext(ctx, query, args...)
+	cmdTag, err := r.pool.Exec(ctx, query, args...)
 	if err != nil {
 		return err
 	}
 
-	rows, _ := result.RowsAffected()
-	if rows == 0 {
+	if cmdTag.RowsAffected() == 0 {
 		return ErrInviteCodeNotFound
 	}
 
@@ -316,53 +306,34 @@ func (r *InviteCodeRepository) Update(ctx context.Context, id string, req *model
 
 // Delete deletes an invite code
 func (r *InviteCodeRepository) Delete(ctx context.Context, id string) error {
-	result, err := r.db.ExecContext(ctx, "DELETE FROM invite_codes WHERE id = $1", id)
+	cmdTag, err := r.pool.Exec(ctx, "DELETE FROM invite_codes WHERE id = $1", id)
 	if err != nil {
 		return err
 	}
 
-	rows, _ := result.RowsAffected()
-	if rows == 0 {
+	if cmdTag.RowsAffected() == 0 {
 		return ErrInviteCodeNotFound
 	}
 
 	return nil
 }
 
-// HasAnyActiveCode checks if there are any active invite codes
-func (r *InviteCodeRepository) HasAnyActiveCode(ctx context.Context) (bool, error) {
-	var count int
-	err := r.db.QueryRowContext(ctx, `
-		SELECT COUNT(*) FROM invite_codes 
-		WHERE is_active = true 
-		AND (max_uses = 0 OR current_uses < max_uses)`).Scan(&count)
-	if err != nil {
-		return false, err
-	}
-	return count > 0, nil
-}
-
 // CreateDefaultIfNone creates a default invite code if none exists
 func (r *InviteCodeRepository) CreateDefaultIfNone(ctx context.Context) error {
 	var count int
-	err := r.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM invite_codes").Scan(&count)
+	err := r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM invite_codes").Scan(&count)
 	if err != nil {
 		return err
 	}
 
 	if count == 0 {
-		// Create default invite code: "WELCOME2025"
 		defaultCode := "WELCOME2025"
 		_, err = r.Create(ctx, defaultCode, "Default invite code", 0, nil)
 		if err != nil {
 			return err
 		}
-		// Log the default code (in production you'd want a better way to communicate this)
-		println("📝 Created default invite code: " + defaultCode)
+		fmt.Println("📝 Created default invite code: " + defaultCode)
 	}
 
 	return nil
 }
-
-// Unused function to avoid import error
-var _ = time.Now

@@ -48,7 +48,7 @@ func main() {
 	examPaperRepo := repository.NewExamPaperRepository(db.Pool)
 	examStatsRepo := repository.NewExamStatsRepository(db.Pool)
 	adminRepo := repository.NewAdminRepository(db.Pool)
-	inviteCodeRepo := repository.NewInviteCodeRepository(db.StdDB())
+	inviteCodeRepo := repository.NewInviteCodeRepository(db.Pool)
 	settingsRepo := repository.NewSystemSettingRepository(db.StdDB())
 
 	// Create default invite code if none exists

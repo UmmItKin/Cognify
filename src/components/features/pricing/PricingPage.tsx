@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Icon } from "@iconify/react"
 import { cn } from "@/lib/utils"
-import { useAuth } from "@/hooks/use-auth"
+import { AuthProvider, useAuth } from "@/hooks/use-auth"
 
 type BillingCycle = "monthly" | "yearly"
 
@@ -255,5 +255,9 @@ function PricingContent() {
 }
 
 export function PricingPage() {
-  return <PricingContent />
+  return (
+    <AuthProvider>
+      <PricingContent />
+    </AuthProvider>
+  )
 }

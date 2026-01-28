@@ -3,7 +3,7 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Icon } from "@iconify/react"
 import { cn } from "@/lib/utils"
-import { useAuth } from "@/hooks/use-auth"
+import { AuthProvider, useAuth } from "@/hooks/use-auth"
 import {
   Accordion,
   AccordionContent,
@@ -382,5 +382,9 @@ function HomePageContent() {
 }
 
 export function HomePage() {
-  return <HomePageContent />
+  return (
+    <AuthProvider>
+      <HomePageContent />
+    </AuthProvider>
+  )
 }

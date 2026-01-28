@@ -35,16 +35,14 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	var req models.RegisterRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error":   true,
-			"message": "Invalid request body",
+			"error": "Invalid request body",
 		})
 	}
 
 	// Validate request
 	if err := models.Validate.Struct(req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error":   true,
-			"message": "Validation failed",
+			"error":   "Validation failed",
 			"details": err.Error(),
 		})
 	}
@@ -56,8 +54,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error":   true,
-			"message": "Failed to process password",
+			"error": "Failed to process password",
 		})
 	}
 
@@ -65,8 +62,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	tx, err := h.userRepo.BeginTx(ctx)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error":   true,
-			"message": "Database error",
+			"error": "Database error",
 		})
 	}
 	defer tx.Rollback(ctx)
@@ -81,13 +77,11 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	if err := h.userRepo.CreateWithTx(ctx, tx, user); err != nil {
 		if errors.Is(err, repository.ErrUserAlreadyExists) {
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
-				"error":   true,
-				"message": "User with this email already exists",
+				"error": "User with this email already exists",
 			})
 		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error":   true,
-			"message": "Failed to create user",
+			"error": "Failed to create user",
 		})
 	}
 
@@ -97,23 +91,19 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		switch {
 		case errors.Is(err, repository.ErrInviteCodeInvalid):
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-				"error":   true,
-				"message": "Invalid invite code",
+				"error": "Invalid invite code",
 			})
 		case errors.Is(err, repository.ErrInviteCodeExhausted):
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-				"error":   true,
-				"message": "Invite code has reached maximum uses",
+				"error": "Invite code has reached maximum uses",
 			})
 		case errors.Is(err, repository.ErrInviteCodeInactive):
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-				"error":   true,
-				"message": "Invite code is no longer active",
+				"error": "Invite code is no longer active",
 			})
 		default:
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-				"error":   true,
-				"message": "Failed to validate invite code",
+				"error": "Failed to validate invite code",
 			})
 		}
 	}
@@ -121,8 +111,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	// Commit transaction
 	if err := tx.Commit(ctx); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error":   true,
-			"message": "Failed to complete registration",
+			"error": "Failed to complete registration",
 		})
 	}
 
@@ -130,8 +119,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	token, err := middleware.GenerateToken(h.jwtConfig, user.ID, user.Email, user.IsAdmin, user.IsSuperAdmin)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error":   true,
-			"message": "Failed to generate token",
+			"error": "Failed to generate token",
 		})
 	}
 
@@ -150,16 +138,14 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	var req models.LoginRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error":   true,
-			"message": "Invalid request body",
+			"error": "Invalid request body",
 		})
 	}
 
 	// Validate request
 	if err := models.Validate.Struct(req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error":   true,
-			"message": "Validation failed",
+			"error":   "Validation failed",
 			"details": err.Error(),
 		})
 	}
@@ -169,7 +155,7 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 
 	// Get user by email
 	user, err := h.userRepo.ByEmail(ctx, req.Email)
-	
+
 	// Dummy hash for timing attack mitigation (cost 10, same as default)
 	// $2a$10$X.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x
 	dummyHash := "$2a$10$e0MYzXyjpJS7Pd0RVvHwHe.1snF7/S8S.0123456789012345678"
@@ -179,21 +165,18 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 			// Simulate bcrypt comparison to prevent timing attacks
 			bcrypt.CompareHashAndPassword([]byte(dummyHash), []byte(req.Password))
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"error":   true,
-				"message": "Invalid email or password",
+				"error": "Invalid email or password",
 			})
 		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error":   true,
-			"message": "Database error",
+			"error": "Database error",
 		})
 	}
 
 	// Verify password
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-			"error":   true,
-			"message": "Invalid email or password",
+			"error": "Invalid email or password",
 		})
 	}
 
@@ -201,8 +184,7 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	token, err := middleware.GenerateToken(h.jwtConfig, user.ID, user.Email, user.IsAdmin, user.IsSuperAdmin)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error":   true,
-			"message": "Failed to generate token",
+			"error": "Failed to generate token",
 		})
 	}
 
@@ -227,13 +209,11 @@ func (h *AuthHandler) Me(c *fiber.Ctx) error {
 	if err != nil {
 		if errors.Is(err, repository.ErrUserNotFound) {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-				"error":   true,
-				"message": "User not found",
+				"error": "User not found",
 			})
 		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error":   true,
-			"message": "Database error",
+			"error": "Database error",
 		})
 	}
 
@@ -255,8 +235,7 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 	}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error":   true,
-			"message": "Invalid request body",
+			"error": "Invalid request body",
 		})
 	}
 
@@ -266,8 +245,7 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 	user, err := h.userRepo.ByID(ctx, userID)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error":   true,
-			"message": "User not found",
+			"error": "User not found",
 		})
 	}
 
@@ -275,8 +253,7 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 
 	if err := h.userRepo.Update(ctx, user); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error":   true,
-			"message": "Failed to update profile",
+			"error": "Failed to update profile",
 		})
 	}
 
@@ -298,15 +275,13 @@ func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
 	}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error":   true,
-			"message": "Invalid request body",
+			"error": "Invalid request body",
 		})
 	}
 
 	if err := models.Validate.Struct(req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error":   true,
-			"message": "New password must be at least 8 characters",
+			"error": "New password must be at least 8 characters",
 		})
 	}
 
@@ -316,16 +291,14 @@ func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
 	user, err := h.userRepo.ByID(ctx, userID)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error":   true,
-			"message": "User not found",
+			"error": "User not found",
 		})
 	}
 
 	// Verify current password
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.CurrentPassword)); err != nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-			"error":   true,
-			"message": "Current password is incorrect",
+			"error": "Current password is incorrect",
 		})
 	}
 
@@ -333,15 +306,13 @@ func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error":   true,
-			"message": "Failed to process password",
+			"error": "Failed to process password",
 		})
 	}
 
 	if err := h.userRepo.UpdatePassword(ctx, userID, string(hashedPassword)); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error":   true,
-			"message": "Failed to update password",
+			"error": "Failed to update password",
 		})
 	}
 

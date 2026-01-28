@@ -1,8 +1,4 @@
 services:
-  # ===========================================================================
-  # Production (VPS) - with nginx on 80/443
-  # Run: docker compose up -d
-  # ===========================================================================
   app:
     build:
       context: .
@@ -45,12 +41,6 @@ services:
     profiles:
       - prod
 
-  # ===========================================================================
-  # Development - All services with hot reload
-  # Run: docker compose --profile dev up
-  # ===========================================================================
-  
-  # PostgreSQL Database
   postgres:
     image: postgres:17-alpine
     container_name: humanizeai-db
@@ -73,7 +63,6 @@ services:
     profiles:
       - dev
 
-  # Go API Server (Development with hot reload)
   api:
     build:
       context: ./server
@@ -98,7 +87,6 @@ services:
     profiles:
       - dev
 
-  # Astro Frontend (Development)
   frontend:
     build:
       context: .

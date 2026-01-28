@@ -31,7 +31,6 @@ import {
   type DocumentResult,
   type ShortenResult,
 } from "@/hooks/use-document-processor"
-import { AuthProvider } from "@/hooks/use-auth"
 
 // Prompts
 import normalPrompt from "@/prompts/documents/normal.md?raw"
@@ -429,9 +428,5 @@ function DocumentToolsContent() {
 }
 
 export function DocumentTools() {
-  return (
-    <AuthProvider>
-      <DocumentToolsContent />
-    </AuthProvider>
-  )
+  return <DocumentToolsContent />
 }

@@ -10,7 +10,6 @@ import regexScriptPrompt from "@/prompts/regex/script.md?raw"
 import regexChatPrompt from "@/prompts/regex/chat.md?raw"
 import aiPromptTemplate from "@/prompts/regex/ai-prompt-template.md?raw"
 import reportTemplate from "@/prompts/regex/report-template.md?raw"
-import { AuthProvider } from "@/hooks/use-auth"
 
 interface ChatMessage {
   role: "user" | "assistant"
@@ -597,9 +596,5 @@ Question: How many unique email records are there?`}
 }
 
 export function RegexHelper() {
-  return (
-    <AuthProvider>
-      <RegexHelperContent />
-    </AuthProvider>
-  )
+  return <RegexHelperContent />
 }

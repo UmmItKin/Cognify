@@ -23,7 +23,6 @@ import {
   deleteExamPaper,
   type ExamPaperSet as SavedExamPaper,
 } from "@/lib/api/exam-paper"
-import { AuthProvider } from "@/hooks/use-auth"
 import examPaperPrompt from "@/prompts/exam-paper-generator.md?raw"
 
 // Types
@@ -1781,9 +1780,5 @@ Return ONLY the JSON array, nothing else.`
 }
 
 export function ExamPaperGenerator() {
-  return (
-    <AuthProvider>
-      <ExamPaperGeneratorContent />
-    </AuthProvider>
-  )
+  return <ExamPaperGeneratorContent />
 }

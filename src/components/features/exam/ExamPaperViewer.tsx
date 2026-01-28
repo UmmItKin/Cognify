@@ -17,7 +17,6 @@ import { createExamPaper, getExamPaper, getExamPapers, type ExamPaperSet, type E
 import { getGeminiKey, getGeminiExamModel } from "@/lib/api/settings"
 import { examStatsApi } from "@/lib/api/exam-stats"
 import { GoogleGenAI } from "@google/genai"
-import { AuthProvider } from "@/hooks/use-auth"
 
 interface UserAnswer {
   questionId: string
@@ -1452,9 +1451,5 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
 }
 
 export function ExamPaperViewer(props: { id: string }) {
-  return (
-    <AuthProvider>
-      <ExamPaperViewerContent {...props} />
-    </AuthProvider>
-  )
+  return <ExamPaperViewerContent {...props} />
 }

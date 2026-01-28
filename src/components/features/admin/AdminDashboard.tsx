@@ -37,7 +37,6 @@ import {
   type UserSummary,
   type InviteCode,
 } from "@/lib/api/admin"
-import { AuthProvider } from "@/hooks/use-auth"
 
 // StatCard component for displaying statistics
 function StatCard({
@@ -1051,9 +1050,5 @@ function AdminDashboardContent() {
 }
 
 export function AdminDashboard() {
-  return (
-    <AuthProvider>
-      <AdminDashboardContent />
-    </AuthProvider>
-  )
+  return <AdminDashboardContent />
 }

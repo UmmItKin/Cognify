@@ -10,7 +10,6 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel"
 import wordAlternativesPrompt from "@/prompts/word-alternatives.md?raw"
-import { AuthProvider } from "@/hooks/use-auth"
 
 interface Alternative {
   word: string
@@ -265,9 +264,5 @@ function WordFinderContent() {
 }
 
 export function WordFinder() {
-  return (
-    <AuthProvider>
-      <WordFinderContent />
-    </AuthProvider>
-  )
+  return <WordFinderContent />
 }

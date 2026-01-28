@@ -21,7 +21,6 @@ import {
   updateGeminiSettings,
   type AdminLLMConfigResponse,
 } from "@/lib/api/settings"
-import { AuthProvider } from "@/hooks/use-auth"
 
 // Provider metadata for LLM tab
 const PROVIDER_INFO: Record<string, { name: string; description: string; url: string; models: { value: string; label: string }[] }> = {
@@ -728,9 +727,5 @@ function AdminSettingsContent() {
 }
 
 export function AdminSettings() {
-  return (
-    <AuthProvider>
-      <AdminSettingsContent />
-    </AuthProvider>
-  )
+  return <AdminSettingsContent />
 }

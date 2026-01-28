@@ -2,7 +2,14 @@ import { useState, useEffect } from "react"
 import { Trash2, Copy, Calendar } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { AuthProvider } from "@/hooks/use-auth"
+
+interface HistoryItem {
+  id: string
+  timestamp: number
+  input: string
+  output: string
+  mode?: string
+}
 
 function HistoryListContent() {
   const [history, setHistory] = useState<HistoryItem[]>([])
@@ -180,9 +187,5 @@ function HistoryListContent() {
 }
 
 export function HistoryList() {
-  return (
-    <AuthProvider>
-      <HistoryListContent />
-    </AuthProvider>
-  )
+  return <HistoryListContent />
 }

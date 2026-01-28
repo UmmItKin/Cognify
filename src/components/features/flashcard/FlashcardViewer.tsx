@@ -20,7 +20,6 @@ import {
   type FlashcardSet as SavedFlashcardSet,
   type Flashcard as SavedFlashcard,
 } from "@/lib/api/flashcard"
-import { AuthProvider } from "@/hooks/use-auth"
 
 interface Flashcard {
   id: number
@@ -425,9 +424,5 @@ function FlashcardViewerContent({ id }: { id: string }) {
 }
 
 export function FlashcardViewer(props: { id: string }) {
-  return (
-    <AuthProvider>
-      <FlashcardViewerContent {...props} />
-    </AuthProvider>
-  )
+  return <FlashcardViewerContent {...props} />
 }

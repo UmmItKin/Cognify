@@ -25,7 +25,6 @@ import {
   deleteFlashcardSet,
   type FlashcardSet as SavedFlashcardSet,
 } from "@/lib/api/flashcard"
-import { AuthProvider } from "@/hooks/use-auth"
 
 interface Flashcard {
   id: number
@@ -772,9 +771,5 @@ function FlashcardGeneratorContent() {
 }
 
 export function FlashcardGenerator() {
-  return (
-    <AuthProvider>
-      <FlashcardGeneratorContent />
-    </AuthProvider>
-  )
+  return <FlashcardGeneratorContent />
 }

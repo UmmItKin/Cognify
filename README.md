@@ -27,6 +27,12 @@ AI-powered document processing and learning tools.
 
 Grok, OpenAI, DeepSeek, Perplexity, Google Gemini
 
+## TL;DR
+
+```bash
+./restart.sh --rebuild all
+```
+
 ## Quick Start
 
 ```bash

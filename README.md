@@ -1,140 +1,55 @@
-# LK AI (HumanizeAI)
+# LK AI
 
-A full-stack web application for AI-powered text processing and humanization. Transform AI-generated content into natural, human-like text with multiple tools and styles.
+AI-powered document processing and learning tools.
+
+## Stack
+
+![Astro](https://img.shields.io/badge/Astro-FF5D01?style=for-the-badge&logo=astro&logoColor=white)
+![React](https://img.shields.io/badge/React_19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Go](https://img.shields.io/badge/Go_1.25-00ADD8?style=for-the-badge&logo=go&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Bun](https://img.shields.io/badge/Bun-000000?style=for-the-badge&logo=bun&logoColor=white)
 
 ## Features
 
-### Document Tools
-- **Normal** - Standard humanization with natural flow
-- **Enhanced Human** - More natural, conversational output
-- **Grammar Fix** - Fix grammar without changing meaning
-- **Chit-chat** - Casual, friendly tone
-- **Academic** - Formal academic style
-- **Shorten** - Condense text while maintaining key information
-- **Reduction** - Reduce to specific word count with AI feasibility analysis
-- **Organize** - Restructure messy text
-- **Brain Dump** - Turn scattered thoughts into structured content
-
-### Additional Tools
+- **Document Tools** - Humanize, grammar fix, summarize, organize text
+- **Exam Paper Generator** - Generate exams with AI grading
+- **Flashcard Generator** - Create flashcards from PDF/text
 - **Word Finder** - Find word alternatives
 - **Regex Helper** - AI-powered regex assistance
-- **Linux Command** - Linux command help
-- **APA Reference** - APA 7th edition citation generator
-- **Flashcard Generator** - Create flashcards from PDF/text using Gemini AI
-- **Exam Paper Generator** - Generate professional exam papers with various question types
-  - Interactive quiz mode with instant feedback
-  - AI grading for essay/short-answer questions (Gemini)
-  - Practice mode (swipeable cards) and Paper mode (traditional view)
-  - Hints for each question
-- **Lecture Mode** - Real-time voice-to-voice AI tutoring with Gemini Live
+- **Linux Command Helper** - Command explanation and generation
+- **Lecture Mode** - Voice-to-voice AI tutoring
 
-### Platform Features
-- **Multi-Provider Support** - Grok, OpenAI, DeepSeek, Perplexity, Gemini
-- **User Authentication** - JWT-based auth with invite code system
-- **Role-Based Access** - Super Admin, Admin, and User tiers
-- **History Tracking** - Automatic saving of all results
-- **Diff View** - See exactly what changes were made
+## Providers
 
-## Getting Started
+Grok, OpenAI, DeepSeek, Perplexity, Google Gemini
 
-### Prerequisites
-
-- [Bun](https://bun.sh) package manager
-- [Docker](https://docker.com) & Docker Compose (for full stack)
-- API key from one of the supported providers:
-  - [Grok (xAI)](https://console.x.ai)
-  - [OpenAI](https://platform.openai.com)
-  - [DeepSeek](https://platform.deepseek.com)
-  - [Perplexity](https://perplexity.ai)
-  - [Google Gemini](https://aistudio.google.com) (for Flashcard & Lecture Mode)
-
-### Quick Start (Full Stack)
+## Quick Start
 
 ```bash
-git clone https://github.com/UmmItKin/humanizeAI.git
-cd humanizeAI
+# Development (PostgreSQL + Go API + Astro)
+docker compose --profile dev up -d --build
 
-# Start all services (PostgreSQL + Go API + Astro Frontend)
-make dev
-# Or: docker compose --profile dev up
-
-# Access the app at http://localhost:4321
-# API runs at http://localhost:8081
+# Frontend: http://localhost:4321
+# API: http://localhost:8081
 ```
 
-### Frontend Only
+## Frontend Only
 
 ```bash
 bun install
 bun run dev
 ```
 
-### Docker Commands
+## Release
 
 ```bash
-# Development with hot reload
-docker compose --profile dev up -d --build
-
-# Full rebuild (clears cache)
-./restart.sh --fresh
-
-# Production mode (with nginx)
-docker compose --profile prod up -d --build
-
-# View logs
-docker compose --profile dev logs -f
-```
-
-### Configuration
-
-1. Register with an invite code (default: `WELCOME2025`)
-2. Navigate to the Settings page (admin) or use client-side API keys
-3. Enter your API key for your preferred provider
-4. Select your preferred model
-
-## Tech Stack
-
-### Frontend
-- **Framework**: Astro 5 + React 19
-- **Styling**: Tailwind CSS v4 + shadcn/ui + Radix UI
-- **Routing**: React Router DOM v7 (SPA)
-- **Icons**: Iconify + Lucide
-
-### Backend
-- **Language**: Go 1.25
-- **Framework**: Fiber v2.52
-- **Database**: PostgreSQL 17
-- **Auth**: JWT + bcrypt
-
-### Deployment
-- **Development**: Docker Compose (PostgreSQL + Go API + Astro)
-- **Production**: Vercel (frontend) or Docker/VPS (full stack)
-
-## Role System
-
-| Role | Permissions |
-|------|-------------|
-| **Super Admin** | Full access, manage all users |
-| **Admin** | Admin features, can promote users, manage users they promoted |
-| **User** | Free Plan features |
-
-## Environment Variables
-
-```bash
-# Backend
-PORT=8081
-DATABASE_URL=postgres://humanize:humanize_secret@postgres:5432/humanizeai
-JWT_SECRET=your-secret-key
-CORS_ORIGINS=http://localhost:4321
-
-# Frontend
-PUBLIC_API_URL=http://localhost:8081
+bun run release
 ```
 
 ## License
 
-This project is licensed under the [AGPLv3 License](https://www.gnu.org/licenses/agpl-3.0.en.html).
-
-## Contributing
-
-Contributions are welcome! Please use conventional commit style.
+[AGPLv3](https://www.gnu.org/licenses/agpl-3.0.en.html)

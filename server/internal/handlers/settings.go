@@ -40,12 +40,6 @@ func (h *SettingsHandler) GetLLMConfig(c *fiber.Ctx) error {
 		case "grok":
 			apiKeyKey = models.SettingKeyGrokAPIKey
 			modelKey = models.SettingKeyGrokModel
-		case "openai":
-			apiKeyKey = models.SettingKeyOpenAIAPIKey
-			modelKey = models.SettingKeyOpenAIModel
-		case "deepseek":
-			apiKeyKey = models.SettingKeyDeepSeekAPIKey
-			modelKey = models.SettingKeyDeepSeekModel
 		case "perplexity":
 			apiKeyKey = models.SettingKeyPerplexityAPIKey
 			modelKey = models.SettingKeyPerplexityModel
@@ -85,12 +79,6 @@ func (h *SettingsHandler) GetAdminLLMConfig(c *fiber.Ctx) error {
 		case "grok":
 			apiKeyKey = models.SettingKeyGrokAPIKey
 			modelKey = models.SettingKeyGrokModel
-		case "openai":
-			apiKeyKey = models.SettingKeyOpenAIAPIKey
-			modelKey = models.SettingKeyOpenAIModel
-		case "deepseek":
-			apiKeyKey = models.SettingKeyDeepSeekAPIKey
-			modelKey = models.SettingKeyDeepSeekModel
 		case "perplexity":
 			apiKeyKey = models.SettingKeyPerplexityAPIKey
 			modelKey = models.SettingKeyPerplexityModel
@@ -104,12 +92,6 @@ func (h *SettingsHandler) GetAdminLLMConfig(c *fiber.Ctx) error {
 			Name:   p.Name,
 			APIKey: apiKey,
 			Model:  model,
-		}
-
-		// Add base URL for OpenAI
-		if p.ID == "openai" {
-			baseURL, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyOpenAIBaseURL)
-			info.BaseURL = baseURL
 		}
 
 		providers = append(providers, info)
@@ -136,9 +118,8 @@ func (h *SettingsHandler) UpdateLLMProvider(c *fiber.Ctx) error {
 	ctx := c.Context()
 
 	var req struct {
-		APIKey  string `json:"api_key"`
-		Model   string `json:"model"`
-		BaseURL string `json:"base_url,omitempty"` // Only for OpenAI
+		APIKey string `json:"api_key"`
+		Model  string `json:"model"`
 	}
 
 	if err := c.BodyParser(&req); err != nil {
@@ -153,12 +134,6 @@ func (h *SettingsHandler) UpdateLLMProvider(c *fiber.Ctx) error {
 	case "grok":
 		apiKeyKey = models.SettingKeyGrokAPIKey
 		modelKey = models.SettingKeyGrokModel
-	case "openai":
-		apiKeyKey = models.SettingKeyOpenAIAPIKey
-		modelKey = models.SettingKeyOpenAIModel
-	case "deepseek":
-		apiKeyKey = models.SettingKeyDeepSeekAPIKey
-		modelKey = models.SettingKeyDeepSeekModel
 	case "perplexity":
 		apiKeyKey = models.SettingKeyPerplexityAPIKey
 		modelKey = models.SettingKeyPerplexityModel
@@ -186,15 +161,6 @@ func (h *SettingsHandler) UpdateLLMProvider(c *fiber.Ctx) error {
 		}
 	}
 
-	// Update base URL for OpenAI
-	if providerID == "openai" && req.BaseURL != "" {
-		if err := h.settingsRepo.Set(ctx, models.SettingKeyOpenAIBaseURL, req.BaseURL, "OpenAI Base URL", &adminID); err != nil {
-			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-				"error": "Failed to update base URL",
-			})
-		}
-	}
-
 	return c.JSON(fiber.Map{
 		"success": true,
 		"message": "Provider settings updated",
@@ -207,7 +173,7 @@ func (h *SettingsHandler) SetActiveProvider(c *fiber.Ctx) error {
 	ctx := c.Context()
 
 	var req struct {
-		Provider string `json:"provider" validate:"required,oneof=grok openai deepseek perplexity"`
+		Provider string `json:"provider" validate:"required,oneof=grok perplexity"`
 	}
 
 	if err := c.BodyParser(&req); err != nil {
@@ -217,7 +183,7 @@ func (h *SettingsHandler) SetActiveProvider(c *fiber.Ctx) error {
 	}
 
 	// Validate provider
-	validProviders := map[string]bool{"grok": true, "openai": true, "deepseek": true, "perplexity": true}
+	validProviders := map[string]bool{"grok": true, "perplexity": true}
 	if !validProviders[req.Provider] {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Invalid provider",

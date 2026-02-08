@@ -351,7 +351,7 @@ function HomePageContent() {
           <AccordionItem value="item-4">
             <AccordionTrigger>What AI models does Cognify use?</AccordionTrigger>
             <AccordionContent>
-              Cognify supports multiple AI providers including Grok, OpenAI, DeepSeek, Perplexity, and Google Gemini. 
+              Cognify supports multiple AI providers including Grok, Perplexity, and Google Gemini. 
               You can configure your preferred provider in the settings to suit your needs.
             </AccordionContent>
           </AccordionItem>

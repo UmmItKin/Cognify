@@ -120,7 +120,7 @@ func (r *SystemSettingRepository) GetMultiple(ctx context.Context, keys []string
 
 	// Build query with placeholders
 	query := "SELECT key, value FROM system_settings WHERE key = ANY($1)"
-	
+
 	rows, err := r.db.QueryContext(ctx, query, keys)
 	if err != nil {
 		return nil, err
@@ -158,23 +158,6 @@ func (r *SystemSettingRepository) GetLLMConfig(ctx context.Context) (provider st
 		baseURL = "https://api.x.ai/v1"
 		if model == "" {
 			model = "grok-3-latest"
-		}
-	case "openai":
-		apiKey, _ = r.GetValue(ctx, models.SettingKeyOpenAIAPIKey)
-		model, _ = r.GetValue(ctx, models.SettingKeyOpenAIModel)
-		baseURL, _ = r.GetValue(ctx, models.SettingKeyOpenAIBaseURL)
-		if baseURL == "" {
-			baseURL = "https://api.openai.com/v1"
-		}
-		if model == "" {
-			model = "gpt-4o"
-		}
-	case "deepseek":
-		apiKey, _ = r.GetValue(ctx, models.SettingKeyDeepSeekAPIKey)
-		model, _ = r.GetValue(ctx, models.SettingKeyDeepSeekModel)
-		baseURL = "https://api.deepseek.com/v1"
-		if model == "" {
-			model = "deepseek-chat"
 		}
 	case "perplexity":
 		apiKey, _ = r.GetValue(ctx, models.SettingKeyPerplexityAPIKey)

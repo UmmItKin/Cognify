@@ -5,7 +5,7 @@
  * No more magic strings scattered across the codebase.
  */
 
-export type Provider = "grok" | "openai" | "deepseek" | "perplexity"
+export type Provider = "grok" | "perplexity"
 
 export interface ProviderConfig {
   apiKey: string
@@ -34,33 +34,6 @@ export const PROVIDERS: Record<Provider, ProviderInfo> = {
       { value: "grok-4-fast-non-reasoning", label: "grok-4-fast-non-reasoning" },
     ],
   },
-  openai: {
-    name: "OpenAI",
-    defaultModel: "gpt-4o-mini",
-    defaultBaseUrl: "https://api.openai.com/v1/chat/completions",
-    models: [
-      { value: "claude-opus-4-5-20251101", label: "Claude Opus 4.5" },
-      { value: "gpt-5.1", label: "GPT-5.1" },
-      { value: "gpt-5.1-pro", label: "GPT-5.1 Pro" },
-      { value: "gpt-5", label: "GPT-5" },
-      { value: "o4-mini", label: "o4-mini" },
-      { value: "o3-mini", label: "o3-mini" },
-      { value: "gpt-4.1", label: "GPT-4.1" },
-      { value: "gpt-4o", label: "GPT-4o" },
-      { value: "gpt-4o-mini", label: "GPT-4o Mini" },
-      { value: "gpt-4-turbo", label: "GPT-4 Turbo" },
-      { value: "gpt-3.5-turbo", label: "GPT-3.5 Turbo" },
-    ],
-  },
-  deepseek: {
-    name: "DeepSeek",
-    defaultModel: "deepseek-chat",
-    defaultBaseUrl: "https://api.deepseek.com/chat/completions",
-    models: [
-      { value: "deepseek-chat", label: "DeepSeek Chat (Recommended)" },
-      { value: "deepseek-reasoner", label: "DeepSeek Reasoner" },
-    ],
-  },
   perplexity: {
     name: "Perplexity",
     defaultModel: "sonar",
@@ -80,7 +53,6 @@ const STORAGE_KEYS = {
   apiKey: (p: Provider) => `${p}-api-key`,
   model: (p: Provider) => `${p}-model`,
   baseUrl: (p: Provider) => `${p}-base-url`,
-  useCustomUrl: "use-custom-url",
 } as const
 
 /**
@@ -107,16 +79,7 @@ export function setActiveProvider(provider: Provider): void {
 export function getProviderConfig(provider: Provider): ProviderConfig {
   const info = PROVIDERS[provider]
   
-  let baseUrl = localStorage.getItem(STORAGE_KEYS.baseUrl(provider)) || info.defaultBaseUrl
-  
-  // Special case: OpenAI custom URL
-  if (provider === "openai") {
-    const useCustom = localStorage.getItem(STORAGE_KEYS.useCustomUrl) === "true"
-    const customUrl = localStorage.getItem(STORAGE_KEYS.baseUrl(provider))
-    if (useCustom && customUrl) {
-      baseUrl = customUrl
-    }
-  }
+  const baseUrl = localStorage.getItem(STORAGE_KEYS.baseUrl(provider)) || info.defaultBaseUrl
   
   return {
     apiKey: localStorage.getItem(STORAGE_KEYS.apiKey(provider)) || "",
@@ -138,17 +101,6 @@ export function setProviderConfig(provider: Provider, config: Partial<ProviderCo
   if (config.baseUrl !== undefined) {
     localStorage.setItem(STORAGE_KEYS.baseUrl(provider), config.baseUrl)
   }
-}
-
-/**
- * Get/set OpenAI custom URL flag
- */
-export function getUseCustomUrl(): boolean {
-  return localStorage.getItem(STORAGE_KEYS.useCustomUrl) === "true"
-}
-
-export function setUseCustomUrl(use: boolean): void {
-  localStorage.setItem(STORAGE_KEYS.useCustomUrl, String(use))
 }
 
 /**

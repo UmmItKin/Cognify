@@ -15,19 +15,14 @@ type SystemSetting struct {
 
 // Known setting keys
 const (
-	SettingKeyGrokAPIKey            = "grok_api_key"
-	SettingKeyGrokModel             = "grok_model"
-	SettingKeyOpenAIAPIKey          = "openai_api_key"
-	SettingKeyOpenAIModel           = "openai_model"
-	SettingKeyOpenAIBaseURL         = "openai_base_url"
-	SettingKeyDeepSeekAPIKey        = "deepseek_api_key"
-	SettingKeyDeepSeekModel         = "deepseek_model"
-	SettingKeyPerplexityAPIKey      = "perplexity_api_key"
-	SettingKeyPerplexityModel       = "perplexity_model"
-	SettingKeyGeminiAPIKey          = "gemini_api_key"
-	SettingKeyGeminiFlashcardModel  = "gemini_flashcard_model"
-	SettingKeyGeminiExamModel       = "gemini_exam_model"
-	SettingKeyActiveLLMProvider     = "active_llm_provider" // grok, openai, deepseek, perplexity
+	SettingKeyGrokAPIKey           = "grok_api_key"
+	SettingKeyGrokModel            = "grok_model"
+	SettingKeyPerplexityAPIKey     = "perplexity_api_key"
+	SettingKeyPerplexityModel      = "perplexity_model"
+	SettingKeyGeminiAPIKey         = "gemini_api_key"
+	SettingKeyGeminiFlashcardModel = "gemini_flashcard_model"
+	SettingKeyGeminiExamModel      = "gemini_exam_model"
+	SettingKeyActiveLLMProvider    = "active_llm_provider" // grok, perplexity
 )
 
 // LLMProvider represents a provider configuration
@@ -40,8 +35,6 @@ type LLMProvider struct {
 // LLMProviders list
 var LLMProviders = []LLMProvider{
 	{ID: "grok", Name: "Grok AI", BaseURL: "https://api.x.ai/v1"},
-	{ID: "openai", Name: "OpenAI", BaseURL: "https://api.openai.com/v1"},
-	{ID: "deepseek", Name: "DeepSeek", BaseURL: "https://api.deepseek.com/v1"},
 	{ID: "perplexity", Name: "Perplexity", BaseURL: "https://api.perplexity.ai"},
 }
 
@@ -59,11 +52,11 @@ type LLMConfigResponse struct {
 
 // LLMProviderInfo for frontend display
 type LLMProviderInfo struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	Model      string `json:"model"`
-	HasAPIKey  bool   `json:"has_api_key"`
-	IsActive   bool   `json:"is_active"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Model     string `json:"model"`
+	HasAPIKey bool   `json:"has_api_key"`
+	IsActive  bool   `json:"is_active"`
 }
 
 // AdminLLMConfigResponse represents full config for admin
@@ -77,11 +70,10 @@ type AdminLLMConfigResponse struct {
 
 // AdminLLMProviderInfo for admin display (includes keys)
 type AdminLLMProviderInfo struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	APIKey  string `json:"api_key"`
-	Model   string `json:"model"`
-	BaseURL string `json:"base_url,omitempty"` // Only for OpenAI-compatible
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	APIKey string `json:"api_key"`
+	Model  string `json:"model"`
 }
 
 // LLMRequest represents a request to call LLM

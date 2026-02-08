@@ -25,7 +25,7 @@ type User struct {
 type UserSetting struct {
 	ID              string    `json:"id"`
 	UserID          string    `json:"user_id"`
-	Provider        string    `json:"provider" validate:"required,oneof=grok openai deepseek perplexity gemini"`
+	Provider        string    `json:"provider" validate:"required,oneof=grok perplexity gemini"`
 	EncryptedAPIKey string    `json:"-"` // Never expose in JSON
 	Model           string    `json:"model"`
 	Priority        int       `json:"priority"`

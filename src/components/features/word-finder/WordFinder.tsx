@@ -36,38 +36,21 @@ function WordFinderContent() {
     }
 
     // Determine which API to use based on priority
-    const apiPriority = (localStorage.getItem("api-priority") || "grok") as "grok" | "openai" | "deepseek"
+    const apiPriority = (localStorage.getItem("api-priority") || "grok") as "grok" | "perplexity"
     
     let apiKey: string | null
     let model: string
     let baseURL: string
     let apiName: string
     
-    if (apiPriority === "deepseek") {
-      apiKey = localStorage.getItem("deepseek-api-key")
-      model = localStorage.getItem("deepseek-model") || "deepseek-chat"
-      apiName = "DeepSeek"
-      baseURL = "https://api.deepseek.com/chat/completions"
+    if (apiPriority === "perplexity") {
+      apiKey = localStorage.getItem("perplexity-api-key")
+      model = localStorage.getItem("perplexity-model") || "sonar"
+      apiName = "Perplexity"
+      baseURL = "https://api.perplexity.ai/chat/completions"
       
       if (!apiKey) {
-        toast.error("Please set your DeepSeek API key in Settings first")
-        return
-      }
-    } else if (apiPriority === "openai") {
-      apiKey = localStorage.getItem("openai-api-key")
-      model = localStorage.getItem("openai-model") || "gpt-4o-mini"
-      apiName = "OpenAI"
-      const useCustomURL = localStorage.getItem("use-custom-url") === "true"
-      const customBaseURL = localStorage.getItem("openai-base-url")
-      
-      if (useCustomURL && customBaseURL) {
-        baseURL = customBaseURL
-      } else {
-        baseURL = "https://api.openai.com/v1/chat/completions"
-      }
-      
-      if (!apiKey) {
-        toast.error("Please set your OpenAI API key in Settings first")
+        toast.error("Please set your Perplexity API key in Settings first")
         return
       }
     } else {

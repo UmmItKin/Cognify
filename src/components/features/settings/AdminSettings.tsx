@@ -34,27 +34,6 @@ const PROVIDER_INFO: Record<string, { name: string; description: string; url: st
       { value: "grok-4-0414", label: "Grok 4" },
     ],
   },
-  openai: {
-    name: "OpenAI",
-    description: "GPT models from OpenAI or compatible APIs",
-    url: "https://platform.openai.com",
-    models: [
-      { value: "gpt-4o", label: "GPT-4o" },
-      { value: "gpt-4o-mini", label: "GPT-4o Mini" },
-      { value: "gpt-4-turbo", label: "GPT-4 Turbo" },
-      { value: "gpt-3.5-turbo", label: "GPT-3.5 Turbo" },
-    ],
-  },
-  deepseek: {
-    name: "DeepSeek",
-    description: "Cost-effective AI with strong coding capabilities",
-    url: "https://platform.deepseek.com",
-    models: [
-      { value: "deepseek-chat", label: "DeepSeek Chat" },
-      { value: "deepseek-coder", label: "DeepSeek Coder" },
-      { value: "deepseek-reasoner", label: "DeepSeek Reasoner" },
-    ],
-  },
   perplexity: {
     name: "Perplexity",
     description: "Best for web search and real-time information",
@@ -367,20 +346,6 @@ function AdminSettingsContent() {
                     </Select>
                   </div>
                 </div>
-
-                {/* OpenAI custom base URL */}
-                {providerId === "openai" && (
-                  <div className="space-y-2">
-                    <Label htmlFor="openai-baseurl">Base URL (Optional - for OpenRouter, etc.)</Label>
-                    <Input
-                      id="openai-baseurl"
-                      type="text"
-                      value={settings.base_url || ""}
-                      onChange={(e) => updateProviderSetting(providerId, "base_url", e.target.value)}
-                      placeholder="https://openrouter.ai/api/v1"
-                    />
-                  </div>
-                )}
 
                 <Button
                   onClick={() => handleSaveProvider(providerId)}

@@ -149,7 +149,7 @@ function HomePageContent() {
         <h1 className="text-4xl md:text-5xl font-bold tracking-tight animate-slide-up">
           Welcome to{" "}
           <span className="bg-gradient-to-r from-primary to-purple-500 bg-clip-text text-transparent">
-            LK AI
+            Cognify
           </span>
         </h1>
         
@@ -328,9 +328,9 @@ function HomePageContent() {
 
         <Accordion type="single" collapsible className="w-full">
           <AccordionItem value="item-1">
-            <AccordionTrigger>What is LK AI?</AccordionTrigger>
+            <AccordionTrigger>What is Cognify?</AccordionTrigger>
             <AccordionContent>
-              LK AI is an all-in-one AI-powered learning assistant designed to help students and professionals 
+              Cognify is an all-in-one AI-powered learning assistant designed to help students and professionals 
               work more efficiently. It includes tools for document processing, flashcard generation, exam preparation, 
               and more.
             </AccordionContent>
@@ -353,9 +353,9 @@ function HomePageContent() {
           </AccordionItem>
           
           <AccordionItem value="item-4">
-            <AccordionTrigger>What AI models does LK AI use?</AccordionTrigger>
+            <AccordionTrigger>What AI models does Cognify use?</AccordionTrigger>
             <AccordionContent>
-              LK AI supports multiple AI providers including Grok, OpenAI, DeepSeek, Perplexity, and Google Gemini. 
+              Cognify supports multiple AI providers including Grok, OpenAI, DeepSeek, Perplexity, and Google Gemini. 
               You can configure your preferred provider in the settings to suit your needs.
             </AccordionContent>
           </AccordionItem>
@@ -372,7 +372,7 @@ function HomePageContent() {
             <AccordionTrigger>How do I get an invite code?</AccordionTrigger>
             <AccordionContent>
               Invite codes are distributed through our official channels and existing users. 
-              Contact us or ask a friend who's already using LK AI to get an invite code.
+              Contact us or ask a friend who's already using Cognify to get an invite code.
             </AccordionContent>
           </AccordionItem>
         </Accordion>

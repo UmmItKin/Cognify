@@ -66,9 +66,9 @@ export function LoginForm({
               <div className="flex size-8 items-center justify-center rounded-md">
                 <GalleryVerticalEnd className="size-6" />
               </div>
-              <span className="sr-only">LK AI</span>
+              <span className="sr-only">Cognify</span>
             </a>
-            <h1 className="text-xl font-bold">Welcome to LK AI!</h1>
+            <h1 className="text-xl font-bold">Welcome to Cognify!</h1>
             <FieldDescription>
               Don&apos;t have an account?{" "}
               <a href="#" onClick={(e) => { e.preventDefault(); onNavigateSignup?.() }}>

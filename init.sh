@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Initial setup script for LK AI
+# Initial setup script for Cognify
 # Creates the first Super Admin account after docker-compose up
 #
 # Usage: ./init.sh
@@ -18,14 +18,14 @@ BOLD='\033[1m'
 NC='\033[0m' # No Color
 
 # Database connection settings (match docker-compose.yml)
-DB_USER="${DB_USER:-humanize}"
-DB_NAME="${DB_NAME:-humanizeai}"
-CONTAINER_NAME="humanizeai-db"
+DB_USER="${DB_USER:-cognify}"
+DB_NAME="${DB_NAME:-cognify}"
+CONTAINER_NAME="cognify-db"
 
 print_header() {
     echo ""
     echo -e "${CYAN}╔════════════════════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}        ${BOLD}LK AI - Create Admin Account${NC}               ${CYAN}║${NC}"
+    echo -e "${CYAN}║${NC}        ${BOLD}Cognify - Create Admin Account${NC}              ${CYAN}║${NC}"
     echo -e "${CYAN}╚════════════════════════════════════════════════════╝${NC}"
     echo ""
 }

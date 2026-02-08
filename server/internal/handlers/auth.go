@@ -8,9 +8,9 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/UmmItKin/humanizeAI/server/internal/middleware"
-	"github.com/UmmItKin/humanizeAI/server/internal/models"
-	"github.com/UmmItKin/humanizeAI/server/internal/repository"
+	"github.com/UmmItKin/cognify/server/internal/middleware"
+	"github.com/UmmItKin/cognify/server/internal/models"
+	"github.com/UmmItKin/cognify/server/internal/repository"
 )
 
 // AuthHandler handles authentication endpoints

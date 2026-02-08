@@ -110,10 +110,10 @@ function PricingContent() {
       {/* Header */}
       <div className="text-center">
         <h1 className="text-3xl font-bold sm:text-4xl">
-            LK AI, Your ALL-in-one AI Assistant
+            Cognify, Your ALL-in-one AI Assistant
         </h1>
         <p className="mt-3 text-muted-foreground">
-          Learn smartly, work effectively, and boost your productivity with LK AI's powerful tools.
+          Learn smartly, work effectively, and boost your productivity with Cognify's powerful tools.
         </p>
       </div>
 

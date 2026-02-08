@@ -37,7 +37,7 @@ export const menuGroups = [
 export const allMenuItems = menuGroups.flatMap(group => group.items)
 
 export const routeTitles: Record<string, string> = {
-  "/": "LK AI",
+  "/": "Cognify",
   "/document": "Document Tools",
   "/word-finder": "Word Alternatives Finder",
   "/regex-helper": "Regex Helper",

@@ -31,7 +31,7 @@ function SidebarContentWrapper({ currentPath = "/" }: { currentPath: string }) {
     <SidebarContent>
       {/* Logo - clickable to home */}
       <a href="/" className="block px-4 py-4 border-b border-border hover:bg-accent transition-colors">
-        <h2 className="text-lg font-bold">LK AI</h2>
+        <h2 className="text-lg font-bold">Cognify</h2>
       </a>
       
       {/* Menu Groups */}

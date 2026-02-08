@@ -6,8 +6,8 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
-	"github.com/UmmItKin/humanizeAI/server/internal/models"
-	"github.com/UmmItKin/humanizeAI/server/internal/repository"
+	"github.com/UmmItKin/cognify/server/internal/models"
+	"github.com/UmmItKin/cognify/server/internal/repository"
 )
 
 // ExamPaperHandler handles exam paper requests

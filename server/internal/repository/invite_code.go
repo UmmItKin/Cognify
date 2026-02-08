@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/UmmItKin/humanizeAI/server/internal/models"
+	"github.com/UmmItKin/cognify/server/internal/models"
 )
 
 var (

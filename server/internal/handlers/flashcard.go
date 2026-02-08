@@ -3,8 +3,8 @@ package handlers
 import (
 	"github.com/gofiber/fiber/v2"
 
-	"github.com/UmmItKin/humanizeAI/server/internal/models"
-	"github.com/UmmItKin/humanizeAI/server/internal/repository"
+	"github.com/UmmItKin/cognify/server/internal/models"
+	"github.com/UmmItKin/cognify/server/internal/repository"
 )
 
 // FlashcardHandler handles flashcard-related requests

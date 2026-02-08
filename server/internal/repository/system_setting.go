@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 
-	"github.com/UmmItKin/humanizeAI/server/internal/models"
+	"github.com/UmmItKin/cognify/server/internal/models"
 )
 
 // SystemSettingRepository handles system settings database operations

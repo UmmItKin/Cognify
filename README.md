@@ -1,6 +1,6 @@
-# LK AI
+# Cognify
 
-AI-powered document processing and learning tools.
+AI-powered learning and productivity platform.
 
 ## Stack
 

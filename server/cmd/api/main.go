@@ -13,11 +13,11 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 
-	"github.com/UmmItKin/humanizeAI/server/internal/config"
-	"github.com/UmmItKin/humanizeAI/server/internal/database"
-	"github.com/UmmItKin/humanizeAI/server/internal/handlers"
-	"github.com/UmmItKin/humanizeAI/server/internal/middleware"
-	"github.com/UmmItKin/humanizeAI/server/internal/repository"
+	"github.com/UmmItKin/cognify/server/internal/config"
+	"github.com/UmmItKin/cognify/server/internal/database"
+	"github.com/UmmItKin/cognify/server/internal/handlers"
+	"github.com/UmmItKin/cognify/server/internal/middleware"
+	"github.com/UmmItKin/cognify/server/internal/repository"
 )
 
 func main() {
@@ -72,7 +72,7 @@ func main() {
 
 	// Create Fiber app
 	app := fiber.New(fiber.Config{
-		AppName:      "HumanizeAI API",
+		AppName:      "Cognify API",
 		ErrorHandler: errorHandler,
 	})
 
@@ -101,7 +101,7 @@ func main() {
 	// Root endpoint
 	app.Get("/", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
-			"name":    "HumanizeAI API",
+			"name":    "Cognify API",
 			"version": "1.0.0",
 			"status":  "running",
 			"docs": fiber.Map{
@@ -135,7 +135,7 @@ func main() {
 	// Public routes (no auth required)
 	v1.Get("/", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
-			"message": "HumanizeAI API v1",
+			"message": "Cognify API v1",
 			"version": "1.0.0",
 			"endpoints": fiber.Map{
 				"auth": fiber.Map{

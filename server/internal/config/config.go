@@ -36,7 +36,7 @@ func Load() (*Config, error) {
 	return &Config{
 		Port:          getEnv("PORT", "8080"),
 		Env:           getEnv("ENV", "development"),
-		DatabaseURL:   getEnv("DATABASE_URL", "postgres://humanize:humanize_secret@localhost:5432/humanizeai?sslmode=disable"),
+		DatabaseURL:   getEnv("DATABASE_URL", "postgres://cognify:cognify_secret@localhost:5432/cognify?sslmode=disable"),
 		JWTSecret:     getEnv("JWT_SECRET", "dev-secret-change-in-production"),
 		JWTExpiry:     expiry,
 		EncryptionKey: getEnv("ENCRYPTION_KEY", "dev-encryption-key-32-bytes!!"),

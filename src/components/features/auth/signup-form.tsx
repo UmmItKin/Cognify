@@ -80,7 +80,7 @@ export function SignupForm({
               <div className="flex size-8 items-center justify-center rounded-md">
                 <GalleryVerticalEnd className="size-6" />
               </div>
-              <span className="sr-only">LK AI</span>
+              <span className="sr-only">Cognify</span>
             </a>
             <h1 className="text-xl font-bold">Create an account</h1>
             <FieldDescription>

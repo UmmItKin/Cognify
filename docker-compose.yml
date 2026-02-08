@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
       target: runner
-    container_name: lkai-app
+    container_name: cognify-app
     expose:
       - "4321"
     environment:
@@ -19,13 +19,13 @@ services:
       retries: 5
       start_period: 30s
     networks:
-      - lkai-network
+      - cognify-network
     profiles:
       - prod
 
   nginx:
     image: nginx:alpine
-    container_name: lkai-nginx
+    container_name: cognify-nginx
     ports:
       - "80:80"
       - "443:443"
@@ -37,29 +37,29 @@ services:
         condition: service_healthy
     restart: unless-stopped
     networks:
-      - lkai-network
+      - cognify-network
     profiles:
       - prod
 
   postgres:
     image: postgres:17-alpine
-    container_name: humanizeai-db
+    container_name: cognify-db
     environment:
-      POSTGRES_USER: humanize
-      POSTGRES_PASSWORD: humanize_secret
-      POSTGRES_DB: humanizeai
+      POSTGRES_USER: cognify
+      POSTGRES_PASSWORD: cognify_secret
+      POSTGRES_DB: cognify
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U humanize -d humanizeai"]
+      test: ["CMD-SHELL", "pg_isready -U cognify -d cognify"]
       interval: 5s
       timeout: 5s
       retries: 5
     restart: unless-stopped
     networks:
-      - lkai-network
+      - cognify-network
     profiles:
       - dev
 
@@ -67,11 +67,11 @@ services:
     build:
       context: ./server
       dockerfile: Dockerfile.dev
-    container_name: humanizeai-api
+    container_name: cognify-api
     environment:
       - PORT=8081
       - ENV=development
-      - DATABASE_URL=postgres://humanize:humanize_secret@postgres:5432/humanizeai?sslmode=disable
+      - DATABASE_URL=postgres://cognify:cognify_secret@postgres:5432/cognify?sslmode=disable
       - JWT_SECRET=dev-secret-change-in-production
       - CORS_ORIGINS=*
     ports:
@@ -83,7 +83,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
     networks:
-      - lkai-network
+      - cognify-network
     profiles:
       - dev
 
@@ -92,7 +92,7 @@ services:
       context: .
       dockerfile: Dockerfile
       target: dev
-    container_name: humanizeai-frontend
+    container_name: cognify-frontend
     environment:
       - NODE_ENV=development
       - HOST=0.0.0.0
@@ -104,12 +104,12 @@ services:
       - /app/node_modules
     restart: unless-stopped
     networks:
-      - lkai-network
+      - cognify-network
     profiles:
       - dev
 
 networks:
-  lkai-network:
+  cognify-network:
     driver: bridge
 
 volumes:

@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/UmmItKin/humanizeAI/server/internal/models"
+	"github.com/UmmItKin/cognify/server/internal/models"
 )
 
 // FlashcardRepository handles flashcard database operations

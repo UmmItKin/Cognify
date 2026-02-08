@@ -1,4 +1,4 @@
-module github.com/UmmItKin/humanizeAI/server
+module github.com/UmmItKin/cognify/server
 
 go 1.25.4
 

@@ -9,7 +9,7 @@ export function Footer() {
         <div className="flex items-center justify-center">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Icon icon="mdi:copyright" className="size-4" />
-            <span>{currentYear} LK AI. All rights reserved.</span>
+            <span>{currentYear} Cognify. All rights reserved.</span>
           </div>
         </div>
       </div>

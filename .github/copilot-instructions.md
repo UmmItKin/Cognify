@@ -1,4 +1,4 @@
-# Copilot Instructions for LK AI (HumanizeAI)
+# Copilot Instructions for Cognify (HumanizeAI)
 
 ## Project Overview
 
@@ -136,7 +136,7 @@ server/                         # Go Backend
 
 | Path | Component | Description |
 |------|-----------|-------------|
-| `/` | HomePage | LK AI home page |
+| `/` | HomePage | Cognify home page |
 | `/document` | DocumentTools | Text processing/grammar/organize modes |
 | `/word-finder` | WordFinder | Word alternatives |
 | `/regex-helper` | RegexHelper | Regex assistance |
@@ -255,13 +255,13 @@ The `--fresh` flag:
 ┌─────────────────────────────────────────────────────────┐
 │                    Docker Compose                        │
 ├─────────────────────────────────────────────────────────┤
-│  humanizeai-frontend (port 4321)                        │
+│  cognify-frontend (port 4321)                        │
 │  └── Astro + React (bun run dev --host)                 │
 ├─────────────────────────────────────────────────────────┤
-│  humanizeai-api (port 8081)                             │
+│  cognify-api (port 8081)                             │
 │  └── Go + Fiber + air (hot reload)                      │
 ├─────────────────────────────────────────────────────────┤
-│  humanizeai-db (port 5432)                              │
+│  cognify-db (port 5432)                              │
 │  └── PostgreSQL 17                                      │
 └─────────────────────────────────────────────────────────┘
 ```
@@ -638,7 +638,7 @@ CREATE TABLE invite_code_usage (
 # Backend (.env or docker-compose.yml)
 PORT=8081
 ENV=development
-DATABASE_URL=postgres://humanize:humanize_secret@postgres:5432/humanizeai?sslmode=disable
+DATABASE_URL=postgres://cognify:cognify_secret@postgres:5432/cognify?sslmode=disable
 JWT_SECRET=your-secret-key-change-in-production
 JWT_EXPIRY=24h
 CORS_ORIGINS=http://localhost:4321,http://localhost:3000
@@ -1560,13 +1560,13 @@ python scripts/admin_cli.py delete user@example.com --force
 
 **Environment:**
 - `DATABASE_URL` - PostgreSQL connection string
-- Default: `postgres://humanize:humanize_secret@localhost:5432/humanizeai`
+- Default: `postgres://cognify:cognify_secret@localhost:5432/cognify`
 
 ### Direct SQL (Docker)
 
 ```bash
 # Enter PostgreSQL container
-docker exec -it humanizeai-db psql -U humanize -d humanizeai
+docker exec -it cognify-db psql -U humanize -d cognify
 
 # List all users with roles
 SELECT email, is_admin, is_super_admin FROM users;

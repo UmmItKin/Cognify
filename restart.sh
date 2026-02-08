@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Restart script for LK AI development services
+# Restart script for Cognify development services
 # Usage: ./restart.sh [service...]
 #
 # Examples:
@@ -112,7 +112,7 @@ rebuild_service() {
         # Stop container first
         docker compose --profile dev stop "$service" 2>/dev/null || true
         # Remove old image to force full rebuild
-        docker rmi "humanizeai-$service" 2>/dev/null || true
+        docker rmi "cognify-$service" 2>/dev/null || true
         # Build with no cache
         docker compose --profile dev build --no-cache "$service"
         docker compose --profile dev up -d "$service"

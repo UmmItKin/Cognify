@@ -27,7 +27,6 @@ import { Languages, Pen } from "lucide-react"
 import { Icon } from "@iconify/react"
 import {
   useDocumentProcessor,
-  saveToHistory,
   type DocumentResult,
   type ShortenResult,
 } from "@/hooks/use-document-processor"
@@ -255,9 +254,7 @@ function DocumentToolsContent() {
   const [targetWords, setTargetWords] = useState("")
   const [showDialog, setShowDialog] = useState(false)
 
-  const { isLoading, outputText, diffResult, shortenResult, process, setOutputText } = useDocumentProcessor({
-    onSuccess: saveToHistory,
-  })
+  const { isLoading, outputText, diffResult, shortenResult, process, setOutputText } = useDocumentProcessor()
 
   const inputWordCount = countWords(inputText)
   const outputWordCount = countWords(outputText)

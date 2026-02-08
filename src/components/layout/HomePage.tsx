@@ -1,4 +1,4 @@
-import { Sparkles, ChevronDown } from "lucide-react"
+import { Sparkles } from "lucide-react"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Icon } from "@iconify/react"
@@ -48,8 +48,6 @@ const PLANS: Plan[] = [
     features: [
       { text: "5 document processes / day" },
       { text: "Basic Word Finder" },
-      { text: "Regex Helper" },
-      { text: "Linux Command Helper" },
       { text: "APA Reference Generator" },
     ],
     cta: "Current Plan",
@@ -67,11 +65,9 @@ const PLANS: Plan[] = [
     features: [
       { text: "Unlimited", highlight: "Document Tools" },
       { text: "Unlimited", highlight: "Word Finder" },
-      { text: "Unlimited", highlight: "Regex Helper" },
-      { text: "Unlimited", highlight: "Linux Command Agent" },
       { text: "Unlimited", highlight: "APA Reference Generator" },
       { text: "Unlimited", highlight: "Flashcard Generation" },
-      { text: "Lecture Mode", highlight: "(Voice AI)" },
+      { text: "Unlimited", highlight: "Exam Paper Generation" },
       { text: "Priority support" },
     ],
     cta: "Start Free Trial →",
@@ -340,7 +336,7 @@ function HomePageContent() {
             <AccordionTrigger>How does the free plan work?</AccordionTrigger>
             <AccordionContent>
               The free plan gives you access to essential tools with daily limits. You get 5 document processes per day, 
-              basic word finder, regex helper, and more. It's perfect for trying out the platform before committing.
+              basic word finder, and more. It's perfect for trying out the platform before committing.
             </AccordionContent>
           </AccordionItem>
           

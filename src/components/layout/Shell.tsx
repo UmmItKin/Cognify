@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react"
-import { Settings, History, LogOut, Shield, ChevronUp, CreditCard, UserRound } from "lucide-react"
+import { Settings, LogOut, Shield, ChevronUp, CreditCard, UserRound } from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
   Sidebar,
@@ -135,18 +135,6 @@ function SidebarFooterContent({ currentPath = "/" }: { currentPath: string }) {
                     <a href="/pricing" onClick={() => setIsOpen(false)}>
                       <CreditCard className="h-4 w-4" />
                       <span>Pricing</span>
-                    </a>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                {/* History */}
-                <SidebarMenuItem>
-                  <SidebarMenuButton 
-                    asChild
-                    isActive={currentPath === "/history"}
-                  >
-                    <a href="/history" onClick={() => setIsOpen(false)}>
-                      <History className="h-4 w-4" />
-                      <span>History</span>
                     </a>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

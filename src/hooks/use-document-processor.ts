@@ -179,27 +179,3 @@ export function useDocumentProcessor(options?: UseDocumentProcessorOptions) {
     setOutputText,
   }
 }
-
-// History management
-const HISTORY_KEY = "document-history"
-const MAX_HISTORY = 100
-
-export function saveToHistory(input: string, output: string, mode: string) {
-  const item = {
-    id: Date.now().toString(),
-    timestamp: Date.now(),
-    mode,
-    input,
-    output,
-  }
-
-  const saved = localStorage.getItem(HISTORY_KEY)
-  const history = saved ? JSON.parse(saved) : []
-  history.unshift(item)
-
-  if (history.length > MAX_HISTORY) {
-    history.pop()
-  }
-
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history))
-}

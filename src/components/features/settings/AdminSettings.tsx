@@ -85,11 +85,6 @@ const GEMINI_EXAM_MODELS = [
   { value: "gemini-2.5-flash-preview-05-20", label: "Gemini 2.5 Flash Preview" },
 ]
 
-// Gemini models for Lecture (voice)
-const GEMINI_LECTURE_MODELS = [
-  { value: "gemini-2.5-flash-native-audio-preview-09-2025", label: "Gemini 2.5 Flash Native Audio ⭐" },
-]
-
 function AdminSettingsContent() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState<string | null>(null)
@@ -214,21 +209,6 @@ function AdminSettingsContent() {
     }
   }
 
-  // Save Gemini API key only (for Lecture)
-  const handleSaveLecture = async () => {
-    setIsSaving("lecture")
-    try {
-      await updateGeminiSettings(geminiKey, geminiFlashcardModel, geminiExamModel)
-      toast.success("Lecture settings saved")
-    } catch (error) {
-      toast.error("Failed to save settings", {
-        description: error instanceof Error ? error.message : "Unknown error",
-      })
-    } finally {
-      setIsSaving(null)
-    }
-  }
-
   // Update local provider settings
   const updateProviderSetting = (providerId: string, field: string, value: string) => {
     setProviderSettings(prev => ({
@@ -263,7 +243,7 @@ function AdminSettingsContent() {
 
       {/* Tabs */}
       <Tabs defaultValue="llm" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="llm" className="flex items-center gap-2">
             <Icon icon="lucide:brain" className="size-4" />
             <span className="hidden sm:inline">LLM Providers</span>
@@ -278,11 +258,6 @@ function AdminSettingsContent() {
             <Icon icon="lucide:clipboard-list" className="size-4" />
             <span className="hidden sm:inline">Exam Paper</span>
             <span className="sm:hidden">Exam</span>
-          </TabsTrigger>
-          <TabsTrigger value="lecture" className="flex items-center gap-2">
-            <Icon icon="lucide:mic" className="size-4" />
-            <span className="hidden sm:inline">Lecture Mode</span>
-            <span className="sm:hidden">Lecture</span>
           </TabsTrigger>
         </TabsList>
 
@@ -543,7 +518,7 @@ function AdminSettingsContent() {
                   )}
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Configure Gemini model for exam paper generation from lecture notes
+                  Configure Gemini model for exam paper generation
                 </p>
               </div>
               <a
@@ -567,9 +542,9 @@ function AdminSettingsContent() {
                   onChange={(e) => setGeminiKey(e.target.value)}
                   placeholder="Enter Gemini API key..."
                 />
-                <p className="text-xs text-muted-foreground">
-                  Same API key is shared with Flashcard and Lecture
-                </p>
+                 <p className="text-xs text-muted-foreground">
+                   Same API key is shared with Flashcard
+                 </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="exam-model">Exam Paper Model</Label>
@@ -614,100 +589,6 @@ function AdminSettingsContent() {
                 <>
                   <Icon icon="lucide:save" className="mr-2 size-4" />
                   Save Exam Paper Settings
-                </>
-              )}
-            </Button>
-          </div>
-        </TabsContent>
-
-        {/* Lecture Mode Tab */}
-        <TabsContent value="lecture" className="space-y-6 mt-6">
-          <div className="rounded-lg bg-green-500/10 border border-green-500/20 p-4">
-            <p className="text-sm text-green-400">
-              <Icon icon="lucide:info" className="inline mr-2 size-4" />
-              Lecture Mode uses <strong>Gemini Live API</strong> for real-time voice conversation.
-            </p>
-          </div>
-
-          <div className="rounded-xl border bg-card p-6 space-y-6">
-            <div className="flex items-start justify-between">
-              <div className="space-y-1">
-                <h2 className="text-lg font-semibold flex items-center gap-2">
-                  <Icon icon="lucide:mic" className="size-5" />
-                  Lecture Mode Settings
-                  {geminiKey && (
-                    <Icon icon="lucide:check-circle" className="size-4 text-green-500" />
-                  )}
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  Configure Gemini for voice-to-voice conversation
-                </p>
-              </div>
-              <a
-                href="https://aistudio.google.com/apikey"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-primary hover:underline flex items-center gap-1"
-              >
-                Get Gemini API Key
-                <Icon icon="lucide:external-link" className="size-3" />
-              </a>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="lecture-gemini-key">Gemini API Key</Label>
-                <Input
-                  id="lecture-gemini-key"
-                  type="password"
-                  value={geminiKey}
-                  onChange={(e) => setGeminiKey(e.target.value)}
-                  placeholder="Enter Gemini API key..."
-                />
-                <p className="text-xs text-muted-foreground">
-                  Same API key is shared with Flashcard
-                </p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="lecture-model">Lecture Model</Label>
-                <Select value={GEMINI_LECTURE_MODELS[0].value} disabled>
-                  <SelectTrigger id="lecture-model">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {GEMINI_LECTURE_MODELS.map((m) => (
-                      <SelectItem key={m.value} value={m.value}>
-                        {m.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  Only native audio model is supported for voice chat
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-lg bg-muted p-3">
-              <p className="text-xs text-muted-foreground">
-                <strong>Note:</strong> Lecture Mode requires the Gemini 2.5 Flash Native Audio model for real-time voice processing. This model is fixed and cannot be changed.
-              </p>
-            </div>
-
-            <Button
-              onClick={handleSaveLecture}
-              disabled={isSaving === "lecture"}
-              className="w-full sm:w-auto"
-            >
-              {isSaving === "lecture" ? (
-                <>
-                  <Spinner className="mr-2 size-4" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Icon icon="lucide:save" className="mr-2 size-4" />
-                  Save Lecture Settings
                 </>
               )}
             </Button>

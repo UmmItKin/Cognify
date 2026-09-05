@@ -51,7 +51,7 @@ Prompts are Markdown files in `src/prompts/`, imported with `?raw`.
 - Named exports for React components. `cn()` from `@/lib/utils` for conditional classes. `toast` from sonner.
 - shadcn/ui (new-york) in `src/components/ui/`. Never use native `alert`/`confirm`/`prompt`, use `AlertDialog`.
 - All UI text in English.
-- Conventional commits. `bun run release` runs bumpp.
+- Commit messages: one line, Conventional Commits format, simple English. No body. `bun run release` runs bumpp.
 
 ### Auth and roles
 

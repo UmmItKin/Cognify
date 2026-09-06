@@ -33,9 +33,9 @@ There are no tests in this repo, neither Go nor frontend. Verify changes by runn
 
 ## Architecture
 
-Astro 5 SSR (node standalone adapter) serving React 19 islands, plus a Go 1.25 Fiber API over PostgreSQL 17.
+Astro 5 SSR (node standalone adapter) serving Vue 3 islands, plus a Go 1.25 Fiber API over PostgreSQL 17.
 
-**Routing is Astro file-based, not React Router.** Each page in `src/pages/*.astro` wraps one React feature component in `AppLayout.astro`, which mounts `Shell.tsx` (sidebar, auth provider, toaster) around a `<slot />`. Feature components are `client:only="react"`; the Shell is `client:load`. `<ClientRouter />` gives SPA-like transitions. Dynamic pages live at `src/pages/flashcard/[id].astro` and `src/pages/exam-paper/[id].astro`. The sidebar menu is data-driven from `src/config/menu.ts`.
+**Routing is Astro file-based.** Each page in `src/pages/*.astro` wraps one Vue feature component in `AppLayout.astro`, which mounts `Shell.vue` (sidebar, toaster) around a `<slot />`. Feature components are `client:only="vue"`; the Shell is `client:load`. `<ClientRouter />` gives SPA-like transitions. Dynamic pages live at `src/pages/flashcard/[id].astro` and `src/pages/exam-paper/[id].astro`. The sidebar menu is data-driven from `src/config/menu.ts`.
 
 **Two separate AI paths, and mixing them up is the usual mistake:**
 
@@ -51,8 +51,9 @@ Prompts are Markdown files in `src/prompts/`, imported with `?raw`.
 ## Conventions
 
 - Bun, not npm or yarn. Add packages locally first so `bun.lock` stays current, because the Dockerfile uses `--frozen-lockfile`.
-- Named exports for React components. `cn()` from `@/lib/utils` for conditional classes. `toast` from sonner.
-- shadcn/ui (new-york) in `src/components/ui/`. Never use native `alert`/`confirm`/`prompt`, use `AlertDialog`.
+- Vue 3 SFCs with `<script setup lang="ts">`, default export. `cn()` from `@/lib/utils` for conditional classes. `toast` from `vue-sonner`.
+- UI primitives in `src/components/ui/` are Vue SFCs (PascalCase) built on **reka-ui**, the Vue port of Radix. Never use native `alert`/`confirm`/`prompt`, use `AlertDialog`.
+- Radix and reka-ui publish popper measurements under different CSS variable names (`--radix-*` vs `--reka-*`). Anything copied from a shadcn/React source needs those renamed or the value silently resolves to nothing.
 - Styling is UnoCSS (`presetWind4`), not Tailwind. **`design.md` at the repo root is the locked design system — read it before changing anything visual.** Token values live in `src/styles/tokens.css`; `src/styles/global.css` maps them onto the shadcn variable names; `uno.config.ts` maps those to utility names. Edit values in `tokens.css`, not the other two.
 - **Never use a raw palette colour** (`bg-green-500`, `text-blue-400`). The app has exactly four chromatic tokens: `primary` (iris accent, also carries info/admin), `success`, `warning`, `danger`. Use `/opacity` for tints (`bg-success/15`). 158 raw uses across 9 hues were collapsed into these; reintroducing one is a regression. shadcn's CLI still emits Tailwind classes, so anything pasted from the registry needs a `bun scripts/check-uno.mjs` pass. Known gaps that script catches: Tailwind v4's `origin-(--var)` shorthand (write `origin-[var(--var)]`) and `*:[span]:last:` (write `[&>span:last-child]:`).
 - All UI text in English.
@@ -60,7 +61,7 @@ Prompts are Markdown files in `src/prompts/`, imported with `?raw`.
 
 ### Auth and roles
 
-JWT in `localStorage` under `auth-token`, cached user under `auth-user`, exposed via `useAuth()` from `src/hooks/use-auth.tsx`. Three tiers: user, admin (`is_admin`), super admin (`is_super_admin`). An admin can grant admin to anyone but can only revoke from users they promoted, tracked by the `promoted_by` column. Only `scripts/admin_cli.py` can create a super admin. Registration requires an invite code; codes are bcrypt hashed, so the plaintext is shown once at creation and cannot be recovered.
+JWT in `localStorage` under `auth-token`, cached user under `auth-user`, exposed via `useAuth()` from `src/composables/use-auth.ts`. That composable is a module-level singleton rather than provide/inject, because each Astro island is its own Vue app and a provided value would need re-providing in every one. Three tiers: user, admin (`is_admin`), super admin (`is_super_admin`). An admin can grant admin to anyone but can only revoke from users they promoted, tracked by the `promoted_by` column. Only `scripts/admin_cli.py` can create a super admin. Registration requires an invite code; codes are bcrypt hashed, so the plaintext is shown once at creation and cannot be recovered.
 
 Backend errors come back as `{ "error": true, "message": "..." }`. A `401` from exam-stats saving is expected for logged-out users, so treat it as non-fatal rather than retrying.
 
@@ -71,6 +72,7 @@ Backend errors come back as `{ "error": true, "message": "..." }`. A `401` from 
 - Models do not reliably honour "generate exactly N questions". The exam generator counts what came back and requests the shortfall, up to three retries. Keep that pattern for any count-critical generation.
 - Grading prompts need numeric rubrics with explicit score bands. Vague instructions score correct answers at 50/100.
 - Keyboard shortcuts must bail out when `e.target` is an input, textarea, or contenteditable.
+- Model output and user text must carry `.preserve-case`, or the design system's lowercase chrome rule will mangle APA references and exam questions. See `design.md` § Case policy.
 - With `pgx.Batch`, consume every queued result in order and keep `RETURNING` columns aligned with `Scan()` destinations.
 
 ### Prompt hardening

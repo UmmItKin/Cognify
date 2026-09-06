@@ -27,9 +27,12 @@ const KNOWN_BENIGN = new Set([
   "animate-fade-in", "animate-slide-up", "animate-bounce-subtle",
   "animation-delay-100", "animation-delay-200", "animation-delay-300",
   "animation-delay-500", "dark",
+  // hand-written in global.css: the case-policy utilities
+  "preserve-case", "lowercase-chrome", "eyebrow", "lit",
   // localStorage keys and settings ids
   "apa-search-provider", "api-priority", "auth-token", "auth-user",
   "current-password", "new-password", "perplexity-api-key", "perplexity-model",
+  "confirm-password", "invite-code", "target-words", "ordering.\\n-",
   // exam question types and UI vocabulary
   "fill-blank", "multiple-choice", "short-answer", "true-false",
   "section-instruction", "auto-saved", "auto-saved!", "bottom-right",
@@ -65,6 +68,15 @@ const NOT_A_UTILITY = [
   /^[\d.]/, //                        SVG path data and bare numbers
   /\$\{/, //                          template-literal interpolation
   /^[[\]{}()<>=*!.,-]+$/, //          punctuation debris from splitting
+
+  // --- Vue template syntax ------------------------------------------------
+  // The extractor was written for JSX. Vue templates put bindings, directives
+  // and inline expressions inside the same quoted spans, so they all show up
+  // as candidate tokens.
+  /^[:@#]/, //                        :prop / @event / #slot bindings
+  /=$/, //                            attribute names split off their value
+  /^['"]|['"],?$/, //                 nested quotes from inline expressions
+  /\.(ts|vue|astro|mjs|css|md)$/, //   file paths in comments
 ]
 
 function tokensFrom(code) {

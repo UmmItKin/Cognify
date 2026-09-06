@@ -1,8 +1,8 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
-import { AdminSettings } from '@/components/features/settings/AdminSettings';
+import AdminSettings from '@/components/features/settings/AdminSettings.vue';
 ---
 
 <AppLayout title="Settings">
-	<AdminSettings client:only="react" />
+	<AdminSettings client:only="vue" />
 </AppLayout>

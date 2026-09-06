@@ -20,9 +20,7 @@ export const menuGroups = [
 ]
 
 // Flatten for route lookups
-export const allMenuItems = menuGroups.flatMap(group => group.items)
-
-export const routeTitles: Record<string, string> = {
+const routeTitles: Record<string, string> = {
   "/": "Cognify",
   "/document": "Document Tools",
   "/word-finder": "Word Alternatives Finder",

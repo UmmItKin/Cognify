@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue"
 import { toast } from "vue-sonner"
-import { Icon } from "@iconify/vue"
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, File, FileText, FolderOpen, HelpCircle, History, Lightbulb, Plus, RefreshCw, Save, Sparkles, Trash2, Upload, X } from "lucide-vue-next"
 import { GoogleGenAI } from "@google/genai"
 import Button from "@/components/ui/Button.vue"
 import Spinner from "@/components/ui/Spinner.vue"
@@ -430,7 +430,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
         class="mb-2"
         @click="viewMode = 'history'"
       >
-        <Icon icon="lucide:history" class="mr-2 size-4" />
+        <History class="mr-2 size-4" />
         View Saved Sets ({{ savedSets.length }})
       </Button>
 
@@ -439,10 +439,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
           <label
             class="relative flex flex-col items-center justify-center gap-3 p-6 rounded-xl border-2 border-dashed hover:border-primary hover:bg-primary/5 cursor-pointer transition-colors group"
           >
-            <Icon
-              icon="lucide:upload"
-              class="size-8 text-muted-foreground group-hover:text-primary transition-colors"
-            />
+            <Upload class="size-8 text-muted-foreground group-hover:text-primary transition-colors" />
             <div class="text-center">
               <p class="font-medium">Upload your notes</p>
               <p class="text-sm text-muted-foreground">TXT, MD, or PDF files (max 50MB)</p>
@@ -454,13 +451,13 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
             v-if="pdfFile"
             class="mt-3 flex items-center gap-2 p-3 rounded-lg bg-primary/10 border border-primary/20"
           >
-            <Icon icon="lucide:file-text" class="size-5 text-primary" />
+            <FileText class="size-5 text-primary" />
             <div class="flex-1 min-w-0">
               <p class="preserve-case text-sm font-medium truncate">{{ pdfFile.name }}</p>
               <p class="text-xs text-muted-foreground">PDF loaded</p>
             </div>
             <Button variant="ghost" size="icon" class="size-8 shrink-0" @click="pdfFile = null">
-              <Icon icon="lucide:x" class="size-4" />
+              <X class="size-4" />
             </Button>
           </div>
         </div>
@@ -512,7 +509,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
             Generating...
           </template>
           <template v-else>
-            <Icon icon="lucide:sparkles" class="mr-2 size-4" />
+            <Sparkles class="mr-2 size-4" />
             Generate Flashcards
           </template>
         </Button>
@@ -528,16 +525,13 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-3">
           <Button variant="ghost" size="icon" @click="viewMode = 'input'">
-            <Icon icon="lucide:arrow-left" class="size-5" />
+            <ArrowLeft class="size-5" />
           </Button>
           <h2 class="text-xl font-semibold">Saved Flashcard Sets</h2>
         </div>
         <Button variant="outline" size="sm" :disabled="isLoadingSets" @click="loadSavedSets">
-          <Icon
-            icon="lucide:refresh-cw"
-            class="size-4 mr-2"
-            :class="isLoadingSets ? 'animate-spin' : ''"
-          />
+          <RefreshCw class="size-4 mr-2"
+            :class="isLoadingSets ? 'animate-spin' : ''" />
           Refresh
         </Button>
       </div>
@@ -550,7 +544,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
         v-else-if="savedSets.length === 0"
         class="flex-1 flex flex-col items-center justify-center gap-4 text-muted-foreground"
       >
-        <Icon icon="lucide:folder-open" class="size-16 opacity-50" />
+        <FolderOpen class="size-16 opacity-50" />
         <p>No saved flashcard sets yet</p>
         <Button variant="outline" @click="viewMode = 'input'">Create your first set</Button>
       </div>
@@ -580,17 +574,14 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
               class="size-8 opacity-0 group-hover:opacity-100 transition-opacity"
               @click.stop="openDeleteDialog(set.id)"
             >
-              <Icon icon="lucide:trash-2" class="size-4 text-destructive" />
+              <Trash2 class="size-4 text-destructive" />
             </Button>
           </div>
           <div
             v-if="set.source_name"
             class="flex items-center gap-1 mt-2 text-xs text-muted-foreground"
           >
-            <Icon
-              :icon="set.source_type === 'pdf' ? 'lucide:file-text' : 'lucide:file'"
-              class="size-3"
-            />
+            <component :is="set.source_type === 'pdf' ? FileText : File" class="size-3" />
             <span class="preserve-case truncate">{{ set.source_name }}</span>
           </div>
         </div>
@@ -622,7 +613,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
               pointerEvents: isFlipped ? 'none' : 'auto',
             }"
           >
-            <Icon icon="lucide:help-circle" class="size-8 text-primary mb-4" />
+            <HelpCircle class="size-8 text-primary mb-4" />
             <p class="preserve-case text-lg font-medium">{{ currentCard?.front }}</p>
             <p class="mt-4 text-xs text-muted-foreground">Click to flip</p>
           </div>
@@ -635,7 +626,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
               pointerEvents: isFlipped ? 'auto' : 'none',
             }"
           >
-            <Icon icon="lucide:lightbulb" class="size-8 text-primary mb-4" />
+            <Lightbulb class="size-8 text-primary mb-4" />
             <p class="preserve-case text-lg">{{ currentCard?.back }}</p>
           </div>
         </div>
@@ -643,12 +634,12 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
 
       <div class="flex items-center gap-2">
         <Button variant="outline" size="lg" @click="handlePrevCard">
-          <Icon icon="lucide:chevron-left" class="size-5" />
+          <ChevronLeft class="size-5" />
         </Button>
 
         <div class="flex items-center gap-1">
           <Button variant="ghost" @click="viewMode = 'input'">
-            <Icon icon="lucide:plus" class="mr-2 size-4" />
+            <Plus class="mr-2 size-4" />
             New
           </Button>
           <Button
@@ -656,11 +647,11 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
             variant="ghost"
             @click="viewMode = 'history'"
           >
-            <Icon icon="lucide:history" class="mr-2 size-4" />
+            <History class="mr-2 size-4" />
             History
           </Button>
           <Button v-if="authed" variant="ghost" @click="saveCurrentSet">
-            <Icon icon="lucide:save" class="mr-2 size-4" />
+            <Save class="mr-2 size-4" />
             Save
           </Button>
           <Button
@@ -669,12 +660,12 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
             title="Download CSV (Anki/Quizlet)"
             @click="downloadCSV"
           >
-            <Icon icon="lucide:download" class="size-4" />
+            <Download class="size-4" />
           </Button>
         </div>
 
         <Button variant="outline" size="lg" @click="handleNextCard">
-          <Icon icon="lucide:chevron-right" class="size-5" />
+          <ChevronRight class="size-5" />
         </Button>
       </div>
 

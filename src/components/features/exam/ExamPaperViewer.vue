@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { toast } from "vue-sonner"
-import { Icon } from "@iconify/vue"
+import { ArrowLeft, BarChart3, CheckCircle, ChevronDown, ChevronUp, FileCheck, FileText, Lightbulb, MessageCircle, PanelLeft, PanelLeftClose, RefreshCw, Sparkles, XCircle } from "lucide-vue-next"
 import { GoogleGenAI } from "@google/genai"
 import Button from "@/components/ui/Button.vue"
 import Spinner from "@/components/ui/Spinner.vue"
@@ -508,13 +508,10 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
       <div class="flex items-center justify-between py-4 px-4 border-b shrink-0">
         <div class="flex items-center gap-3">
           <Button variant="ghost" size="icon" @click="showSidebar = !showSidebar">
-            <Icon
-              :icon="showSidebar ? 'lucide:panel-left-close' : 'lucide:panel-left'"
-              class="size-5"
-            />
+            <component :is="showSidebar ? PanelLeftClose : PanelLeft" class="size-5" />
           </Button>
           <Button variant="ghost" size="icon" @click="goBackToList">
-            <Icon icon="lucide:arrow-left" class="size-5" />
+            <ArrowLeft class="size-5" />
           </Button>
           <div>
             <h2 class="preserve-case text-lg font-semibold line-clamp-1">{{ paper.title }}</h2>
@@ -525,13 +522,13 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
         </div>
         <div class="flex items-center gap-2">
           <Button variant="outline" size="sm" title="Student PDF" @click="downloadPDF(false)">
-            <Icon icon="lucide:file-text" class="size-4" />
+            <FileText class="size-4" />
           </Button>
           <Button variant="outline" size="sm" title="Answer Key" @click="downloadPDF(true)">
-            <Icon icon="lucide:file-check" class="size-4" />
+            <FileCheck class="size-4" />
           </Button>
           <Button variant="default" size="sm" class="ml-auto" @click="viewMode = 'stats'">
-            <Icon icon="lucide:bar-chart-3" class="mr-2 size-4" />
+            <BarChart3 class="mr-2 size-4" />
             View Stats
           </Button>
         </div>
@@ -568,16 +565,10 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
                     {{ opt.charAt(0) }}
                   </span>
                   <span class="preserve-case flex-1 pt-0.5">{{ opt.substring(3) }}</span>
-                  <Icon
-                    v-if="answerState?.answer != null && isOptionCorrect(opt)"
-                    icon="lucide:check-circle"
-                    class="size-5 text-success shrink-0"
-                  />
-                  <Icon
-                    v-else-if="answerState?.answer === opt.charAt(0)"
-                    icon="lucide:x-circle"
-                    class="size-5 text-danger shrink-0"
-                  />
+                  <CheckCircle v-if="answerState?.answer != null && isOptionCorrect(opt)"
+                    class="size-5 text-success shrink-0" />
+                  <XCircle v-else-if="answerState?.answer === opt.charAt(0)"
+                    class="size-5 text-danger shrink-0" />
                 </div>
               </div>
             </div>
@@ -591,16 +582,10 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
                 @click="answerState?.answer == null && session.selectAnswer(q.id, option, q.answer)"
               >
                 {{ option === "true" ? "True" : "False" }}
-                <Icon
-                  v-if="answerState?.answer != null && q.answer.toLowerCase() === option"
-                  icon="lucide:check-circle"
-                  class="inline ml-2 size-5 text-success"
-                />
-                <Icon
-                  v-else-if="answerState?.answer === option"
-                  icon="lucide:x-circle"
-                  class="inline ml-2 size-5 text-danger"
-                />
+                <CheckCircle v-if="answerState?.answer != null && q.answer.toLowerCase() === option"
+                  class="inline ml-2 size-5 text-success" />
+                <XCircle v-else-if="answerState?.answer === option"
+                  class="inline ml-2 size-5 text-danger" />
               </div>
             </div>
 
@@ -639,7 +624,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
                     AI Grading...
                   </template>
                   <template v-else>
-                    <Icon icon="lucide:sparkles" class="mr-2 size-4" />
+                    <Sparkles class="mr-2 size-4" />
                     Submit for AI Grading
                   </template>
                 </Button>
@@ -699,7 +684,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
                   class="p-4 rounded-xl bg-primary/10 border border-primary/30"
                 >
                   <div class="flex items-start gap-2">
-                    <Icon icon="lucide:message-circle" class="size-5 text-primary shrink-0 mt-0.5" />
+                    <MessageCircle class="size-5 text-primary shrink-0 mt-0.5" />
                     <div>
                       <p class="font-medium text-primary text-sm">AI Feedback</p>
                       <pre
@@ -725,7 +710,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
                 </div>
 
                 <Button variant="outline" class="w-full" @click="session.clearAnswer(q.id)">
-                  <Icon icon="lucide:refresh-cw" class="mr-2 size-4" />
+                  <RefreshCw class="mr-2 size-4" />
                   Try Again
                 </Button>
               </div>
@@ -740,7 +725,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
               class="p-4 rounded-xl bg-primary/10 border border-primary/30"
             >
               <div class="flex items-start gap-2">
-                <Icon icon="lucide:lightbulb" class="size-5 text-primary shrink-0 mt-0.5" />
+                <Lightbulb class="size-5 text-primary shrink-0 mt-0.5" />
                 <div>
                   <p class="font-medium text-primary text-sm">Explanation</p>
                   <p class="preserve-case text-sm mt-1">{{ q.explanation }}</p>
@@ -758,10 +743,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
             :class="!q.hint ? 'opacity-50' : ''"
             @click="toggleHint"
           >
-            <Icon
-              :icon="showHint ? 'lucide:chevron-up' : 'lucide:chevron-down'"
-              class="size-4"
-            />
+            <component :is="showHint ? ChevronUp : ChevronDown" class="size-4" />
             Hint
           </Button>
 
@@ -789,7 +771,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
           class="mt-4 p-4 rounded-xl bg-warning/10 border border-warning/30"
         >
           <div class="flex items-start gap-2">
-            <Icon icon="lucide:lightbulb" class="size-5 text-warning shrink-0 mt-0.5" />
+            <Lightbulb class="size-5 text-warning shrink-0 mt-0.5" />
             <p class="preserve-case text-sm">{{ q.hint }}</p>
           </div>
         </div>

@@ -66,21 +66,6 @@ export interface LLMRequest {
 // User endpoints (all authenticated users)
 
 /**
- * Get LLM config (shows if API key is configured, not the actual key)
- */
-export async function getLLMConfig(): Promise<LLMConfigResponse> {
-  const response = await settingsFetch("/api/v1/settings/llm")
-  const result = await response.json()
-
-  if (!response.ok) {
-    const message = typeof result.error === 'string' ? result.error : result.message || "Failed to get LLM config"
-    throw new Error(message)
-  }
-
-  return result
-}
-
-/**
  * Get Gemini API key (for client-side Gemini Live API)
  */
 export async function getGeminiKey(): Promise<string> {
@@ -93,18 +78,6 @@ export async function getGeminiKey(): Promise<string> {
   }
 
   return result.api_key
-}
-
-/**
- * Call LLM through proxy (uses admin-configured API key)
- */
-export async function callLLMProxy(request: LLMRequest): Promise<Response> {
-  const response = await settingsFetch("/api/v1/llm/chat", {
-    method: "POST",
-    body: JSON.stringify(request),
-  })
-
-  return response
 }
 
 // Admin endpoints

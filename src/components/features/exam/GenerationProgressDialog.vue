@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Icon } from "@iconify/vue"
+import { Check } from "lucide-vue-next"
 import Dialog from "@/components/ui/Dialog.vue"
 import DialogContent from "@/components/ui/DialogContent.vue"
 import DialogDescription from "@/components/ui/DialogDescription.vue"
@@ -85,7 +85,7 @@ function since(at: number) {
                     : 'border-muted-foreground/30'
               "
             >
-              <Icon v-if="i < currentStepIndex" icon="lucide:check" class="size-3" />
+              <Check v-if="i < currentStepIndex" class="size-3" />
               <span v-else-if="i === currentStepIndex" class="size-2 rounded-full bg-primary" />
             </span>
             <span

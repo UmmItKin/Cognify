@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { Icon } from "@iconify/vue"
+import { Check } from "lucide-vue-next"
 import { cn } from "@/lib/utils"
 import Button from "@/components/ui/Button.vue"
 import { useAuth } from "@/composables/use-auth"
@@ -107,7 +107,7 @@ const toggleClass = (active: boolean) =>
           :key="idx"
           class="flex items-start gap-2 text-sm"
         >
-          <Icon icon="lucide:check" class="mt-0.5 h-4 w-4 shrink-0 text-success" />
+          <Check class="mt-0.5 h-4 w-4 shrink-0 text-success" />
           <span>
             {{ feature.text }}
             <strong v-if="feature.highlight" class="font-semibold">{{ feature.highlight }}</strong>

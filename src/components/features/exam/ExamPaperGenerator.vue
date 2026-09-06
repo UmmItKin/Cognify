@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue"
 import { toast } from "vue-sonner"
-import { Icon } from "@iconify/vue"
+import { ArrowLeft, Eye, EyeOff, File, FileCheck, FileQuestion, FileText, Files, FolderOpen, History, Lightbulb, Plus, RefreshCw, Trash2, Upload, X } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
 import Checkbox from "@/components/ui/Checkbox.vue"
 import Label from "@/components/ui/Label.vue"
@@ -247,7 +247,7 @@ function formatDate(value: string) {
         class="mb-2"
         @click="viewMode = 'history'"
       >
-        <Icon icon="lucide:history" class="mr-2 size-4" />
+        <History class="mr-2 size-4" />
         View Saved Papers ({{ savedPapers.length }})
       </Button>
 
@@ -256,10 +256,7 @@ function formatDate(value: string) {
           <label
             class="relative flex flex-col items-center justify-center gap-3 p-6 rounded-xl border-2 border-dashed hover:border-primary hover:bg-primary/5 cursor-pointer transition-colors group"
           >
-            <Icon
-              icon="lucide:upload"
-              class="size-8 text-muted-foreground group-hover:text-primary transition-colors"
-            />
+            <Upload class="size-8 text-muted-foreground group-hover:text-primary transition-colors" />
             <div class="text-center">
               <p class="font-medium">Upload your notes</p>
               <p class="text-sm text-muted-foreground">
@@ -279,7 +276,7 @@ function formatDate(value: string) {
           <div
             class="mt-3 flex items-start gap-2 p-3 rounded-lg bg-primary/10 border border-primary/20"
           >
-            <Icon icon="lucide:lightbulb" class="size-4 text-primary shrink-0 mt-0.5" />
+            <Lightbulb class="size-4 text-primary shrink-0 mt-0.5" />
             <p class="text-xs text-primary">
               <strong>Tip:</strong> Merging multiple PDFs into one can help the AI analyze content
               more intelligently.
@@ -292,7 +289,7 @@ function formatDate(value: string) {
               :key="index"
               class="flex items-center gap-2 p-3 rounded-lg bg-primary/10 border border-primary/20"
             >
-              <Icon icon="lucide:file-text" class="size-5 text-primary" />
+              <FileText class="size-5 text-primary" />
               <div class="flex-1 min-w-0">
                 <p class="preserve-case text-sm font-medium truncate">{{ pdf.name }}</p>
                 <p class="text-xs text-muted-foreground">
@@ -305,7 +302,7 @@ function formatDate(value: string) {
                 class="size-8 shrink-0"
                 @click="pdfFiles = pdfFiles.filter((_, i) => i !== index)"
               >
-                <Icon icon="lucide:x" class="size-4" />
+                <X class="size-4" />
               </Button>
             </div>
           </div>
@@ -315,10 +312,7 @@ function formatDate(value: string) {
           <label
             class="relative flex flex-col items-center justify-center gap-3 p-5 rounded-xl border-2 border-dashed hover:border-primary hover:bg-primary/5 cursor-pointer transition-colors group"
           >
-            <Icon
-              icon="lucide:files"
-              class="size-7 text-muted-foreground group-hover:text-primary transition-colors"
-            />
+            <Files class="size-7 text-muted-foreground group-hover:text-primary transition-colors" />
             <div class="text-center">
               <p class="font-medium">Upload mock paper (optional)</p>
               <p class="text-sm text-muted-foreground">
@@ -343,7 +337,7 @@ function formatDate(value: string) {
               :key="index"
               class="flex items-center gap-2 p-3 rounded-lg bg-muted/40 border border-muted"
             >
-              <Icon icon="lucide:file-text" class="size-5 text-muted-foreground" />
+              <FileText class="size-5 text-muted-foreground" />
               <div class="flex-1 min-w-0">
                 <p class="preserve-case text-sm font-medium truncate">{{ pdf.name }}</p>
                 <p class="text-xs text-muted-foreground">
@@ -356,7 +350,7 @@ function formatDate(value: string) {
                 class="size-8 shrink-0"
                 @click="mockPdfFiles = mockPdfFiles.filter((_, i) => i !== index)"
               >
-                <Icon icon="lucide:x" class="size-4" />
+                <X class="size-4" />
               </Button>
             </div>
           </div>
@@ -465,7 +459,7 @@ function formatDate(value: string) {
             Generating Exam Paper...
           </template>
           <template v-else>
-            <Icon icon="lucide:file-question" class="mr-2 size-4" />
+            <FileQuestion class="mr-2 size-4" />
             Generate Exam Paper
           </template>
         </Button>
@@ -484,7 +478,7 @@ function formatDate(value: string) {
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-3">
           <Button variant="ghost" size="icon" @click="viewMode = 'input'">
-            <Icon icon="lucide:arrow-left" class="size-5" />
+            <ArrowLeft class="size-5" />
           </Button>
           <h2 class="text-xl font-semibold">Saved Exam Papers</h2>
           <p class="text-sm text-muted-foreground">
@@ -492,11 +486,8 @@ function formatDate(value: string) {
           </p>
         </div>
         <Button variant="outline" size="sm" :disabled="isLoadingPapers" @click="loadSavedPapers">
-          <Icon
-            icon="lucide:refresh-cw"
-            class="size-4 mr-2"
-            :class="isLoadingPapers ? 'animate-spin' : ''"
-          />
+          <RefreshCw class="size-4 mr-2"
+            :class="isLoadingPapers ? 'animate-spin' : ''" />
           Refresh
         </Button>
       </div>
@@ -509,7 +500,7 @@ function formatDate(value: string) {
         v-else-if="savedPapers.length === 0"
         class="flex-1 flex flex-col items-center justify-center gap-4 text-muted-foreground"
       >
-        <Icon icon="lucide:folder-open" class="size-16 opacity-50" />
+        <FolderOpen class="size-16 opacity-50" />
         <p>No saved exam papers yet</p>
         <Button variant="outline" @click="viewMode = 'input'">Create your first exam paper</Button>
       </div>
@@ -541,17 +532,14 @@ function formatDate(value: string) {
               class="size-8 opacity-0 group-hover:opacity-100 transition-opacity"
               @click.stop="openDeleteDialog(paper)"
             >
-              <Icon icon="lucide:trash-2" class="size-4 text-destructive" />
+              <Trash2 class="size-4 text-destructive" />
             </Button>
           </div>
           <div
             v-if="paper.source_name"
             class="flex items-center gap-1 mt-2 text-xs text-muted-foreground"
           >
-            <Icon
-              :icon="paper.source_type === 'pdf' ? 'lucide:file-text' : 'lucide:file'"
-              class="size-3"
-            />
+            <component :is="paper.source_type === 'pdf' ? FileText : File" class="size-3" />
             <span class="preserve-case truncate">{{ paper.source_name }}</span>
           </div>
         </div>
@@ -563,7 +551,7 @@ function formatDate(value: string) {
       <div class="flex items-center justify-between border-b pb-4">
         <div class="flex items-center gap-3">
           <Button variant="ghost" size="icon" @click="viewMode = 'input'">
-            <Icon icon="lucide:arrow-left" class="size-5" />
+            <ArrowLeft class="size-5" />
           </Button>
           <div>
             <h2 class="preserve-case text-xl font-semibold">{{ gen.examPaper.value.title }}</h2>
@@ -578,15 +566,15 @@ function formatDate(value: string) {
             size="sm"
             @click="showAnswers = !showAnswers"
           >
-            <Icon :icon="showAnswers ? 'lucide:eye-off' : 'lucide:eye'" class="mr-2 size-4" />
+            <component :is="showAnswers ? EyeOff : Eye" class="mr-2 size-4" />
             {{ showAnswers ? "Hide Answers" : "Show Answers" }}
           </Button>
           <Button variant="outline" size="sm" @click="downloadPDF(false)">
-            <Icon icon="lucide:file-text" class="mr-2 size-4" />
+            <FileText class="mr-2 size-4" />
             Student PDF
           </Button>
           <Button variant="outline" size="sm" @click="downloadPDF(true)">
-            <Icon icon="lucide:file-check" class="mr-2 size-4" />
+            <FileCheck class="mr-2 size-4" />
             Answer Key
           </Button>
           <Button
@@ -595,11 +583,11 @@ function formatDate(value: string) {
             size="sm"
             @click="viewMode = 'history'"
           >
-            <Icon icon="lucide:history" class="mr-2 size-4" />
+            <History class="mr-2 size-4" />
             History
           </Button>
           <Button variant="outline" size="sm" @click="viewMode = 'input'">
-            <Icon icon="lucide:plus" class="mr-2 size-4" />
+            <Plus class="mr-2 size-4" />
             New
           </Button>
         </div>

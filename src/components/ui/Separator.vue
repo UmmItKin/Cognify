@@ -1,24 +1,17 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
-import { Separator, type SeparatorProps } from "reka-ui"
+import { Separator } from "reka-ui"
 import { cn } from "@/lib/utils"
 
-const props = withDefaults(
-  defineProps<SeparatorProps & { class?: HTMLAttributes["class"] }>(),
-  { orientation: "horizontal", decorative: true }
-)
+// Only FieldSeparator uses this, and always horizontal + decorative.
+const props = defineProps<{ class?: HTMLAttributes["class"] }>()
 </script>
 
 <template>
   <Separator
     data-slot="separator"
-    :orientation="orientation"
-    :decorative="decorative"
-    :class="
-      cn(
-        'bg-border shrink-0 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px',
-        props.class
-      )
-    "
+    orientation="horizontal"
+    decorative
+    :class="cn('bg-border shrink-0 h-px w-full', props.class)"
   />
 </template>

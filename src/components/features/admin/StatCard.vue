@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { Icon } from "@iconify/vue"
+import type { Component } from "vue"
 
 defineProps<{
   title: string
   value: number | string
-  icon: string
+  icon: Component
   description?: string
   trend?: { value: number; label: string }
 }>()
@@ -14,7 +14,7 @@ defineProps<{
   <div class="rounded-xl border bg-card p-4">
     <div class="flex items-center justify-between">
       <span class="text-sm text-muted-foreground">{{ title }}</span>
-      <Icon :icon="icon" class="size-5 text-muted-foreground" />
+      <component :is="icon" class="size-5 text-muted-foreground" />
     </div>
     <div class="mt-2">
       <span class="text-2xl font-bold">{{ value }}</span>

@@ -3,7 +3,6 @@
 import { defineConfig } from 'astro/config';
 
 import vue from '@astrojs/vue';
-import icon from 'astro-icon';
 import node from '@astrojs/node';
 import UnoCSS from 'unocss/astro';
 
@@ -25,5 +24,5 @@ export default defineConfig({
 
   // UnoCSS must come before the framework integration so its transforms run first.
   // injectReset is off because presetWind4 ships its own reset.
-  integrations: [UnoCSS({ injectReset: false }), vue(), icon()],
+  integrations: [UnoCSS({ injectReset: false }), vue()],
 });

@@ -56,7 +56,7 @@ function storeAuth(token: string, user: User): void {
 /**
  * Clear auth data
  */
-export function clearAuth(): void {
+function clearAuth(): void {
   localStorage.removeItem(TOKEN_KEY)
   localStorage.removeItem(USER_KEY)
 }
@@ -157,53 +157,6 @@ export async function getCurrentUser(): Promise<User> {
   }
   
   return (data as { user: User }).user
-}
-
-/**
- * Update user profile
- */
-export async function updateProfile(
-  displayName: string
-): Promise<User> {
-  const response = await authFetch("/api/v1/auth/profile", {
-    method: "PUT",
-    body: JSON.stringify({ display_name: displayName }),
-  })
-  
-  const data = await response.json()
-  
-  if (!response.ok) {
-    throw new Error((data as ApiError).message || "Failed to update profile")
-  }
-  
-  const user = (data as { user: User }).user
-  // Update stored user
-  const token = getAuthToken()
-  if (token) {
-    storeAuth(token, user)
-  }
-  return user
-}
-
-/**
- * Change password
- */
-export async function changePassword(
-  currentPassword: string,
-  newPassword: string
-): Promise<void> {
-  const response = await authFetch("/api/v1/auth/password", {
-    method: "PUT",
-    body: JSON.stringify({
-      current_password: currentPassword,
-      new_password: newPassword,
-    }),
-  })
-  
-  if (!response.ok) {
-    const data = await response.json()
-    throw new Error((data as ApiError).message || "Failed to change password")
-  }
 }
 
 /**

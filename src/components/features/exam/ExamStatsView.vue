@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { Icon } from "@iconify/vue"
+import { ArrowLeft, CheckCircle, Circle, Plus, Sparkles, XCircle } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
 import Spinner from "@/components/ui/Spinner.vue"
 
@@ -60,7 +60,7 @@ function preview(text: string) {
     <div class="flex items-center justify-between border-b pb-4">
       <div class="flex items-center gap-3">
         <Button variant="ghost" size="icon" @click="emit('back')">
-          <Icon icon="lucide:arrow-left" class="size-5" />
+          <ArrowLeft class="size-5" />
         </Button>
         <h2 class="text-2xl font-semibold">Performance Report</h2>
       </div>
@@ -106,9 +106,9 @@ function preview(text: string) {
               <p class="preserve-case text-xs text-muted-foreground mt-1">{{ q.sectionTitle }}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <Icon v-if="q.correct" icon="lucide:check-circle" class="size-5 text-success" />
-              <Icon v-else-if="q.wrong" icon="lucide:x-circle" class="size-5 text-danger" />
-              <Icon v-else icon="lucide:circle" class="size-5 text-muted-foreground" />
+              <CheckCircle v-if="q.correct" class="size-5 text-success" />
+              <XCircle v-else-if="q.wrong" class="size-5 text-danger" />
+              <Circle v-else class="size-5 text-muted-foreground" />
             </div>
           </div>
 
@@ -145,7 +145,7 @@ function preview(text: string) {
             Generating...
           </template>
           <template v-else>
-            <Icon icon="lucide:sparkles" class="mr-2 size-4" />
+            <Sparkles class="mr-2 size-4" />
             Generate Practice Set
           </template>
         </Button>
@@ -169,11 +169,11 @@ function preview(text: string) {
 
     <div class="flex gap-2 pt-4 border-t">
       <Button variant="outline" class="flex-1" @click="emit('back')">
-        <Icon icon="lucide:arrow-left" class="mr-2 size-4" />
+        <ArrowLeft class="mr-2 size-4" />
         Back to Practice
       </Button>
       <Button variant="outline" class="flex-1" @click="emit('newExam')">
-        <Icon icon="lucide:plus" class="mr-2 size-4" />
+        <Plus class="mr-2 size-4" />
         New Exam
       </Button>
     </div>

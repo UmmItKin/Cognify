@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { Icon } from "@iconify/vue"
+import { Check, Lightbulb, TriangleAlert, X } from "lucide-vue-next"
 import type { ShortenResult } from "@/composables/use-document-processor"
 
 const props = defineProps<{ result: ShortenResult }>()
@@ -66,7 +66,7 @@ const feasibilityLabel = computed(() => {
       v-if="result.warning"
       class="flex gap-3 p-3 rounded-md border border-destructive/50 bg-destructive/10"
     >
-      <Icon icon="lucide:triangle-alert" class="size-4 text-destructive shrink-0 mt-0.5" />
+      <TriangleAlert class="size-4 text-destructive shrink-0 mt-0.5" />
       <p class="preserve-case text-sm text-destructive">{{ result.warning }}</p>
     </div>
 
@@ -82,7 +82,7 @@ const feasibilityLabel = computed(() => {
     <div class="grid grid-cols-2 gap-3">
       <div v-if="result.preservedElements?.length" class="p-3 rounded-md border bg-card">
         <div class="flex items-center gap-1.5 mb-2">
-          <Icon icon="lucide:check" class="size-3.5 text-primary" />
+          <Check class="size-3.5 text-primary" />
           <h4 class="text-sm font-medium">Preserved</h4>
         </div>
         <ul class="preserve-case space-y-1 text-xs text-muted-foreground">
@@ -91,7 +91,7 @@ const feasibilityLabel = computed(() => {
       </div>
       <div v-if="result.removedElements?.length" class="p-3 rounded-md border bg-card">
         <div class="flex items-center gap-1.5 mb-2">
-          <Icon icon="lucide:x" class="size-3.5 text-muted-foreground" />
+          <X class="size-3.5 text-muted-foreground" />
           <h4 class="text-sm font-medium">Removed</h4>
         </div>
         <ul class="preserve-case space-y-1 text-xs text-muted-foreground">
@@ -101,7 +101,7 @@ const feasibilityLabel = computed(() => {
     </div>
 
     <div v-if="result.suggestions" class="flex gap-3 p-3 rounded-md border bg-muted/50">
-      <Icon icon="lucide:lightbulb" class="size-4 text-primary shrink-0 mt-0.5" />
+      <Lightbulb class="size-4 text-primary shrink-0 mt-0.5" />
       <p class="preserve-case text-xs text-muted-foreground">{{ result.suggestions }}</p>
     </div>
   </div>

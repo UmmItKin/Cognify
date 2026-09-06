@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue"
 import { toast } from "vue-sonner"
-import { Icon } from "@iconify/vue"
+import { Calendar, CalendarDays, CalendarRange, Check, CheckCircle, ChevronLeft, ChevronRight, Copy, CreditCard, Crown, Layers, Pencil, Plus, RefreshCw, Shield, ShieldCheck, ShieldOff, Ticket, Trash2, UserPlus, Users, X } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
 import Input from "@/components/ui/Input.vue"
 import Label from "@/components/ui/Label.vue"
@@ -327,7 +327,7 @@ function copyCreatedCode() {
         <p class="text-muted-foreground">Overview of your application statistics</p>
       </div>
       <Button variant="outline" @click="refreshAll">
-        <Icon icon="lucide:refresh-cw" class="mr-2 size-4" />
+        <RefreshCw class="mr-2 size-4" />
         Refresh
       </Button>
     </div>
@@ -336,25 +336,25 @@ function copyCreatedCode() {
       <StatCard
         title="Total Users"
         :value="stats?.total_users ?? 0"
-        icon="lucide:users"
+        :icon="Users"
         :trend="{ value: stats?.users_this_week ?? 0, label: 'this week' }"
       />
       <StatCard
         title="Flashcard Sets"
         :value="stats?.total_flashcard_sets ?? 0"
-        icon="lucide:layers"
+        :icon="Layers"
         description="Total sets created"
       />
       <StatCard
         title="Total Cards"
         :value="stats?.total_cards ?? 0"
-        icon="lucide:credit-card"
+        :icon="CreditCard"
         description="Individual flashcards"
       />
       <StatCard
         title="New Today"
         :value="stats?.users_today ?? 0"
-        icon="lucide:user-plus"
+        :icon="UserPlus"
         description="Users registered today"
       />
     </div>
@@ -363,7 +363,7 @@ function copyCreatedCode() {
       <div class="rounded-xl border bg-card p-4">
         <div class="flex items-center gap-3">
           <div class="rounded-full bg-success/10 p-2">
-            <Icon icon="lucide:calendar" class="size-5 text-success" />
+            <Calendar class="size-5 text-success" />
           </div>
           <div>
             <p class="text-sm text-muted-foreground">Today</p>
@@ -374,7 +374,7 @@ function copyCreatedCode() {
       <div class="rounded-xl border bg-card p-4">
         <div class="flex items-center gap-3">
           <div class="rounded-full bg-primary/10 p-2">
-            <Icon icon="lucide:calendar-days" class="size-5 text-primary" />
+            <CalendarDays class="size-5 text-primary" />
           </div>
           <div>
             <p class="text-sm text-muted-foreground">This Week</p>
@@ -385,7 +385,7 @@ function copyCreatedCode() {
       <div class="rounded-xl border bg-card p-4">
         <div class="flex items-center gap-3">
           <div class="rounded-full bg-primary/10 p-2">
-            <Icon icon="lucide:calendar-range" class="size-5 text-primary" />
+            <CalendarRange class="size-5 text-primary" />
           </div>
           <div>
             <p class="text-sm text-muted-foreground">This Month</p>
@@ -410,7 +410,7 @@ function copyCreatedCode() {
         v-else-if="users.length === 0"
         class="flex flex-col items-center justify-center gap-2 p-8 text-muted-foreground"
       >
-        <Icon icon="lucide:users" class="size-12 opacity-50" />
+        <Users class="size-12 opacity-50" />
         <p>No users found</p>
       </div>
 
@@ -456,7 +456,7 @@ function copyCreatedCode() {
                     v-if="user.is_super_admin"
                     class="inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-1 text-xs font-medium text-warning"
                   >
-                    <Icon icon="lucide:crown" class="size-3" />
+                    <Crown class="size-3" />
                     Super
                   </span>
                   <Button
@@ -477,11 +477,8 @@ function copyCreatedCode() {
                     @click="openAdminToggleDialog(user.id, user.email, user.is_admin)"
                   >
                     <Spinner v-if="togglingAdminUserId === user.id" class="size-4" />
-                    <Icon
-                      v-else
-                      :icon="user.is_admin ? 'lucide:shield-check' : 'lucide:shield'"
-                      class="size-4"
-                    />
+                    <component :is="user.is_admin ? ShieldCheck : Shield" v-else
+                      class="size-4" />
                   </Button>
                 </td>
                 <td class="px-4 py-3 text-center">
@@ -510,7 +507,7 @@ function copyCreatedCode() {
                     :title="currentUser?.id === user.id ? 'Cannot delete yourself' : 'Delete user'"
                     @click="openDeleteDialog(user.id, user.email)"
                   >
-                    <Icon icon="lucide:trash-2" class="size-4" />
+                    <Trash2 class="size-4" />
                   </Button>
                 </td>
               </tr>
@@ -530,7 +527,7 @@ function copyCreatedCode() {
               :disabled="usersPage === 0"
               @click="handlePageChange(usersPage - 1)"
             >
-              <Icon icon="lucide:chevron-left" class="size-4" />
+              <ChevronLeft class="size-4" />
             </Button>
             <span class="text-sm">Page {{ usersPage + 1 }} of {{ totalPages }}</span>
             <Button
@@ -539,7 +536,7 @@ function copyCreatedCode() {
               :disabled="usersPage >= totalPages - 1"
               @click="handlePageChange(usersPage + 1)"
             >
-              <Icon icon="lucide:chevron-right" class="size-4" />
+              <ChevronRight class="size-4" />
             </Button>
           </div>
         </div>
@@ -554,7 +551,7 @@ function copyCreatedCode() {
           <p class="text-sm text-muted-foreground">Manage registration invite codes</p>
         </div>
         <Button @click="createCodeDialogOpen = true">
-          <Icon icon="lucide:plus" class="mr-2 size-4" />
+          <Plus class="mr-2 size-4" />
           New Code
         </Button>
       </div>
@@ -567,7 +564,7 @@ function copyCreatedCode() {
         v-else-if="inviteCodes.length === 0"
         class="flex flex-col items-center justify-center gap-2 p-8 text-muted-foreground"
       >
-        <Icon icon="lucide:ticket" class="size-12 opacity-50" />
+        <Ticket class="size-12 opacity-50" />
         <p>No invite codes found</p>
       </div>
 
@@ -588,7 +585,7 @@ function copyCreatedCode() {
               <td class="px-4 py-3">
                 <div class="flex items-center gap-3">
                   <div class="rounded-full bg-primary/10 p-2">
-                    <Icon icon="lucide:ticket" class="size-4 text-primary" />
+                    <Ticket class="size-4 text-primary" />
                   </div>
                   <code class="preserve-case rounded bg-muted px-2 py-1 font-mono text-sm">
                     {{ code.code_hint || "???***" }}
@@ -626,7 +623,7 @@ function copyCreatedCode() {
                     title="Edit invite code"
                     @click="openEditCodeDialog(code)"
                   >
-                    <Icon icon="lucide:pencil" class="size-4" />
+                    <Pencil class="size-4" />
                   </Button>
                   <Button
                     variant="ghost"
@@ -635,7 +632,7 @@ function copyCreatedCode() {
                     title="Delete invite code"
                     @click="openDeleteCodeDialog(code)"
                   >
-                    <Icon icon="lucide:trash-2" class="size-4" />
+                    <Trash2 class="size-4" />
                   </Button>
                 </div>
               </td>
@@ -681,10 +678,7 @@ function copyCreatedCode() {
             "
             @click="confirmToggleAdmin"
           >
-            <Icon
-              :icon="userToToggleAdmin?.isAdmin ? 'lucide:shield-off' : 'lucide:shield-check'"
-              class="mr-2 size-4"
-            />
+            <component :is="userToToggleAdmin?.isAdmin ? ShieldOff : ShieldCheck" class="mr-2 size-4" />
             {{ userToToggleAdmin?.isAdmin ? "Remove access" : "Grant access" }}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -721,7 +715,7 @@ function copyCreatedCode() {
               Deleting...
             </template>
             <template v-else>
-              <Icon icon="lucide:trash-2" class="mr-2 size-4" />
+              <Trash2 class="mr-2 size-4" />
               Confirm Delete
             </template>
           </AlertDialogAction>
@@ -743,7 +737,7 @@ function copyCreatedCode() {
         <div v-if="createdCodeResult" class="space-y-4">
           <div class="rounded-lg border border-success/20 bg-success/10 p-4">
             <div class="flex items-center gap-2 text-success">
-              <Icon icon="lucide:check-circle" class="size-5" />
+              <CheckCircle class="size-5" />
               <span class="font-medium">Invite Code Created Successfully!</span>
             </div>
             <p class="mt-2 text-sm text-muted-foreground">
@@ -753,7 +747,7 @@ function copyCreatedCode() {
           <div class="flex items-center gap-2 rounded-lg border bg-muted p-3">
             <code class="preserve-case flex-1 font-mono text-lg">{{ createdCodeResult }}</code>
             <Button size="sm" variant="outline" @click="copyCreatedCode">
-              <Icon icon="lucide:copy" class="size-4" />
+              <Copy class="size-4" />
             </Button>
           </div>
         </div>
@@ -856,7 +850,7 @@ function copyCreatedCode() {
               :disabled="isUpdatingCode"
               @click="editCode.is_active = !editCode.is_active"
             >
-              <Icon :icon="editCode.is_active ? 'lucide:check' : 'lucide:x'" class="mr-1 size-4" />
+              <component :is="editCode.is_active ? Check : X" class="mr-1 size-4" />
               {{ editCode.is_active ? "Active" : "Inactive" }}
             </Button>
           </div>
@@ -907,7 +901,7 @@ function copyCreatedCode() {
               Deleting...
             </template>
             <template v-else>
-              <Icon icon="lucide:trash-2" class="mr-2 size-4" />
+              <Trash2 class="mr-2 size-4" />
               Confirm Delete
             </template>
           </AlertDialogAction>

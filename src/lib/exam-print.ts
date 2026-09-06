@@ -55,7 +55,7 @@ body { font-family: "Times New Roman", serif; max-width: 210mm; margin: 0 auto; 
 @media print { body { padding: 15mm; } .section, .question { page-break-inside: avoid; } .cover-page { min-height: auto; page-break-after: always; } }
 `
 
-export function buildExamPaperHtml(paper: ExamPaperSet, includeAnswers: boolean): string {
+function buildExamPaperHtml(paper: ExamPaperSet, includeAnswers: boolean): string {
   const questionsHtml =
     paper.sections
       ?.map((section, sIdx) => {

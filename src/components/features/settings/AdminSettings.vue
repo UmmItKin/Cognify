@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue"
 import { toast } from "vue-sonner"
-import { Icon } from "@iconify/vue"
+import { Brain, CheckCircle, ClipboardList, ExternalLink, Info, Key, Layers, Save, Settings, Shield } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
 import Input from "@/components/ui/Input.vue"
 import Label from "@/components/ui/Label.vue"
@@ -155,7 +155,7 @@ const examTips = [
   <div v-else class="flex flex-col gap-6 max-w-4xl mx-auto">
     <div>
       <h1 class="text-2xl font-bold flex items-center gap-2">
-        <Icon icon="lucide:settings" class="size-6" />
+        <Settings class="size-6" />
         System Settings
       </h1>
       <p class="text-muted-foreground">Configure AI models for different features</p>
@@ -164,17 +164,17 @@ const examTips = [
     <Tabs default-value="llm" class="w-full">
       <TabsList class="grid w-full grid-cols-3">
         <TabsTrigger value="llm" class="flex items-center gap-2">
-          <Icon icon="lucide:brain" class="size-4" />
+          <Brain class="size-4" />
           <span class="hidden sm:inline">LLM Providers</span>
           <span class="sm:hidden">LLM</span>
         </TabsTrigger>
         <TabsTrigger value="flashcard" class="flex items-center gap-2">
-          <Icon icon="lucide:layers" class="size-4" />
+          <Layers class="size-4" />
           <span class="hidden sm:inline">Flashcard</span>
           <span class="sm:hidden">Flash</span>
         </TabsTrigger>
         <TabsTrigger value="exam" class="flex items-center gap-2">
-          <Icon icon="lucide:clipboard-list" class="size-4" />
+          <ClipboardList class="size-4" />
           <span class="hidden sm:inline">Exam Paper</span>
           <span class="sm:hidden">Exam</span>
         </TabsTrigger>
@@ -183,7 +183,7 @@ const examTips = [
       <TabsContent value="llm" class="space-y-6 mt-6">
         <div class="rounded-lg bg-primary/10 border border-primary/20 p-4">
           <p class="text-sm text-primary">
-            <Icon icon="lucide:info" class="inline mr-2 size-4" />
+            <Info class="inline mr-2 size-4" />
             These providers are used for <strong>Document Tools</strong>,
             <strong>Translate</strong>, <strong>Word Finder</strong>, and other text processing
             features.
@@ -209,11 +209,8 @@ const examTips = [
               <SelectItem v-for="(info, id) in PROVIDER_INFO" :key="id" :value="id">
                 <div class="flex items-center gap-2">
                   <span>{{ info.name }}</span>
-                  <Icon
-                    v-if="providerSettings[id]?.api_key"
-                    icon="lucide:check-circle"
-                    class="size-4 text-success"
-                  />
+                  <CheckCircle v-if="providerSettings[id]?.api_key"
+                    class="size-4 text-success" />
                 </div>
               </SelectItem>
             </SelectContent>
@@ -236,11 +233,8 @@ const examTips = [
                 >
                   Active
                 </span>
-                <Icon
-                  v-if="providerSettings[providerId]?.api_key"
-                  icon="lucide:key"
-                  class="size-4 text-success"
-                />
+                <Key v-if="providerSettings[providerId]?.api_key"
+                  class="size-4 text-success" />
               </h3>
               <p class="text-sm text-muted-foreground">{{ info.description }}</p>
             </div>
@@ -251,7 +245,7 @@ const examTips = [
               class="text-xs text-primary hover:underline flex items-center gap-1"
             >
               Get API Key
-              <Icon icon="lucide:external-link" class="size-3" />
+              <ExternalLink class="size-3" />
             </a>
           </div>
 
@@ -294,7 +288,7 @@ const examTips = [
               Saving...
             </template>
             <template v-else>
-              <Icon icon="lucide:save" class="mr-2 size-4" />
+              <Save class="mr-2 size-4" />
               Save {{ info.name }}
             </template>
           </Button>
@@ -305,7 +299,7 @@ const examTips = [
         <GeminiTabPanel
           v-model:api-key="geminiKey"
           v-model:model="geminiFlashcardModel"
-          icon="lucide:layers"
+          :icon="Layers"
           title="Flashcard Generator Settings"
           blurb="Flashcard Generator uses <strong>Google Gemini</strong> for PDF processing and flashcard generation."
           description="Configure Gemini model for PDF flashcard generation"
@@ -323,7 +317,7 @@ const examTips = [
         <GeminiTabPanel
           v-model:api-key="geminiKey"
           v-model:model="geminiExamModel"
-          icon="lucide:clipboard-list"
+          :icon="ClipboardList"
           title="Exam Paper Generator Settings"
           blurb="Exam Paper Generator uses <strong>Google Gemini</strong> for PDF processing and exam question generation."
           description="Configure Gemini model for exam paper generation"
@@ -342,7 +336,7 @@ const examTips = [
 
     <div class="rounded-lg bg-muted p-4">
       <p class="text-sm text-muted-foreground">
-        <Icon icon="lucide:shield" class="inline mr-2 size-4" />
+        <Shield class="inline mr-2 size-4" />
         <strong>Security:</strong> API keys are stored securely on the server and shared across
         all users.
       </p>

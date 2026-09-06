@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Icon } from "@iconify/vue"
+import { Copyright } from "lucide-vue-next"
 
 const currentYear = new Date().getFullYear()
 </script>
@@ -9,7 +9,7 @@ const currentYear = new Date().getFullYear()
     <div class="px-4 py-6">
       <div class="flex items-center justify-center">
         <div class="flex items-center gap-2 text-sm text-muted-foreground">
-          <Icon icon="mdi:copyright" class="size-4" />
+          <Copyright class="size-4" />
           <span>{{ currentYear }} Cognify. All rights reserved.</span>
         </div>
       </div>

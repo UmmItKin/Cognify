@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Icon } from "@iconify/vue"
+import type { Component } from "vue"
+import { CheckCircle, ExternalLink, Info, Save } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
 import Input from "@/components/ui/Input.vue"
 import Label from "@/components/ui/Label.vue"
@@ -18,7 +19,7 @@ import { GEMINI_MODELS } from "./gemini-models"
  */
 
 defineProps<{
-  icon: string
+  icon: Component
   title: string
   blurb: string
   description: string
@@ -48,7 +49,7 @@ const emit = defineEmits<{ save: [] }>()
     "
   >
     <p class="text-sm" :class="noticeTone === 'warning' ? 'text-warning' : 'text-primary'">
-      <Icon icon="lucide:info" class="inline mr-2 size-4" />
+      <Info class="inline mr-2 size-4" />
       <span v-html="blurb" />
     </p>
   </div>
@@ -57,9 +58,9 @@ const emit = defineEmits<{ save: [] }>()
     <div class="flex items-start justify-between">
       <div class="space-y-1">
         <h2 class="text-lg font-semibold flex items-center gap-2">
-          <Icon :icon="icon" class="size-5" />
+          <component :is="icon" class="size-5" />
           {{ title }}
-          <Icon v-if="apiKey" icon="lucide:check-circle" class="size-4 text-success" />
+          <CheckCircle v-if="apiKey" class="size-4 text-success" />
         </h2>
         <p class="text-sm text-muted-foreground">{{ description }}</p>
       </div>
@@ -70,7 +71,7 @@ const emit = defineEmits<{ save: [] }>()
         class="text-xs text-primary hover:underline flex items-center gap-1"
       >
         Get Gemini API Key
-        <Icon icon="lucide:external-link" class="size-3" />
+        <ExternalLink class="size-3" />
       </a>
     </div>
 
@@ -112,7 +113,7 @@ const emit = defineEmits<{ save: [] }>()
         Saving...
       </template>
       <template v-else>
-        <Icon icon="lucide:save" class="mr-2 size-4" />
+        <Save class="mr-2 size-4" />
         {{ saveLabel }}
       </template>
     </Button>

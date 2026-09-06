@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue"
 import { toast } from "vue-sonner"
-import { Icon } from "@iconify/vue"
+import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, FileQuestion, HelpCircle, Lightbulb, PartyPopper, RefreshCw, Rotate3d, Trash2 } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
 import Spinner from "@/components/ui/Spinner.vue"
 import AlertDialog from "@/components/ui/AlertDialog.vue"
@@ -212,10 +212,10 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
   </div>
 
   <div v-else-if="error" class="flex flex-col items-center justify-center min-h-[400px] gap-4">
-    <Icon icon="lucide:alert-circle" class="h-12 w-12 text-destructive" />
+    <AlertCircle class="h-12 w-12 text-destructive" />
     <p class="text-destructive">{{ error }}</p>
     <Button variant="outline" @click="goBack">
-      <Icon icon="lucide:arrow-left" class="mr-2 h-4 w-4" />
+      <ArrowLeft class="mr-2 h-4 w-4" />
       Back to Flashcards
     </Button>
   </div>
@@ -224,10 +224,10 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
     v-else-if="!flashcardSet || !currentCard"
     class="flex flex-col items-center justify-center min-h-[400px] gap-4"
   >
-    <Icon icon="lucide:file-question" class="h-12 w-12 text-muted-foreground" />
+    <FileQuestion class="h-12 w-12 text-muted-foreground" />
     <p class="text-muted-foreground">Flashcard set not found</p>
     <Button variant="outline" @click="goBack">
-      <Icon icon="lucide:arrow-left" class="mr-2 h-4 w-4" />
+      <ArrowLeft class="mr-2 h-4 w-4" />
       Back to Flashcards
     </Button>
   </div>
@@ -236,7 +236,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-3">
         <Button variant="ghost" size="icon" @click="goBack">
-          <Icon icon="lucide:arrow-left" class="h-5 w-5" />
+          <ArrowLeft class="h-5 w-5" />
         </Button>
         <div>
           <h2 class="preserve-case text-xl font-bold">{{ flashcardSet.title }}</h2>
@@ -262,7 +262,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
         class="text-destructive hover:text-destructive"
         @click="deleteDialogOpen = true"
       >
-        <Icon icon="lucide:trash-2" class="h-5 w-5" />
+        <Trash2 class="h-5 w-5" />
       </Button>
     </div>
 
@@ -299,7 +299,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
           >
             {{ currentCard.category }}
           </span>
-          <Icon icon="lucide:help-circle" class="h-10 w-10 text-primary mb-4" />
+          <HelpCircle class="h-10 w-10 text-primary mb-4" />
           <p class="preserve-case text-xl md:text-2xl font-medium leading-relaxed">
             {{ currentCard.front }}
           </p>
@@ -314,7 +314,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
             pointerEvents: isFlipped ? 'auto' : 'none',
           }"
         >
-          <Icon icon="lucide:lightbulb" class="h-10 w-10 text-primary mb-4" />
+          <Lightbulb class="h-10 w-10 text-primary mb-4" />
           <p class="preserve-case text-xl md:text-2xl font-medium leading-relaxed">
             {{ currentCard.back }}
           </p>
@@ -325,7 +325,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
 
     <div v-if="currentCard.hint" class="text-center">
       <Button variant="ghost" size="sm" class="text-muted-foreground" @click="showHint = !showHint">
-        <Icon icon="lucide:lightbulb" class="mr-2 h-4 w-4" />
+        <Lightbulb class="mr-2 h-4 w-4" />
         {{ showHint ? "Hide Hint" : "Show Hint" }}
       </Button>
       <p v-if="showHint" class="preserve-case mt-2 text-sm text-muted-foreground italic">
@@ -340,18 +340,18 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
         :disabled="currentCardIndex === 0 || isAnimating"
         @click="goToPrevCard"
       >
-        <Icon icon="lucide:chevron-left" class="mr-2 h-5 w-5" />
+        <ChevronLeft class="mr-2 h-5 w-5" />
         Previous
       </Button>
 
       <Button variant="outline" size="lg" @click="flipCard">
-        <Icon icon="lucide:rotate-3d" class="mr-2 h-5 w-5" />
+        <Rotate3d class="mr-2 h-5 w-5" />
         Flip
       </Button>
 
       <Button variant="outline" size="lg" :disabled="isLastCard || isAnimating" @click="goToNextCard">
         Next
-        <Icon icon="lucide:chevron-right" class="ml-2 h-5 w-5" />
+        <ChevronRight class="ml-2 h-5 w-5" />
       </Button>
     </div>
 
@@ -365,10 +365,10 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
       v-if="isLastCard && isFlipped"
       class="text-center p-6 bg-success/10 rounded-xl border border-success/30"
     >
-      <Icon icon="lucide:party-popper" class="h-8 w-8 mx-auto mb-2 text-success" />
+      <PartyPopper class="h-8 w-8 mx-auto mb-2 text-success" />
       <p class="text-lg font-medium text-success">🎉 You've completed all cards!</p>
       <Button variant="outline" size="sm" class="mt-4" @click="restart">
-        <Icon icon="lucide:refresh-cw" class="mr-2 h-4 w-4" />
+        <RefreshCw class="mr-2 h-4 w-4" />
         Study Again
       </Button>
     </div>

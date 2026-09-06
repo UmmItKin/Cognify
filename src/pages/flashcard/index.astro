@@ -1,8 +1,8 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
-import { FlashcardGenerator } from '@/components/features/flashcard/FlashcardGenerator';
+import FlashcardGenerator from '@/components/features/flashcard/FlashcardGenerator.vue';
 ---
 
 <AppLayout title="Flashcard Generator">
-	<FlashcardGenerator client:only="react" />
+	<FlashcardGenerator client:only="vue" />
 </AppLayout>

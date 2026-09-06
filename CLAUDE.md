@@ -10,6 +10,10 @@ Shell is Nushell. Chain with `;`, not `&&`.
 # Full stack (Postgres + Go API + Astro), the normal way to develop
 ./restart.sh --rebuild all     # or: make dev / docker compose --profile dev up --build
 ./restart.sh -f frontend       # --no-cache rebuild, required after `bun add`
+# ...but -f alone is NOT enough after adding a dependency: the frontend service
+# mounts an anonymous volume at /app/node_modules that survives the rebuild and
+# shadows the image's fresh install. Follow it with:
+docker compose --profile dev up -d --force-recreate --renew-anon-volumes frontend
 ./restart.sh -l api            # tail logs for one service
 ./restart.sh --down
 

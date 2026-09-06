@@ -1,8 +1,8 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
-import { AdminDashboard } from '@/components/features/admin/AdminDashboard';
+import AdminDashboard from '@/components/features/admin/AdminDashboard.vue';
 ---
 
 <AppLayout title="Admin Dashboard">
-	<AdminDashboard client:load />
+	<AdminDashboard client:only="vue" />
 </AppLayout>

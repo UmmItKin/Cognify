@@ -1,11 +1,11 @@
 // @ts-check
 
-import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 
 import react from '@astrojs/react';
 import icon from 'astro-icon';
 import node from '@astrojs/node';
+import UnoCSS from 'unocss/astro';
 
 // https://astro.build/config
 export default defineConfig({
@@ -13,7 +13,6 @@ export default defineConfig({
   adapter: node({ mode: 'standalone' }),
 
   vite: {
-      plugins: [tailwindcss()],
       server: {
         host: true,
         allowedHosts: true,
@@ -24,5 +23,7 @@ export default defineConfig({
     enabled: false
   },
 
-  integrations: [react(), icon()],
+  // UnoCSS must come before react() so its transforms run first.
+  // injectReset is off because presetWind4 ships its own reset.
+  integrations: [UnoCSS({ injectReset: false }), react(), icon()],
 });

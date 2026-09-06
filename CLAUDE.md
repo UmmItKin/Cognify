@@ -18,6 +18,7 @@ bun install
 bun run dev                    # http://localhost:4321
 bun run build
 bunx tsc --noEmit              # type check, there is no linter configured
+bun scripts/check-uno.mjs      # fails if any class in src/ generates no CSS
 
 # Backend alone (needs Postgres running: `make db`)
 cd server; go run ./cmd/api    # http://localhost:8081
@@ -50,6 +51,7 @@ Prompts are Markdown files in `src/prompts/`, imported with `?raw`.
 - Bun, not npm or yarn. Add packages locally first so `bun.lock` stays current, because the Dockerfile uses `--frozen-lockfile`.
 - Named exports for React components. `cn()` from `@/lib/utils` for conditional classes. `toast` from sonner.
 - shadcn/ui (new-york) in `src/components/ui/`. Never use native `alert`/`confirm`/`prompt`, use `AlertDialog`.
+- Styling is UnoCSS (`presetWind4`), not Tailwind. Design tokens are CSS variables in `src/styles/global.css`; `uno.config.ts` maps them to utility names. shadcn's CLI still emits Tailwind classes, so anything pasted from the registry needs a `bun scripts/check-uno.mjs` pass. Known gaps that script catches: Tailwind v4's `origin-(--var)` shorthand (write `origin-[var(--var)]`) and `*:[span]:last:` (write `[&>span:last-child]:`).
 - All UI text in English.
 - Commit messages: one line, Conventional Commits format, simple English. No body. `bun run release` runs bumpp.
 

@@ -15,17 +15,15 @@ AI-powered learning and productivity platform.
 
 ## Features
 
-- **Document Tools** - Humanize, grammar fix, summarize, organize text
-- **Exam Paper Generator** - Generate exams with AI grading
+- **Document Tools** - Humanize, grammar fix, shorten, organize, brain dump
+- **Exam Paper Generator** - Generate exams from notes, with AI grading
 - **Flashcard Generator** - Create flashcards from PDF/text
-- **Word Finder** - Find word alternatives
-- **Regex Helper** - AI-powered regex assistance
-- **Linux Command Helper** - Command explanation and generation
-- **Lecture Mode** - Voice-to-voice AI tutoring
+- **Word Finder** - Find simpler word alternatives
+- **APA Reference Generator** - APA 7th references from a URL
 
 ## Providers
 
-Grok, OpenAI, DeepSeek, Perplexity, Google Gemini
+Grok, Perplexity, Google Gemini
 
 ## TL;DR
 

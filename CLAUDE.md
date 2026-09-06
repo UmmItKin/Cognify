@@ -35,6 +35,18 @@ Services: `cognify-frontend` (4321), `cognify-api` (8081), `cognify-db` (5432). 
 
 There are no tests in this repo, neither Go nor frontend. Verify changes by running the stack.
 
+### Two things that will bite you on day one
+
+- **The API container does not build.** `server/Dockerfile.dev:3` installs
+  `air@latest`, which now requires Go >= 1.26, while line 1 pins
+  `golang:1.25-alpine`. Pin air (`@v1.61.7`) or bump the base image. Until then
+  `./restart.sh --rebuild all` fails at the api stage; frontend and postgres
+  come up fine on their own.
+- **Do not run `bun run build` while the frontend container is up.** It
+  recreates `.astro/` as root, and the next local build dies with `EACCES` on
+  `.astro/content.d.ts`. Stop the container first, or clear it with
+  `docker run --rm -v "$PWD":/w -w /w alpine sh -c 'rm -rf .astro dist'`.
+
 ## Architecture
 
 Astro 5 SSR (node standalone adapter) serving Vue 3 islands, plus a Go 1.25 Fiber API over PostgreSQL 17.
@@ -46,6 +58,10 @@ Astro 5 SSR (node standalone adapter) serving Vue 3 islands, plus a Go 1.25 Fibe
 1. Text tools (Document Tools, Word Finder) go through `callLLM()` in `src/lib/api/config.ts`, which POSTs to the backend proxy `/api/v1/llm/chat`. The API key lives server-side in `system_settings`, so the browser never sees it. Providers are Grok and Perplexity only.
    **Exception:** the APA generator calls the providers directly, because it needs a web-search tool call (xAI `/v1/responses`, Perplexity sonar) that the chat proxy does not expose. Moving it behind the proxy needs a backend change first.
 2. Flashcards, exam generation, and AI grading call the Gemini SDK (`@google/genai`) straight from the browser. The key comes from `getGeminiKey()` in `src/lib/api/settings.ts`, fetched from the backend at request time. Model names come from `getGeminiFlashcardModel()` / `getGeminiExamModel()`, both admin-configurable.
+
+Composables live in `src/composables/` (`use-auth`, `use-document-processor`,
+`use-exam-session`, `use-exam-generation`). There is no `src/hooks/` any more,
+despite the alias still present in `components.json`.
 
 Prompts are Markdown files in `src/prompts/`, imported with `?raw`.
 
@@ -60,7 +76,9 @@ Prompts are Markdown files in `src/prompts/`, imported with `?raw`.
 - UI primitives in `src/components/ui/` are Vue SFCs (PascalCase) built on **reka-ui**, the Vue port of Radix. Never use native `alert`/`confirm`/`prompt`, use `AlertDialog`.
 - Radix and reka-ui publish popper measurements under different CSS variable names (`--radix-*` vs `--reka-*`). Anything copied from a shadcn/React source needs those renamed or the value silently resolves to nothing.
 - Styling is UnoCSS (`presetWind4`), not Tailwind. **`design.md` at the repo root is the locked design system — read it before changing anything visual.** Token values live in `src/styles/tokens.css`; `src/styles/global.css` maps them onto the shadcn variable names; `uno.config.ts` maps those to utility names. Edit values in `tokens.css`, not the other two.
-- **Never use a raw palette colour** (`bg-green-500`, `text-blue-400`). The app has exactly four chromatic tokens: `primary` (iris accent, also carries info/admin), `success`, `warning`, `danger`. Use `/opacity` for tints (`bg-success/15`). 158 raw uses across 9 hues were collapsed into these; reintroducing one is a regression. shadcn's CLI still emits Tailwind classes, so anything pasted from the registry needs a `bun scripts/check-uno.mjs` pass. Known gaps that script catches: Tailwind v4's `origin-(--var)` shorthand (write `origin-[var(--var)]`) and `*:[span]:last:` (write `[&>span:last-child]:`).
+- **Never use a raw palette colour** (`bg-green-500`, `text-blue-400`). The app has exactly four chromatic tokens: `primary` (iris accent, also carries info/admin), `success`, `warning`, `danger`. Use `/opacity` for tints (`bg-success/15`). 158 raw uses across 9 hues were collapsed into these; reintroducing one is a regression.
+- **Do not run the shadcn CLI.** `components.json` is vestigial — it still declares `"tsx": true`, a `tailwind` block, and an `@/hooks` alias for a directory that no longer exists. The CLI would emit React TSX with Tailwind classes. Primitives here are hand-ported onto reka-ui; port new ones the same way and run `bun scripts/check-uno.mjs` after.
+- Anything pasted from a React/shadcn source carries two class forms UnoCSS cannot parse: Tailwind v4's `origin-(--var)` shorthand (write `origin-[var(--var)]`) and `*:[span]:last:` (write `[&>span:last-child]:`). Both are gone from the tree; `check-uno` is what catches them coming back.
 - All UI text in English.
 - Commit messages: one line, Conventional Commits format, simple English. No body. `bun run release` runs bumpp.
 

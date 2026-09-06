@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { toast } from "sonner"
+import { ref } from "vue"
+import { toast } from "vue-sonner"
 import { callLLM, getActiveConfig, hasValidApiKey } from "@/lib/api/config"
 
 export interface Transformation {
@@ -41,29 +41,34 @@ export interface ShortenResult {
   error?: string
 }
 
-interface UseDocumentProcessorOptions {
+interface Options {
   onSuccess?: (input: string, output: string, mode: string) => void
 }
 
-export function useDocumentProcessor(options?: UseDocumentProcessorOptions) {
-  const [isLoading, setIsLoading] = useState(false)
-  const [diffResult, setDiffResult] = useState<DocumentResult | null>(null)
-  const [shortenResult, setShortenResult] = useState<ShortenResult | null>(null)
-  const [outputText, setOutputText] = useState("")
+/**
+ * Ported from the React hook of the same name. Unlike use-auth this is
+ * per-caller state, not a singleton — each call gets its own refs, matching the
+ * hook's behaviour.
+ */
+export function useDocumentProcessor(options?: Options) {
+  const isLoading = ref(false)
+  const diffResult = ref<DocumentResult | null>(null)
+  const shortenResult = ref<ShortenResult | null>(null)
+  const outputText = ref("")
 
-  const reset = () => {
-    setDiffResult(null)
-    setShortenResult(null)
-    setOutputText("")
+  function reset() {
+    diffResult.value = null
+    shortenResult.value = null
+    outputText.value = ""
   }
 
-  const process = async (
+  async function process(
     inputText: string,
     systemPrompt: string,
     mode: string,
     isReductionMode = false,
     isPlainTextMode = false
-  ) => {
+  ): Promise<boolean> {
     if (!inputText.trim()) {
       toast.warning("Please enter some text to process")
       return false
@@ -75,52 +80,52 @@ export function useDocumentProcessor(options?: UseDocumentProcessorOptions) {
       return false
     }
 
-    setIsLoading(true)
+    isLoading.value = true
     reset()
 
     try {
       const response = await callLLM(systemPrompt, inputText, { temperature: 0.7 })
 
       if (!response.ok) {
-        const errorData = await response.json()
-        toast.error("API Error", {
-          description: errorData.error?.message || JSON.stringify(errorData),
+        // The React version put the raw provider JSON in the toast; keep the
+        // detail in the console and show the user something readable.
+        console.error("Document request failed", response.status, await response.text())
+        toast.error("Could not reach the AI service", {
+          description: "Please try again in a moment.",
           duration: 10000,
         })
         return false
       }
 
       const data = await response.json()
-      const content = data.choices?.[0]?.message?.content || ""
+      const content: string = data.choices?.[0]?.message?.content || ""
 
       if (!content) {
-        toast.error("No response from API")
+        toast.error("No response from the AI service")
         return false
       }
 
-      // Check for error prefix
       if (content.startsWith("ERROR:")) {
         toast.error("Unable to process", { description: content.replace("ERROR:", "").trim() })
         return false
       }
 
-      // Plain text mode - no JSON parsing needed (e.g., Brain Dump mode)
+      // Brain Dump and similar modes return Markdown, not JSON.
       if (isPlainTextMode) {
-        setOutputText(content)
+        outputText.value = content
         options?.onSuccess?.(inputText, content, mode)
         toast.success("Content organized!")
         return true
       }
 
-      // Parse JSON response
       try {
         let jsonString = content.trim()
-        const jsonMatch = jsonString.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/)
-        if (jsonMatch) {
-          jsonString = jsonMatch[1]
+        const fenced = jsonString.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/)
+        if (fenced) {
+          jsonString = fenced[1]
         } else {
-          const rawMatch = jsonString.match(/\{[\s\S]*\}/)
-          if (rawMatch) jsonString = rawMatch[0]
+          const bare = jsonString.match(/\{[\s\S]*\}/)
+          if (bare) jsonString = bare[0]
         }
 
         const parsed = JSON.parse(jsonString.trim())
@@ -131,9 +136,9 @@ export function useDocumentProcessor(options?: UseDocumentProcessorOptions) {
             toast.error("Unable to process", { description: result.error })
             return false
           }
-          setShortenResult(result)
+          shortenResult.value = result
           if (result.shortenedText) {
-            setOutputText(result.shortenedText)
+            outputText.value = result.shortenedText
             options?.onSuccess?.(inputText, result.shortenedText, mode)
           }
           if (result.warning) {
@@ -146,14 +151,14 @@ export function useDocumentProcessor(options?: UseDocumentProcessorOptions) {
             toast.error("Unable to process", { description: result.error })
             return false
           }
-          setDiffResult(result)
-          setOutputText(result.processedText)
+          diffResult.value = result
+          outputText.value = result.processedText
           options?.onSuccess?.(inputText, result.processedText, mode)
           toast.success("Text processed with diff tracking!")
         }
       } catch {
-        // Fallback: plain text
-        setOutputText(content)
+        // Model ignored the JSON contract; treat the whole body as the output.
+        outputText.value = content
         options?.onSuccess?.(inputText, content, mode)
         toast.success("Text processed!")
       }
@@ -165,17 +170,9 @@ export function useDocumentProcessor(options?: UseDocumentProcessorOptions) {
       })
       return false
     } finally {
-      setIsLoading(false)
+      isLoading.value = false
     }
   }
 
-  return {
-    isLoading,
-    outputText,
-    diffResult,
-    shortenResult,
-    process,
-    reset,
-    setOutputText,
-  }
+  return { isLoading, outputText, diffResult, shortenResult, process, reset }
 }

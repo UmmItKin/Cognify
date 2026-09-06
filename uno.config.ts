@@ -181,12 +181,14 @@ export default defineConfig({
       scale3d(var(--un-exit-scale, 1), var(--un-exit-scale, 1), 1);
   }
 }
+/* Radix (React) and reka-ui (Vue) publish the measured height under different
+   variable names, so accept either while both renderers are in the tree. */
 @keyframes accordion-down {
   from { height: 0; }
-  to { height: var(--radix-accordion-content-height); }
+  to { height: var(--reka-accordion-content-height, var(--radix-accordion-content-height)); }
 }
 @keyframes accordion-up {
-  from { height: var(--radix-accordion-content-height); }
+  from { height: var(--reka-accordion-content-height, var(--radix-accordion-content-height)); }
   to { height: 0; }
 }
 `,
@@ -200,10 +202,10 @@ export default defineConfig({
      * into, and their classes silently produce no CSS. Scanning from disk
      * covers them regardless of how the bundler resolves the island.
      */
-    filesystem: ["src/**/*.{astro,tsx,ts,jsx,js,md,mdx,html}"],
+    filesystem: ["src/**/*.{astro,vue,tsx,ts,jsx,js,md,mdx,html}"],
     pipeline: {
       // .ts is not scanned by default, and a few helpers build class strings there
-      include: [/\.(astro|[jt]sx|mdx?|html)($|\?)/, "src/**/*.ts"],
+      include: [/\.(astro|vue|[jt]sx|mdx?|html)($|\?)/, "src/**/*.ts"],
     },
   },
 })

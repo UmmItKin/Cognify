@@ -14,7 +14,7 @@ import { globSync } from "node:fs"
 import { createGenerator } from "unocss"
 import config from "../uno.config.ts"
 
-const FILES = globSync("src/**/*.{astro,tsx,ts}")
+const FILES = globSync("src/**/*.{astro,vue,tsx,ts}")
 
 /*
  * Reviewed baseline. Everything here is app vocabulary that merely looks like a
@@ -39,6 +39,7 @@ const KNOWN_BENIGN = new Set([
   // package names and shiki themes
   "class-variance-authority", "embla-carousel-react", "lucide-react",
   "react-markdown", "tailwind-merge", "vitesse-dark", "vitesse-light",
+  "lucide-vue-next", "reka-ui", "vue-sonner", "embla-carousel-vue",
   "utf-8", "width=device-width",
 ])
 

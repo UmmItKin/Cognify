@@ -1,8 +1,8 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
-import { AstroLoginPage } from '@/components/auth/AuthWrappers';
+import LoginPage from '@/components/features/auth/LoginPage.vue';
 ---
 
 <AppLayout title="Login">
-	<AstroLoginPage client:load />
+	<LoginPage client:only="vue" />
 </AppLayout>

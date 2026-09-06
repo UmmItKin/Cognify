@@ -1,4 +1,4 @@
-import { FileText, Settings, BookOpen, GraduationCap, UserRound, Layers, LogOut, Shield, CreditCard, ClipboardList } from "lucide-react"
+import { FileText, Settings, BookOpen, GraduationCap, UserRound, Layers, LogOut, Shield, CreditCard, ClipboardList } from "lucide-vue-next"
 
 // Menu items grouped by category
 export const menuGroups = [

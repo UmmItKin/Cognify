@@ -40,6 +40,7 @@ const KNOWN_BENIGN = new Set([
   "class-variance-authority", "embla-carousel-react", "lucide-react",
   "react-markdown", "tailwind-merge", "vitesse-dark", "vitesse-light",
   "lucide-vue-next", "reka-ui", "vue-sonner", "embla-carousel-vue",
+  "embla-carousel", "markdown-it", "cn('md-body",
   "utf-8", "width=device-width",
 ])
 

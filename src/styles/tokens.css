@@ -1,0 +1,135 @@
+/* Hallmark · genre: atmospheric · theme: Lumen (Night Foundry, iris drop) · design-system: design.md · designed-as-app
+ * anchor hue: 265 violet (canvas + neutrals) · 275 iris (accent)
+ * pre-emit critique: P5 H5 E5 S5 R5 V4
+ *
+ * Portable token layer. Everything the app draws with resolves from here.
+ * The shadcn-named variables in global.css are a mapping over these, not a
+ * second source of truth — change a value here, not there.
+ */
+
+:root {
+  /* ---- Canvas and ink -------------------------------------------------
+   * Elevation runs lighter, not darker: paper -> paper-2 -> paper-3.
+   * Every neutral carries the 265 anchor's chroma. Flat grey (chroma 0) is
+   * banned; it is what made the outgoing stock palette read as a default.
+   */
+  --color-paper: oklch(13% 0.014 265);
+  --color-paper-2: oklch(17% 0.016 265);
+  --color-paper-3: oklch(21% 0.016 265);
+
+  --color-rule: oklch(28% 0.014 265);
+  --color-rule-2: oklch(36% 0.014 265);
+
+  /* 60%, not the 56% the palette recipe suggests: at 56% this fails the 4.5:1
+     placeholder floor against paper-2 (4.11:1). 60% clears it at 4.84:1. */
+  --color-neutral: oklch(60% 0.01 265);
+  --color-muted: oklch(72% 0.008 264);
+  --color-ink-2: oklch(86% 0.008 264);
+  --color-ink: oklch(96% 0.006 262);
+
+  /* ---- Accent ---------------------------------------------------------
+   * Iris at hue 275 — 10 degrees off the canvas anchor, so it reads as the
+   * same colour family rather than an applied highlight. It also carries
+   * what used to be 30 hardcoded blue "info" uses and 12 purple "admin"
+   * uses, which is what collapsed the app from 9 loose hues to 4.
+   *
+   * Budget is <= 3% of any viewport. Reach for outline or ghost before
+   * adding another filled accent surface.
+   */
+  --color-accent: oklch(70% 0.16 275);
+  --color-accent-ink: oklch(16% 0.02 275);
+  --color-accent-soft: oklch(70% 0.16 275 / 0.14);
+
+  --color-focus: oklch(70% 0.16 275);
+  --color-glow: oklch(74% 0.15 275 / 0.42);
+  --color-paper-emit: oklch(70% 0.16 275 / 0.04);
+  /* Hover state of the inner emission. Capped at 12%: past that the card
+     reads accent-tinted rather than lit from within. */
+  --color-paper-emit-hover: oklch(70% 0.16 275 / 0.12);
+  --rule-blueprint: oklch(96% 0.006 262 / 0.04);
+
+  /* ---- Semantic ------------------------------------------------------
+   * These carry meaning, not decoration, so they are the only chromatic
+   * surfaces besides the accent. Hue-spaced far enough to stay separable,
+   * and all four sit at a lightness that clears 4.5:1 on the canvas.
+   *
+   *   success 150  ·  warning 85  ·  danger 25  ·  accent 275
+   *
+   * `-soft` is the tinted background variant (what bg-green-500/20 used to
+   * do by hand); `-ink` is text drawn on top of a filled surface.
+   */
+  --color-success: oklch(74% 0.15 150);
+  --color-success-ink: oklch(15% 0.03 150);
+  --color-success-soft: oklch(74% 0.15 150 / 0.14);
+
+  --color-warning: oklch(82% 0.13 85);
+  --color-warning-ink: oklch(16% 0.03 85);
+  --color-warning-soft: oklch(82% 0.13 85 / 0.14);
+
+  --color-danger: oklch(66% 0.19 25);
+  --color-danger-ink: oklch(16% 0.03 25);
+  --color-danger-soft: oklch(66% 0.19 25 / 0.14);
+
+  /* Categorical ramp for score charts. Charts are the documented exception
+     to the one-accent rule — categories must be separable. Reuses the
+     semantic hues plus two fillers, at constant lightness. */
+  --color-cat-1: oklch(70% 0.16 275);
+  --color-cat-2: oklch(74% 0.15 150);
+  --color-cat-3: oklch(82% 0.13 85);
+  --color-cat-4: oklch(66% 0.19 25);
+  --color-cat-5: oklch(72% 0.13 205);
+
+  /* ---- Type -----------------------------------------------------------
+   * One family. Hierarchy comes from a 250-unit weight gap, not from a
+   * second typeface — which is what keeps a dense app UI legible. Mono is
+   * the second family and is reserved for labels and numerals.
+   */
+  --font-display: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+
+  /* 350 rather than 400: the 50-unit reduction that offsets the optical
+     weight of light text on a dark canvas. */
+  --weight-body: 350;
+  --weight-medium: 500;
+  --weight-display: 600;
+
+  --tracking-display: -0.02em;
+  --tracking-micro: 0.1em;
+
+  --text-xs: 0.64rem;
+  --text-sm: 0.8rem;
+  --text-base: 1rem;
+  --text-md: 1.25rem;
+  --text-lg: 1.5625rem;
+  --text-xl: 1.9531rem;
+  --text-2xl: 2.4414rem;
+  --text-3xl: 3.0518rem;
+  --text-display: clamp(2.5rem, 4.5vw + 1rem, 4.5rem);
+
+  /* ---- Space (4pt) ---------------------------------------------------- */
+  --space-3xs: 0.25rem;
+  --space-2xs: 0.5rem;
+  --space-xs: 0.75rem;
+  --space-sm: 1rem;
+  --space-md: 1.5rem;
+  --space-lg: 2rem;
+  --space-xl: 3rem;
+  --space-2xl: 4.5rem;
+  --space-3xl: 7rem;
+
+  /* ---- Shape ----------------------------------------------------------
+   * 6px, down from shadcn's 10px. Instrument-grade rather than soft; the
+   * genre permits pill CTAs but this app is too dense to carry them.
+   */
+  --radius: 0.375rem;
+
+  /* ---- Motion ---------------------------------------------------------
+   * Motion-cut project: no animation library, fade-only reveals.
+   */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-short: 220ms;
+  --dur-mid: 320ms;
+}

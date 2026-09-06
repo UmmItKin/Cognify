@@ -136,7 +136,7 @@ function DiffView({ result }: { result: DocumentResult }) {
               return (
                 <Tooltip key={i}>
                   <TooltipTrigger asChild>
-                    <span className="text-blue-400 font-medium px-0.5 cursor-help">{seg.text}</span>
+                    <span className="text-primary font-medium px-0.5 cursor-help">{seg.text}</span>
                   </TooltipTrigger>
                   <TooltipContent>{seg.reason || "Replacement"}</TooltipContent>
                 </Tooltip>
@@ -155,7 +155,7 @@ function ShortenView({ result }: { result: ShortenResult }) {
   const feasibilityStyles: Record<string, string> = {
     easy: "bg-primary/10 text-primary border-primary/20",
     moderate: "bg-accent text-accent-foreground border-border",
-    difficult: "bg-orange-500/10 text-orange-500 border-orange-500/20",
+    difficult: "bg-warning/10 text-warning border-warning/20",
     impossible: "bg-destructive/10 text-destructive border-destructive/20",
   }
 

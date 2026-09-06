@@ -1,0 +1,12 @@
+[
+  {
+    "date": "2026-09-06",
+    "scope": "app",
+    "macrostructure": "n/a (layout out of scope)",
+    "theme": "lumen",
+    "drop": "night",
+    "theme_axes": "dark / geometric-sans / cool-iris",
+    "enrichment": "none",
+    "brief": "Cognify — AI study tool. Token + component redesign off stock shadcn neutral. Iris accent and Geist-only type are documented deviations from Lumen's canonical brass + Instrument Serif; both were rejected in review."
+  }
+]

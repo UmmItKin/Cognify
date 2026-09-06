@@ -382,9 +382,9 @@ function FlashcardViewerContent({ id }: { id: string }) {
 
       {/* Completion message */}
       {currentCardIndex === flashcardSet.flashcards.length - 1 && isFlipped && (
-        <div className="text-center p-6 bg-green-500/10 rounded-xl border border-green-500/30">
-          <Icon icon="lucide:party-popper" className="h-8 w-8 mx-auto mb-2 text-green-500" />
-          <p className="text-lg font-medium text-green-500">
+        <div className="text-center p-6 bg-success/10 rounded-xl border border-success/30">
+          <Icon icon="lucide:party-popper" className="h-8 w-8 mx-auto mb-2 text-success" />
+          <p className="text-lg font-medium text-success">
             🎉 You&apos;ve completed all cards!
           </p>
           <Button

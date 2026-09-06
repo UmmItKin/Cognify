@@ -1122,7 +1122,7 @@ Return ONLY the JSON array, nothing else.`
                 {(q as MCQuestion).options.map((opt, i) => (
                   <div 
                     key={i} 
-                    className={`p-2 rounded border ${showAnswers && opt.startsWith((q as MCQuestion).answer) ? "bg-green-500/20 border-green-500" : "bg-muted/50"}`}
+                    className={`p-2 rounded border ${showAnswers && opt.startsWith((q as MCQuestion).answer) ? "bg-success/20 border-success" : "bg-muted/50"}`}
                   >
                     {opt}
                   </div>
@@ -1133,10 +1133,10 @@ Return ONLY the JSON array, nothing else.`
             {/* True/False */}
             {q.type === "true-false" && (
               <div className="flex gap-4 ml-2">
-                <div className={`px-4 py-2 rounded border ${showAnswers && (q as TFQuestion).answer ? "bg-green-500/20 border-green-500" : "bg-muted/50"}`}>
+                <div className={`px-4 py-2 rounded border ${showAnswers && (q as TFQuestion).answer ? "bg-success/20 border-success" : "bg-muted/50"}`}>
                   True
                 </div>
-                <div className={`px-4 py-2 rounded border ${showAnswers && !(q as TFQuestion).answer ? "bg-green-500/20 border-green-500" : "bg-muted/50"}`}>
+                <div className={`px-4 py-2 rounded border ${showAnswers && !(q as TFQuestion).answer ? "bg-success/20 border-success" : "bg-muted/50"}`}>
                   False
                 </div>
               </div>
@@ -1146,7 +1146,7 @@ Return ONLY the JSON array, nothing else.`
             {q.type === "fill-blank" && (
               <div className="ml-2">
                 {showAnswers ? (
-                  <div className="p-2 rounded bg-green-500/20 border border-green-500">
+                  <div className="p-2 rounded bg-success/20 border border-success">
                     <strong>Answer:</strong> {(q as FillBlankQuestion).answer}
                   </div>
                 ) : (
@@ -1161,7 +1161,7 @@ Return ONLY the JSON array, nothing else.`
             {q.type === "short-answer" && (
               <div className="ml-2">
                 {showAnswers ? (
-                  <div className="p-3 rounded bg-green-500/20 border border-green-500 space-y-2">
+                  <div className="p-3 rounded bg-success/20 border border-success space-y-2">
                     <p><strong>Answer:</strong> {(q as ShortAnswerQuestion).answer}</p>
                     {(q as ShortAnswerQuestion).keyPoints && (
                       <div className="text-sm text-muted-foreground">
@@ -1181,7 +1181,7 @@ Return ONLY the JSON array, nothing else.`
             {q.type === "essay" && (
               <div className="ml-2">
                 {showAnswers ? (
-                  <div className="p-3 rounded bg-green-500/20 border border-green-500 space-y-3">
+                  <div className="p-3 rounded bg-success/20 border border-success space-y-3">
                     <p><strong>Model Answer:</strong> {(q as EssayQuestion).answer}</p>
                     {(q as EssayQuestion).rubric && (
                       <div className="text-sm space-y-1 border-t pt-2 mt-2">
@@ -1204,7 +1204,7 @@ Return ONLY the JSON array, nothing else.`
             
             {/* Show explanation if answers shown */}
             {showAnswers && "explanation" in q && q.explanation && (
-              <div className="ml-2 p-2 rounded bg-blue-500/10 border border-blue-500/30 text-sm">
+              <div className="ml-2 p-2 rounded bg-primary/10 border border-primary/30 text-sm">
                 <strong>Explanation:</strong> {q.explanation}
               </div>
             )}
@@ -1396,9 +1396,9 @@ Return ONLY the JSON array, nothing else.`
               </label>
               
               {/* Tip box - Always visible */}
-              <div className="mt-3 flex items-start gap-2 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                <Icon icon="lucide:lightbulb" className="size-4 text-blue-500 shrink-0 mt-0.5" />
-                <p className="text-xs text-blue-600 dark:text-blue-400">
+              <div className="mt-3 flex items-start gap-2 p-3 rounded-lg bg-primary/10 border border-primary/20">
+                <Icon icon="lucide:lightbulb" className="size-4 text-primary shrink-0 mt-0.5" />
+                <p className="text-xs text-primary dark:text-primary">
                   <strong>Tip:</strong> Merging multiple PDFs into one can help the AI analyze content more intelligently.
                 </p>
               </div>

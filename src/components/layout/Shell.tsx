@@ -166,7 +166,7 @@ function SidebarFooterContent({ currentPath = "/" }: { currentPath: string }) {
             </span>
             <span className={cn(
               "text-xs",
-              user.is_admin ? "text-purple-400" : "text-green-400"
+              user.is_admin ? "text-primary" : "text-success"
             )}>
               {user.is_admin ? "Unlimited Plan" : "Free Plan"}
             </span>

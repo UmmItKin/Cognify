@@ -828,8 +828,8 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                       onClick={() => goToQuestion(qIndex)}
                       className={`w-9 h-9 rounded-lg text-xs font-medium transition-all
                         ${isActive ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}
-                        ${isCorrect ? "bg-green-500/20 text-green-600 dark:text-green-400" : ""}
-                        ${isWrong ? "bg-red-500/20 text-red-600 dark:text-red-400" : ""}
+                        ${isCorrect ? "bg-success/20 text-success dark:text-success" : ""}
+                        ${isWrong ? "bg-danger/20 text-danger dark:text-danger" : ""}
                         ${!isAnswered && !isActive ? "bg-muted hover:bg-muted/80" : ""}
                         ${isAnswered && !isCorrect && !isWrong ? "bg-primary text-primary-foreground" : ""}
                       `}
@@ -852,11 +852,11 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Correct</span>
-                <span className="text-green-400">{stats.correct}</span>
+                <span className="text-success">{stats.correct}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Incorrect</span>
-                <span className="text-red-400">{stats.wrong}</span>
+                <span className="text-danger">{stats.wrong}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Missing</span>
@@ -865,7 +865,7 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
               {stats.answered > 0 && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Score</span>
-                  <span className={stats.correct / stats.answered >= 0.7 ? "text-green-400" : "text-amber-400"}>
+                  <span className={stats.correct / stats.answered >= 0.7 ? "text-success" : "text-warning"}>
                     {Math.round((stats.correct / stats.answered) * 100)}%
                   </span>
                 </div>
@@ -954,13 +954,13 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
           
           <div className="rounded-xl bg-card border p-4">
             <p className="text-xs text-muted-foreground mb-1">Correct</p>
-            <p className="text-2xl font-bold text-green-500">{stats.correct}</p>
+            <p className="text-2xl font-bold text-success">{stats.correct}</p>
             <p className="text-xs text-muted-foreground mt-1">{stats.totalQuestions} questions</p>
           </div>
           
           <div className="rounded-xl bg-card border p-4">
             <p className="text-xs text-muted-foreground mb-1">Wrong</p>
-            <p className="text-2xl font-bold text-red-500">{stats.wrong}</p>
+            <p className="text-2xl font-bold text-danger">{stats.wrong}</p>
             <p className="text-xs text-muted-foreground mt-1">{stats.totalQuestions} questions</p>
           </div>
           
@@ -987,8 +987,8 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                     <p className="text-xs text-muted-foreground mt-1">{q.sectionTitle}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {q.correct && <Icon icon="lucide:check-circle" className="size-5 text-green-500" />}
-                    {q.wrong && <Icon icon="lucide:x-circle" className="size-5 text-red-500" />}
+                    {q.correct && <Icon icon="lucide:check-circle" className="size-5 text-success" />}
+                    {q.wrong && <Icon icon="lucide:x-circle" className="size-5 text-danger" />}
                     {!q.answered && <Icon icon="lucide:circle" className="size-5 text-muted-foreground" />}
                   </div>
                 </div>
@@ -998,14 +998,14 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                     {q.answered ? `Score: ${q.earnedMarks}/${q.marks}` : "Not answered"}
                   </span>
                   {q.aiScore !== undefined && q.aiScore !== null && (
-                    <span className={`font-medium ${q.aiScore >= 80 ? "text-green-500" : q.aiScore >= 60 ? "text-yellow-500" : "text-red-500"}`}>
+                    <span className={`font-medium ${q.aiScore >= 80 ? "text-success" : q.aiScore >= 60 ? "text-warning" : "text-danger"}`}>
                       AI: {q.aiScore}/100
                     </span>
                   )}
                 </div>
                 
                 {q.wrong && (
-                  <div className="text-xs bg-red-500/10 border border-red-500/20 rounded p-2 text-red-700 dark:text-red-400">
+                  <div className="text-xs bg-danger/10 border border-danger/20 rounded p-2 text-danger dark:text-danger">
                     <strong>Area to improve:</strong> Review this question type and related concepts
                   </div>
                 )}
@@ -1145,9 +1145,9 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                   
                   if (hasAnswered) {
                     if (isCorrect) {
-                      className += "bg-green-500/20 border-green-500 "
+                      className += "bg-success/20 border-success "
                     } else if (isSelected && !isCorrect) {
-                      className += "bg-red-500/20 border-red-500 "
+                      className += "bg-danger/20 border-danger "
                     } else {
                       className += "bg-muted/30 border-muted opacity-50 "
                     }
@@ -1167,10 +1167,10 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                         </span>
                         <span className="flex-1 pt-0.5">{opt.substring(3)}</span>
                         {hasAnswered && isCorrect && (
-                          <Icon icon="lucide:check-circle" className="size-5 text-green-500 shrink-0" />
+                          <Icon icon="lucide:check-circle" className="size-5 text-success shrink-0" />
                         )}
                         {hasAnswered && isSelected && !isCorrect && (
-                          <Icon icon="lucide:x-circle" className="size-5 text-red-500 shrink-0" />
+                          <Icon icon="lucide:x-circle" className="size-5 text-danger shrink-0" />
                         )}
                       </div>
                     </div>
@@ -1191,9 +1191,9 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                   
                   if (hasAnswered) {
                     if (isCorrect) {
-                      className += "bg-green-500/20 border-green-500 "
+                      className += "bg-success/20 border-success "
                     } else if (isSelected && !isCorrect) {
-                      className += "bg-red-500/20 border-red-500 "
+                      className += "bg-danger/20 border-danger "
                     } else {
                       className += "bg-muted/30 border-muted opacity-50 "
                     }
@@ -1209,10 +1209,10 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                     >
                       {option === "true" ? "True" : "False"}
                       {hasAnswered && isCorrect && (
-                        <Icon icon="lucide:check-circle" className="inline ml-2 size-5 text-green-500" />
+                        <Icon icon="lucide:check-circle" className="inline ml-2 size-5 text-success" />
                       )}
                       {hasAnswered && isSelected && !isCorrect && (
-                        <Icon icon="lucide:x-circle" className="inline ml-2 size-5 text-red-500" />
+                        <Icon icon="lucide:x-circle" className="inline ml-2 size-5 text-danger" />
                       )}
                     </div>
                   )
@@ -1296,16 +1296,16 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                   <div className="space-y-4">
                     {/* Score Badge */}
                     <div className={`p-4 rounded-xl border-2 ${
-                      answerState.aiScore >= 80 ? "bg-green-500/20 border-green-500" :
-                      answerState.aiScore >= 60 ? "bg-yellow-500/20 border-yellow-500" :
-                      "bg-red-500/20 border-red-500"
+                      answerState.aiScore >= 80 ? "bg-success/20 border-success" :
+                      answerState.aiScore >= 60 ? "bg-warning/20 border-warning" :
+                      "bg-danger/20 border-danger"
                     }`}>
                       <div className="flex items-center justify-between mb-2">
                         <span className="font-medium">AI Score</span>
                         <span className={`text-2xl font-bold ${
-                          answerState.aiScore >= 80 ? "text-green-500" :
-                          answerState.aiScore >= 60 ? "text-yellow-500" :
-                          "text-red-500"
+                          answerState.aiScore >= 80 ? "text-success" :
+                          answerState.aiScore >= 60 ? "text-warning" :
+                          "text-danger"
                         }`}>
                           {answerState.aiScore}/100
                         </span>
@@ -1314,9 +1314,9 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                       <div className="w-full bg-muted rounded-full h-2">
                         <div 
                           className={`h-2 rounded-full transition-all ${
-                            answerState.aiScore >= 80 ? "bg-green-500/40" :
-                            answerState.aiScore >= 60 ? "bg-yellow-500/40" :
-                            "bg-red-500/40"
+                            answerState.aiScore >= 80 ? "bg-success/40" :
+                            answerState.aiScore >= 60 ? "bg-warning/40" :
+                            "bg-danger/40"
                           }`}
                           style={{ width: `${answerState.aiScore}%` }}
                         />
@@ -1333,11 +1333,11 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
                     {answerState.aiFeedback && (
                       <>
                         <div className="py-3 px-4 border-t border-b border-muted/50" />
-                        <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30">
+                        <div className="p-4 rounded-xl bg-primary/10 border border-primary/30">
                           <div className="flex items-start gap-2">
-                            <Icon icon="lucide:message-circle" className="size-5 text-blue-400 shrink-0 mt-0.5" />
+                            <Icon icon="lucide:message-circle" className="size-5 text-primary shrink-0 mt-0.5" />
                             <div>
-                              <p className="font-medium text-blue-400 text-sm">AI Feedback</p>
+                              <p className="font-medium text-primary text-sm">AI Feedback</p>
                               <pre className="text-sm mt-1 whitespace-pre-wrap break-words max-h-64 overflow-auto">{answerState.aiFeedback}</pre>
                             </div>
                           </div>
@@ -1347,11 +1347,11 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
 
                     {/* Model Answer */}
                     <div className="py-3 px-4 border-t border-muted/50" />
-                    <div className="p-4 rounded-xl bg-green-500/10 border border-green-500/30">
-                      <p className="font-medium text-green-400 text-sm mb-2">Model Answer:</p>
+                    <div className="p-4 rounded-xl bg-success/10 border border-success/30">
+                      <p className="font-medium text-success text-sm mb-2">Model Answer:</p>
                       <pre className="text-sm whitespace-pre-wrap break-words max-h-64 overflow-auto">{q.answer}</pre>
                       {q.key_points && q.key_points.length > 0 && (
-                        <div className="mt-3 pt-2 border-t border-green-500/30">
+                        <div className="mt-3 pt-2 border-t border-success/30">
                           <p className="text-xs text-muted-foreground font-medium">Key Points:</p>
                           <ul className="text-sm list-disc list-inside mt-1">
                             {q.key_points.map((kp, i) => (
@@ -1383,11 +1383,11 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
 
             {/* Explanation (for MCQ/TF after answering) */}
             {answerState?.answer != null && q.explanation && (q.type === "multiple-choice" || q.type === "true-false") && (
-              <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30">
+              <div className="p-4 rounded-xl bg-primary/10 border border-primary/30">
                 <div className="flex items-start gap-2">
-                  <Icon icon="lucide:lightbulb" className="size-5 text-blue-400 shrink-0 mt-0.5" />
+                  <Icon icon="lucide:lightbulb" className="size-5 text-primary shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-medium text-blue-400 text-sm">Explanation</p>
+                    <p className="font-medium text-primary text-sm">Explanation</p>
                     <p className="text-sm mt-1">{q.explanation}</p>
                   </div>
                 </div>
@@ -1437,9 +1437,9 @@ WRONG QUESTIONS SOURCE:\n${sourceText}`
 
         {/* Hint Panel */}
         {showHint && q.hint && (
-          <div className="mt-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30">
+          <div className="mt-4 p-4 rounded-xl bg-warning/10 border border-warning/30">
             <div className="flex items-start gap-2">
-              <Icon icon="lucide:lightbulb" className="size-5 text-amber-400 shrink-0 mt-0.5" />
+              <Icon icon="lucide:lightbulb" className="size-5 text-warning shrink-0 mt-0.5" />
               <p className="text-sm">{q.hint}</p>
             </div>
           </div>

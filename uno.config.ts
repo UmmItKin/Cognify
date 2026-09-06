@@ -62,6 +62,44 @@ const shadcnColors = {
     border: "var(--sidebar-border)",
     ring: "var(--sidebar-ring)",
   },
+
+  /*
+   * Hallmark's own token names, exposed alongside the shadcn aliases above.
+   * New work should prefer these (bg-paper-2, text-ink, text-accent-2); the
+   * shadcn names stay so the ~11k lines of existing classes keep resolving.
+   * See design.md § Exports.
+   */
+  paper: {
+    DEFAULT: "var(--color-paper)",
+    2: "var(--color-paper-2)",
+    3: "var(--color-paper-3)",
+  },
+  ink: {
+    DEFAULT: "var(--color-ink)",
+    2: "var(--color-ink-2)",
+  },
+  rule: {
+    DEFAULT: "var(--color-rule)",
+    2: "var(--color-rule-2)",
+  },
+  /* Semantic. These carry meaning, so they are the only chromatic surfaces
+     besides the accent. Use the /opacity modifier for tinted backgrounds
+     (bg-success/15) rather than reaching for a raw palette colour. */
+  success: {
+    DEFAULT: "var(--color-success)",
+    ink: "var(--color-success-ink)",
+    soft: "var(--color-success-soft)",
+  },
+  warning: {
+    DEFAULT: "var(--color-warning)",
+    ink: "var(--color-warning-ink)",
+    soft: "var(--color-warning-soft)",
+  },
+  danger: {
+    DEFAULT: "var(--color-danger)",
+    ink: "var(--color-danger-ink)",
+    soft: "var(--color-danger-soft)",
+  },
 }
 
 // Spacing step used by the slide-* helpers below, matching Tailwind's 0.25rem unit.
@@ -91,10 +129,16 @@ export default defineConfig({
     colors: shadcnColors,
     // preset-wind4 renamed borderRadius -> radius
     radius: {
-      sm: "calc(var(--radius) - 4px)",
-      md: "calc(var(--radius) - 2px)",
+      sm: "calc(var(--radius) - 2px)",
+      md: "calc(var(--radius) - 1px)",
       lg: "var(--radius)",
-      xl: "calc(var(--radius) + 4px)",
+      xl: "calc(var(--radius) + 2px)",
+    },
+    // preset-wind4 renamed fontFamily -> font
+    font: {
+      sans: "var(--font-body)",
+      display: "var(--font-display)",
+      mono: "var(--font-mono)",
     },
   },
 

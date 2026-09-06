@@ -61,7 +61,7 @@ function StatCard({
       <div className="mt-2">
         <span className="text-2xl font-bold">{value}</span>
         {trend && (
-          <span className="ml-2 text-sm text-green-500">
+          <span className="ml-2 text-sm text-success">
             +{trend.value} {trend.label}
           </span>
         )}
@@ -418,8 +418,8 @@ function AdminDashboardContent() {
       <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-xl border bg-card p-4">
           <div className="flex items-center gap-3">
-            <div className="rounded-full bg-green-500/10 p-2">
-              <Icon icon="lucide:calendar" className="size-5 text-green-500" />
+            <div className="rounded-full bg-success/10 p-2">
+              <Icon icon="lucide:calendar" className="size-5 text-success" />
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Today</p>
@@ -429,8 +429,8 @@ function AdminDashboardContent() {
         </div>
         <div className="rounded-xl border bg-card p-4">
           <div className="flex items-center gap-3">
-            <div className="rounded-full bg-blue-500/10 p-2">
-              <Icon icon="lucide:calendar-days" className="size-5 text-blue-500" />
+            <div className="rounded-full bg-primary/10 p-2">
+              <Icon icon="lucide:calendar-days" className="size-5 text-primary" />
             </div>
             <div>
               <p className="text-sm text-muted-foreground">This Week</p>
@@ -440,8 +440,8 @@ function AdminDashboardContent() {
         </div>
         <div className="rounded-xl border bg-card p-4">
           <div className="flex items-center gap-3">
-            <div className="rounded-full bg-purple-500/10 p-2">
-              <Icon icon="lucide:calendar-range" className="size-5 text-purple-500" />
+            <div className="rounded-full bg-primary/10 p-2">
+              <Icon icon="lucide:calendar-range" className="size-5 text-primary" />
             </div>
             <div>
               <p className="text-sm text-muted-foreground">This Month</p>
@@ -520,7 +520,7 @@ function AdminDashboardContent() {
                       </td>
                       <td className="px-4 py-3 text-center">
                         {isSuperAdmin ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-500">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-1 text-xs font-medium text-warning">
                             <Icon icon="lucide:crown" className="size-3" />
                             Super
                           </span>
@@ -531,7 +531,7 @@ function AdminDashboardContent() {
                             disabled={isCurrentUser || !canModifyUser || togglingAdminUserId === user.id}
                             onClick={() => openAdminToggleDialog(user.id, user.email, isAdmin)}
                             className={isAdmin 
-                              ? "text-purple-500 hover:text-purple-600 hover:bg-purple-500/10" 
+                              ? "text-primary hover:text-primary hover:bg-primary/10" 
                               : "text-muted-foreground hover:text-foreground"
                             }
                             title={
@@ -558,12 +558,12 @@ function AdminDashboardContent() {
                         )}
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className="inline-flex items-center rounded-full bg-blue-500/10 px-2 py-1 text-xs font-medium text-blue-500">
+                        <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
                           {user.flashcard_sets}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className="inline-flex items-center rounded-full bg-green-500/10 px-2 py-1 text-xs font-medium text-green-500">
+                        <span className="inline-flex items-center rounded-full bg-success/10 px-2 py-1 text-xs font-medium text-success">
                           {user.total_cards}
                         </span>
                       </td>
@@ -681,7 +681,7 @@ function AdminDashboardContent() {
                       {code.description || "-"}
                     </td>
                     <td className="px-4 py-3 text-center">
-                      <span className="inline-flex items-center rounded-full bg-blue-500/10 px-2 py-1 text-xs font-medium text-blue-500">
+                      <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
                         {code.current_uses} / {code.max_uses === 0 ? "∞" : code.max_uses}
                       </span>
                     </td>
@@ -689,8 +689,8 @@ function AdminDashboardContent() {
                       <span
                         className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${
                           code.is_active
-                            ? "bg-green-500/10 text-green-500"
-                            : "bg-red-500/10 text-red-500"
+                            ? "bg-success/10 text-success"
+                            : "bg-danger/10 text-danger"
                         }`}
                       >
                         {code.is_active ? "Active" : "Inactive"}
@@ -744,7 +744,7 @@ function AdminDashboardContent() {
                 你即將{userToToggleAdmin?.isAdmin ? "移除" : "授予"} <span className="font-medium text-foreground">{userToToggleAdmin?.email}</span> 的管理員權限。
               </p>
               {!userToToggleAdmin?.isAdmin && (
-                <p className="text-amber-500">
+                <p className="text-warning">
                   ⚠️ 管理員擁有管理用戶、邀請碼和系統設置的權限。請確保你信任此用戶。
                 </p>
               )}
@@ -761,7 +761,7 @@ function AdminDashboardContent() {
               onClick={confirmToggleAdmin}
               className={userToToggleAdmin?.isAdmin 
                 ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                : "bg-purple-600 text-white hover:bg-purple-700"
+                : "bg-primary text-primary-foreground hover:bg-primary/90"
               }
             >
               <Icon 
@@ -829,8 +829,8 @@ function AdminDashboardContent() {
           
           {createdCodeResult ? (
             <div className="space-y-4">
-              <div className="rounded-lg border border-green-500/20 bg-green-500/10 p-4">
-                <div className="flex items-center gap-2 text-green-500">
+              <div className="rounded-lg border border-success/20 bg-success/10 p-4">
+                <div className="flex items-center gap-2 text-success">
                   <Icon icon="lucide:check-circle" className="size-5" />
                   <span className="font-medium">Invite Code Created Successfully!</span>
                 </div>

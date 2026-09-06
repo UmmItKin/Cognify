@@ -51,7 +51,7 @@ const PLANS: Plan[] = [
     id: "pro",
     name: "Pro",
     badge: "Popular",
-    badgeColor: "bg-green-500",
+    badgeColor: "bg-success",
     price: { monthly: 9.99, yearly: 5.99 },
     currency: "$",
     period: "month",
@@ -137,7 +137,7 @@ function PricingContent() {
         >
           Pay Yearly
           {discount > 0 && (
-            <span className="rounded-full bg-green-500/20 px-2 py-0.5 text-xs font-semibold text-green-400">
+            <span className="rounded-full bg-success/20 px-2 py-0.5 text-xs font-semibold text-success">
               Save {discount}%
             </span>
           )}
@@ -155,19 +155,19 @@ function PricingContent() {
               key={plan.id}
               className={cn(
                 "relative flex flex-col rounded-2xl border bg-card p-6",
-                isCurrentPlan && "ring-2 ring-green-500",
+                isCurrentPlan && "ring-2 ring-success",
                 plan.popular && !isCurrentPlan && "ring-2 ring-primary"
               )}
             >
               {/* Badge */}
               {isCurrentPlan ? (
-                <span className="absolute -top-3 right-4 rounded-full bg-green-500 px-3 py-1 text-xs font-semibold text-white">
+                <span className="absolute -top-3 right-4 rounded-full bg-success px-3 py-1 text-xs font-semibold text-success-ink">
                   Current Plan
                 </span>
               ) : plan.badge && (
                 <span
                   className={cn(
-                    "absolute -top-3 right-4 rounded-full px-3 py-1 text-xs font-semibold text-white",
+                    "absolute -top-3 right-4 rounded-full px-3 py-1 text-xs font-semibold text-primary-foreground",
                     plan.badgeColor || "bg-primary"
                   )}
                 >
@@ -209,7 +209,7 @@ function PricingContent() {
                   <li key={idx} className="flex items-start gap-2 text-sm">
                     <Icon
                       icon="lucide:check"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-green-500"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-success"
                     />
                     <span>
                       {feature.highlight ? (
@@ -230,7 +230,7 @@ function PricingContent() {
                 variant={isCurrentPlan ? "outline" : plan.ctaVariant}
                 className={cn(
                   "w-full",
-                  isCurrentPlan && "border-green-500 text-green-500",
+                  isCurrentPlan && "border-success text-success",
                   plan.popular && !isCurrentPlan && plan.ctaVariant === "default" && "bg-primary hover:bg-primary/90"
                 )}
                 disabled={isCurrentPlan}

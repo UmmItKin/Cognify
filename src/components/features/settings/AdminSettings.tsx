@@ -242,8 +242,8 @@ function AdminSettingsContent() {
 
         {/* LLM Providers Tab */}
         <TabsContent value="llm" className="space-y-6 mt-6">
-          <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 p-4">
-            <p className="text-sm text-blue-400">
+          <div className="rounded-lg bg-primary/10 border border-primary/20 p-4">
+            <p className="text-sm text-primary">
               <Icon icon="lucide:info" className="inline mr-2 size-4" />
               These providers are used for <strong>Document Tools</strong>, <strong>Translate</strong>, <strong>Word Finder</strong>, and other text processing features.
             </p>
@@ -271,7 +271,7 @@ function AdminSettingsContent() {
                     <div className="flex items-center gap-2">
                       <span>{info.name}</span>
                       {providerSettings[id]?.api_key && (
-                        <Icon icon="lucide:check-circle" className="size-4 text-green-500" />
+                        <Icon icon="lucide:check-circle" className="size-4 text-success" />
                       )}
                     </div>
                   </SelectItem>
@@ -300,7 +300,7 @@ function AdminSettingsContent() {
                         </span>
                       )}
                       {settings.api_key && (
-                        <Icon icon="lucide:key" className="size-4 text-green-500" />
+                        <Icon icon="lucide:key" className="size-4 text-success" />
                       )}
                     </h3>
                     <p className="text-sm text-muted-foreground">{info.description}</p>
@@ -371,8 +371,8 @@ function AdminSettingsContent() {
 
         {/* Flashcard Tab */}
         <TabsContent value="flashcard" className="space-y-6 mt-6">
-          <div className="rounded-lg bg-purple-500/10 border border-purple-500/20 p-4">
-            <p className="text-sm text-purple-400">
+          <div className="rounded-lg bg-primary/10 border border-primary/20 p-4">
+            <p className="text-sm text-primary">
               <Icon icon="lucide:info" className="inline mr-2 size-4" />
               Flashcard Generator uses <strong>Google Gemini</strong> for PDF processing and flashcard generation.
             </p>
@@ -385,7 +385,7 @@ function AdminSettingsContent() {
                   <Icon icon="lucide:layers" className="size-5" />
                   Flashcard Generator Settings
                   {geminiKey && (
-                    <Icon icon="lucide:check-circle" className="size-4 text-green-500" />
+                    <Icon icon="lucide:check-circle" className="size-4 text-success" />
                   )}
                 </h2>
                 <p className="text-sm text-muted-foreground">
@@ -465,8 +465,8 @@ function AdminSettingsContent() {
 
         {/* Exam Paper Tab */}
         <TabsContent value="exam" className="space-y-6 mt-6">
-          <div className="rounded-lg bg-orange-500/10 border border-orange-500/20 p-4">
-            <p className="text-sm text-orange-400">
+          <div className="rounded-lg bg-warning/10 border border-warning/20 p-4">
+            <p className="text-sm text-warning">
               <Icon icon="lucide:info" className="inline mr-2 size-4" />
               Exam Paper Generator uses <strong>Google Gemini</strong> for PDF processing and exam question generation.
             </p>
@@ -479,7 +479,7 @@ function AdminSettingsContent() {
                   <Icon icon="lucide:clipboard-list" className="size-5" />
                   Exam Paper Generator Settings
                   {geminiKey && (
-                    <Icon icon="lucide:check-circle" className="size-4 text-green-500" />
+                    <Icon icon="lucide:check-circle" className="size-4 text-success" />
                   )}
                 </h2>
                 <p className="text-sm text-muted-foreground">

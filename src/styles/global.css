@@ -1,89 +1,192 @@
-/*
- * Design tokens for shadcn/ui. UnoCSS maps these onto utility names
- * (bg-background, text-muted-foreground, ...) in uno.config.ts, so this file
- * only owns the raw values and the light/dark split.
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/jetbrains-mono";
+@import "./tokens.css";
+
+/* Hallmark · genre: atmospheric · theme: Lumen (Night Foundry, iris drop) · design-system: design.md · designed-as-app
+ *
+ * This file maps the app's existing shadcn token names onto the Hallmark
+ * tokens in tokens.css. Components keep referencing `bg-background` and
+ * `text-muted-foreground`; only what those resolve to has changed. That is
+ * what let the redesign land without touching ~11k lines of class names.
+ *
+ * Edit values in tokens.css, not here.
  */
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  /* Was referenced by text-destructive-foreground but never defined, so those
-     buttons inherited their colour. Set to the shadcn default. */
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: var(--color-paper);
+  --foreground: var(--color-ink-2);
+
+  --card: var(--color-paper-2);
+  --card-foreground: var(--color-ink-2);
+  --popover: var(--color-paper-2);
+  --popover-foreground: var(--color-ink-2);
+
+  --primary: var(--color-accent);
+  --primary-foreground: var(--color-accent-ink);
+
+  --secondary: var(--color-paper-3);
+  --secondary-foreground: var(--color-ink);
+
+  --muted: var(--color-paper-2);
+  --muted-foreground: var(--color-muted);
+
+  /* shadcn's --accent is the hover surface, NOT the brand accent. Brass here
+     would turn every hover state brass and blow the accent budget. */
+  --accent: var(--color-paper-3);
+  --accent-foreground: var(--color-ink);
+
+  --destructive: var(--color-danger);
+  --destructive-foreground: var(--color-danger-ink);
+
+  --border: var(--color-rule);
+  --input: var(--color-rule);
+  --ring: var(--color-focus);
+
+  --chart-1: var(--color-cat-1);
+  --chart-2: var(--color-cat-2);
+  --chart-3: var(--color-cat-3);
+  --chart-4: var(--color-cat-4);
+  --chart-5: var(--color-cat-5);
+
+  --sidebar: var(--color-paper-2);
+  --sidebar-foreground: var(--color-ink-2);
+  --sidebar-primary: var(--color-accent);
+  --sidebar-primary-foreground: var(--color-accent-ink);
+  --sidebar-accent: var(--color-paper-3);
+  --sidebar-accent-foreground: var(--color-ink);
+  --sidebar-border: var(--color-rule);
+  --sidebar-ring: var(--color-focus);
+
+  /* Semantic aliases. The app previously reached for bg-green-500 /
+     text-red-400 / bg-blue-500 directly in ~158 places across 9 hues, which
+     is what made it read as incoherent. Those now resolve here. */
+  --success: var(--color-success);
+  --success-foreground: var(--color-success-ink);
+  --warning: var(--color-warning);
+  --warning-foreground: var(--color-warning-ink);
 }
 
+/* The app renders dark-only (`<html class="dark">` in AppLayout.astro). The
+   .dark block is kept as an alias so nothing breaks if a light mode is ever
+   introduced, but it currently resolves identically. */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
+
+  html,
   body {
-    @apply bg-background text-foreground;
+    /* `clip`, not `hidden`: hidden breaks position:sticky and position:fixed
+       on descendants, and the sidebar relies on both. */
+    overflow-x: clip;
   }
+
+  html {
+    /* Blueprint grid: the "engineered, not vibed" signal, and Lumen's
+       replacement for atmospheric blooms. 48px cells at 4% opacity, with the
+       canvas emitting through the lines from the upper right. */
+    background:
+      linear-gradient(var(--rule-blueprint) 1px, transparent 1px) 0 0 / 48px 48px,
+      linear-gradient(90deg, var(--rule-blueprint) 1px, transparent 1px) 0 0 / 48px 48px,
+      radial-gradient(60% 50% at 78% 12%, var(--color-paper-emit) 0%, transparent 65%),
+      var(--color-paper);
+    background-attachment: fixed;
+  }
+
+  body {
+    @apply text-foreground;
+    background: transparent;
+    font-family: var(--font-body);
+    font-weight: var(--weight-body);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    /* Explicit: italic headings are a global ban, and a browser will happily
+       synthesise one from a variable font if asked. */
+    font-style: normal;
+    letter-spacing: var(--tracking-display);
+    line-height: 1.08;
+    color: var(--color-ink);
+    /* Long compound words ("AI-generated", model ids) have no break
+       opportunity except the hyphen and will otherwise overflow on phones. */
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+
+  code, kbd, pre, samp {
+    font-family: var(--font-mono);
+  }
+
+  /* Focus must appear instantly — never animate the ring in. */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------------
+ * Case policy
+ *
+ * Lumen runs all-lowercase prose against UPPERCASE mono labels. Cognify
+ * amends it: chrome lowercases, but exam questions, APA references, AI
+ * output and user input keep their authored capitalisation, because APA in
+ * particular has capitalisation rules that lowercasing would break.
+ * See design.md § Case policy.
+ * ------------------------------------------------------------------ */
+
+.lowercase-chrome {
+  text-transform: lowercase;
+}
+
+/* Applied at the content boundary. Wins over .lowercase-chrome on purpose. */
+.preserve-case,
+.preserve-case * {
+  text-transform: none !important;
+}
+
+/* Mono UPPERCASE labels — the only uppercase surface in the system. */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+  color: var(--color-ink);
+  opacity: 0.55;
+}
+
+/* ---------------------------------------------------------------------
+ * Cards are lit from within, never dropped. Drop shadow is reserved for
+ * overlay chrome (dialogs, popovers), which sits above the canvas rather
+ * than on it.
+ * ------------------------------------------------------------------ */
+
+.lit {
+  position: relative;
+  border: 1px solid var(--color-rule);
+  background:
+    radial-gradient(120% 100% at 50% 0%, var(--color-paper-emit) 0%, transparent 60%),
+    var(--color-paper-2);
+  transition:
+    transform var(--dur-short) var(--ease-soft),
+    border-color var(--dur-short) var(--ease-soft),
+    background var(--dur-short) var(--ease-soft);
+}
+
+.lit:hover {
+  transform: translateY(-4px);
+  border-color: var(--color-rule-2);
+  background:
+    radial-gradient(120% 100% at 50% 0%, var(--color-paper-emit-hover) 0%, transparent 60%),
+    var(--color-paper-2);
 }
 
 @keyframes fade-in {
@@ -95,14 +198,14 @@
   }
 }
 
+/* Fade only. The genre bans slide and bounce; the atmosphere does the work.
+   Kept under the original class names so existing markup keeps working. */
 @keyframes slide-up {
   from {
     opacity: 0;
-    transform: translateY(20px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -116,16 +219,16 @@
 }
 
 .animate-fade-in {
-  animation: fade-in 0.6s ease-out forwards;
+  animation: fade-in var(--dur-mid) var(--ease-out) forwards;
 }
 
 .animate-slide-up {
   opacity: 0;
-  animation: slide-up 0.6s ease-out forwards;
+  animation: slide-up var(--dur-mid) var(--ease-out) forwards;
 }
 
 .animate-bounce-subtle {
-  animation: bounce-subtle 2s ease-in-out infinite;
+  animation: bounce-subtle 2s var(--ease-in-out) infinite;
 }
 
 .animation-delay-100 {
@@ -142,4 +245,18 @@
 
 .animation-delay-500 {
   animation-delay: 500ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .lit:hover {
+    transform: none;
+  }
 }

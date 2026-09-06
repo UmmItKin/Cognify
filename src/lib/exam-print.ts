@@ -8,6 +8,12 @@ import type { ExamPaperSet } from "@/lib/api/exam-paper"
  * Everything interpolated here is model-generated or user-supplied, and it goes
  * into `document.write` on a new window, so every value is escaped. The React
  * version interpolated raw.
+ *
+ * ponytail: escaping is a five-replace chain, which holds because every
+ * interpolation site is element text or a plain attribute value under our own
+ * control. Upgrade to a real serializer if the printed paper ever renders
+ * author-supplied HTML, or if a value lands in a URL, style or event-handler
+ * position, where entity escaping is not sufficient.
  */
 
 const esc = (v: unknown): string =>

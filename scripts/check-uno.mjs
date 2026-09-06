@@ -21,6 +21,12 @@ const FILES = globSync("src/**/*.{astro,vue,tsx,ts}")
  * class (storage keys, question types, package names, cva variant names, shiki
  * themes) plus the hand-written animations that live in global.css. Anything
  * NOT on this list that fails to generate is a real regression.
+ *
+ * ponytail: the extractor scans every string literal instead of only class
+ * contexts, so this hand-reviewed allowlist is what keeps the output readable.
+ * Upgrade when a new entry is not obviously app vocabulary, or when the list
+ * passes ~40 entries: make extraction class-context-aware (class= / :class= /
+ * cn() spans) and the allowlist mostly disappears.
  */
 const KNOWN_BENIGN = new Set([
   // hand-written in src/styles/global.css

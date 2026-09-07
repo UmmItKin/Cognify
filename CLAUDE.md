@@ -64,8 +64,7 @@ Astro 5 SSR (node standalone adapter) serving Vue 3 islands, plus a Go 1.25 Fibe
 2. Flashcards, exam generation, and AI grading call the Gemini SDK (`@google/genai`) straight from the browser. The key comes from `getGeminiKey()` in `src/lib/api/settings.ts`, fetched from the backend at request time. Model names come from `getGeminiFlashcardModel()` / `getGeminiExamModel()`, both admin-configurable.
 
 Composables live in `src/composables/` (`use-auth`, `use-document-processor`,
-`use-exam-session`, `use-exam-generation`). There is no `src/hooks/` any more,
-despite the alias still present in `components.json`.
+`use-exam-session`, `use-exam-generation`). There is no `src/hooks/` any more.
 
 Prompts are Markdown files in `src/prompts/`, imported with `?raw`.
 
@@ -81,7 +80,7 @@ Prompts are Markdown files in `src/prompts/`, imported with `?raw`.
 - Radix and reka-ui publish popper measurements under different CSS variable names (`--radix-*` vs `--reka-*`). Anything copied from a shadcn/React source needs those renamed or the value silently resolves to nothing.
 - Styling is UnoCSS (`presetWind4`), not Tailwind. **`design.md` at the repo root is the locked design system — read it before changing anything visual.** Token values live in `src/styles/tokens.css`; `src/styles/global.css` maps them onto the shadcn variable names; `uno.config.ts` maps those to utility names. Edit values in `tokens.css`, not the other two.
 - **Never use a raw palette colour** (`bg-green-500`, `text-blue-400`). The app has exactly four chromatic tokens: `primary` (iris accent, also carries info/admin), `success`, `warning`, `danger`. Use `/opacity` for tints (`bg-success/15`). 158 raw uses across 9 hues were collapsed into these; reintroducing one is a regression.
-- **Do not run the shadcn CLI.** `components.json` is vestigial — it still declares `"tsx": true`, a `tailwind` block, and an `@/hooks` alias for a directory that no longer exists. The CLI would emit React TSX with Tailwind classes. Primitives here are hand-ported onto reka-ui; port new ones the same way and run `bun scripts/check-uno.mjs` after.
+- **Do not run the shadcn CLI.** There is no `components.json`, and adding one back would only invite the CLI to emit React TSX with Tailwind classes. Primitives here are hand-ported onto reka-ui; port new ones the same way and run `bun scripts/check-uno.mjs` after.
 - Anything pasted from a React/shadcn source carries two class forms UnoCSS cannot parse: Tailwind v4's `origin-(--var)` shorthand (write `origin-[var(--var)]`) and `*:[span]:last:` (write `[&>span:last-child]:`). Both are gone from the tree; `check-uno` is what catches them coming back.
 - All UI text in English.
 - Commit messages: one line, Conventional Commits format, simple English. No body. `bun run release` runs bumpp.
@@ -90,11 +89,11 @@ Prompts are Markdown files in `src/prompts/`, imported with `?raw`.
 
 JWT in `localStorage` under `auth-token`, cached user under `auth-user`, exposed via `useAuth()` from `src/composables/use-auth.ts`. That composable is a module-level singleton rather than provide/inject, because each Astro island is its own Vue app and a provided value would need re-providing in every one. Three tiers: user, admin (`is_admin`), super admin (`is_super_admin`). An admin can grant admin to anyone but can only revoke from users they promoted, tracked by the `promoted_by` column. Only `scripts/admin_cli.py` can create a super admin. Registration requires an invite code; codes are bcrypt hashed, so the plaintext is shown once at creation and cannot be recovered.
 
-Backend errors come back as `{ "error": "<message>" }` in 102 of 111 handler
-responses. `exam_stats.go` is the outlier, returning `{ "error": true,
-"message": "..." }` — which is the shape the frontend's `ApiError` type actually
-declares. `src/lib/api/admin.ts` reads `result.error || result.message` to
-tolerate both. Do not assume one shape.
+Backend errors come back as `{ "error": "<message>" }` almost everywhere.
+`exam_stats.go` is the lone outlier, returning `{ "error": true, "message":
+"..." }` via its file-local `fail()` helper — and that outlier shape is what the
+frontend's `ApiError` type actually declares. `src/lib/api/admin.ts` reads
+`result.error || result.message` to tolerate both. Do not assume one shape.
 
 A `401` from exam-stats saving is expected for logged-out users, so treat it as
 non-fatal rather than retrying.

@@ -31,7 +31,12 @@ cd server; go run ./cmd/api    # http://localhost:8081
 cd server; go mod tidy
 ```
 
-Services: `cognify-frontend` (4321), `cognify-api` (8081), `cognify-db` (5432). Production adds nginx under `--profile prod`.
+Services: `cognify-frontend` (4321), `cognify-api` (8081), `cognify-db` (5432).
+All three carry `profiles: [dev]`, so a bare `docker compose up` starts nothing —
+use `./restart.sh` or `make dev`, which pass `--profile dev`.
+
+This project is local-only. There is no production stack, no nginx, and no
+prod Docker target; `Dockerfile` is a single dev stage.
 
 There are no tests in this repo, neither Go nor frontend. Verify changes by running the stack.
 
@@ -162,8 +167,9 @@ JWT_EXPIRY                # no default; empty means the code's fallback
 CORS_ORIGINS=*
 ```
 
-Frontend: `PUBLIC_API_URL` only. Both `JWT_SECRET` and `CORS_ORIGINS` ship
-insecure defaults and must be set in production.
+Frontend: `PUBLIC_API_URL` only. `JWT_SECRET` and `CORS_ORIGINS` ship insecure
+defaults, which is fine for local-only use but would need setting if this ever
+leaves the machine.
 
 ## Admin CLI
 

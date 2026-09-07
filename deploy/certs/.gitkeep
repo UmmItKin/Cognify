@@ -1,8 +1,0 @@
-# Cloudflare Origin Certificates
-# Just for keeping a directory here.
-
-# Normally:
-#
-# deploy/certs/
-# ├── cert.pem    # Origin Certificate
-# └── key.pem     # Private Key

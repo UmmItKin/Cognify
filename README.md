@@ -34,7 +34,7 @@ Grok, Perplexity, Google Gemini
 ## Quick Start
 
 ```bash
-# Development (PostgreSQL + Go API + Astro)
+# Development (PostgreSQL + Go API + Astro). Local-only project.
 docker compose --profile dev up -d --build
 
 # Frontend: http://localhost:4321

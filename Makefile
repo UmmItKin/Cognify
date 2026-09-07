@@ -1,4 +1,4 @@
-.PHONY: dev prod down logs clean
+.PHONY: dev down logs clean
 
 # ============================================
 # 🚀 DEVELOPMENT - One command, everything runs
@@ -12,17 +12,10 @@ dev-bg:
 	docker compose --profile dev up --build -d
 
 # ============================================
-# 🏭 PRODUCTION
-# ============================================
-prod:
-	docker compose --profile prod up --build -d
-
-# ============================================
 # 🛑 STOP
 # ============================================
 down:
 	docker compose --profile dev down
-	docker compose --profile prod down
 
 # ============================================
 # 📋 LOGS
@@ -41,7 +34,6 @@ logs-db:
 # ============================================
 clean:
 	docker compose --profile dev down -v
-	docker compose --profile prod down -v
 
 # ============================================
 # 📦 LOCAL (without Docker)

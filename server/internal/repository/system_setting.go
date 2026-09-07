@@ -112,33 +112,6 @@ func (r *SystemSettingRepository) GetAll(ctx context.Context) ([]models.SystemSe
 	return settings, nil
 }
 
-// GetMultiple retrieves multiple settings by keys
-func (r *SystemSettingRepository) GetMultiple(ctx context.Context, keys []string) (map[string]string, error) {
-	if len(keys) == 0 {
-		return map[string]string{}, nil
-	}
-
-	// Build query with placeholders
-	query := "SELECT key, value FROM system_settings WHERE key = ANY($1)"
-
-	rows, err := r.db.QueryContext(ctx, query, keys)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	result := make(map[string]string)
-	for rows.Next() {
-		var key, value string
-		if err := rows.Scan(&key, &value); err != nil {
-			return nil, err
-		}
-		result[key] = value
-	}
-
-	return result, nil
-}
-
 // GetLLMConfig retrieves the LLM configuration for the active provider
 func (r *SystemSettingRepository) GetLLMConfig(ctx context.Context) (provider string, apiKey string, model string, baseURL string, err error) {
 	// Get active provider

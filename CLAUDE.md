@@ -86,7 +86,14 @@ Prompts are Markdown files in `src/prompts/`, imported with `?raw`.
 
 JWT in `localStorage` under `auth-token`, cached user under `auth-user`, exposed via `useAuth()` from `src/composables/use-auth.ts`. That composable is a module-level singleton rather than provide/inject, because each Astro island is its own Vue app and a provided value would need re-providing in every one. Three tiers: user, admin (`is_admin`), super admin (`is_super_admin`). An admin can grant admin to anyone but can only revoke from users they promoted, tracked by the `promoted_by` column. Only `scripts/admin_cli.py` can create a super admin. Registration requires an invite code; codes are bcrypt hashed, so the plaintext is shown once at creation and cannot be recovered.
 
-Backend errors come back as `{ "error": true, "message": "..." }`. A `401` from exam-stats saving is expected for logged-out users, so treat it as non-fatal rather than retrying.
+Backend errors come back as `{ "error": "<message>" }` in 102 of 111 handler
+responses. `exam_stats.go` is the outlier, returning `{ "error": true,
+"message": "..." }` — which is the shape the frontend's `ApiError` type actually
+declares. `src/lib/api/admin.ts` reads `result.error || result.message` to
+tolerate both. Do not assume one shape.
+
+A `401` from exam-stats saving is expected for logged-out users, so treat it as
+non-fatal rather than retrying.
 
 ### Things that have bitten this codebase before
 
@@ -152,12 +159,11 @@ ENV=development
 DATABASE_URL=postgres://cognify:cognify_secret@localhost:5432/cognify?sslmode=disable
 JWT_SECRET=dev-secret-change-in-production
 JWT_EXPIRY                # no default; empty means the code's fallback
-ENCRYPTION_KEY=dev-encryption-key-32-bytes!!
 CORS_ORIGINS=*
 ```
 
-Frontend: `PUBLIC_API_URL` only. All three of `JWT_SECRET`, `ENCRYPTION_KEY`
-and `CORS_ORIGINS` ship insecure defaults and must be set in production.
+Frontend: `PUBLIC_API_URL` only. Both `JWT_SECRET` and `CORS_ORIGINS` ship
+insecure defaults and must be set in production.
 
 ## Admin CLI
 

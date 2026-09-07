@@ -14,7 +14,6 @@ type Config struct {
 	DatabaseURL   string
 	JWTSecret     string
 	JWTExpiry     time.Duration
-	EncryptionKey string
 	CORSOrigins   string
 }
 
@@ -39,7 +38,6 @@ func Load() (*Config, error) {
 		DatabaseURL:   getEnv("DATABASE_URL", "postgres://cognify:cognify_secret@localhost:5432/cognify?sslmode=disable"),
 		JWTSecret:     getEnv("JWT_SECRET", "dev-secret-change-in-production"),
 		JWTExpiry:     expiry,
-		EncryptionKey: getEnv("ENCRYPTION_KEY", "dev-encryption-key-32-bytes!!"),
 		CORSOrigins:   getEnv("CORS_ORIGINS", "*"),
 	}, nil
 }

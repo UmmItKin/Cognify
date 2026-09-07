@@ -109,7 +109,6 @@ func (r *InviteCodeRepository) ValidateAndUse(ctx context.Context, tx pgx.Tx, co
 	if err != nil {
 		return "", err
 	}
-	defer rows.Close()
 
 	var matchedID string
 	var matchedMaxUses, matchedCurrentUses int
@@ -133,6 +132,13 @@ func (r *InviteCodeRepository) ValidateAndUse(ctx context.Context, tx pgx.Tx, co
 			matchedCurrentUses = currentUses
 			break
 		}
+	}
+
+	// Must close before the writes below: the rows hold the transaction's
+	// connection, and pgx fails any other query on it with "conn busy".
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return "", err
 	}
 
 	if matchedID == "" {

@@ -42,11 +42,10 @@ There are no tests in this repo, neither Go nor frontend. Verify changes by runn
 
 ### Two things that will bite you on day one
 
-- **The API container does not build.** `server/Dockerfile.dev:3` installs
-  `air@latest`, which now requires Go >= 1.26, while line 1 pins
-  `golang:1.25-alpine`. Pin air (`@v1.61.7`) or bump the base image. Until then
-  `./restart.sh --rebuild all` fails at the api stage; frontend and postgres
-  come up fine on their own.
+- **`air` is pinned in `server/Dockerfile.dev`, deliberately.** `air@latest`
+  requires Go >= 1.26 while the image is `golang:1.25-alpine`, so `@latest`
+  breaks the api build. Bump the pin and the base image together, never one
+  alone.
 - **Do not run `bun run build` while the frontend container is up.** It
   recreates `.astro/` as root, and the next local build dies with `EACCES` on
   `.astro/content.d.ts`. Stop the container first, or clear it with
@@ -109,6 +108,7 @@ non-fatal rather than retrying.
 - Keyboard shortcuts must bail out when `e.target` is an input, textarea, or contenteditable.
 - Model output and user text must carry `.preserve-case`, or the design system's lowercase chrome rule will mangle APA references and exam questions. See `design.md` § Case policy.
 - With `pgx.Batch`, consume every queued result in order and keep `RETURNING` columns aligned with `Scan()` destinations.
+- Open `pgx.Rows` hold their transaction's connection. Writing inside a `tx` while a `rows` from that same `tx` is still open fails with "conn busy", so call `rows.Close()` before the write instead of leaving it to `defer`. This silently broke every registration until 2026-09-07.
 
 ### Prompt hardening
 

@@ -1,6 +1,8 @@
 FROM golang:1.25-alpine
 WORKDIR /app
-RUN go install github.com/air-verse/air@latest
+# Pinned: air@latest now requires Go >= 1.26 and this image is on 1.25, so
+# @latest breaks the build. Bump both together if you upgrade.
+RUN go install github.com/air-verse/air@v1.63.0
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .

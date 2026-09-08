@@ -68,7 +68,7 @@ Composables live in `src/composables/` (`use-auth`, `use-document-processor`,
 
 Prompts are Markdown files in `src/prompts/`, imported with `?raw`.
 
-**Backend layout** is handler → repository → pgx pool, one file per domain in `server/internal/`. Routes are all registered in `server/cmd/api/main.go`, so read that first to see the API surface. Migrations in `server/internal/database/migrations/` are `go:embed`-ed and run in filename order on startup, so adding one means dropping in `NNN_name.up.sql` plus its `.down.sql` and restarting the API.
+**Backend layout** is handler → repository → pgx pool, one file per domain under `server/internal/handlers/` and `server/internal/repository/` (plus `models/`, `config/`, `database/`, `middleware/`). Routes are all registered in `server/cmd/api/main.go`, so read that first to see the API surface. Migrations in `server/internal/database/migrations/` are `go:embed`-ed and run in filename order on startup, so adding one means dropping in `NNN_name.up.sql` plus its `.down.sql` and restarting the API.
 
 `src/lib/api/base.ts` resolves the API URL: `PUBLIC_API_URL` if set, otherwise `<current-host>:8081` when not on localhost.
 

@@ -5,6 +5,14 @@
     "theme": "lumen",
     "macrostructure": "existing layout (preserved)",
     "enrichment": "none",
+    "brief": "Replace Geist with self-hosted DM Sans, use regular body weight, retain JetBrains Mono for code and labels."
+  },
+  {
+    "date": "2026-10-05",
+    "scope": "app",
+    "theme": "lumen",
+    "macrostructure": "existing layout (preserved)",
+    "enrichment": "none",
     "brief": "Refine charcoal surface hierarchy, soften iris saturation, brighten secondary text, and harmonize semantic/chart colours."
   },
   {

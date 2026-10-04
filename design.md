@@ -91,13 +91,12 @@ casually — reach for outline or ghost first.
 Two families, self-hosted via `@fontsource` so the Docker build stays
 offline-capable and nothing render-blocks on a third-party CDN.
 
-- **Display**: Geist Variable 600.
-- **Body**: Geist Variable 350 (the 50-unit reduction `color.md` prescribes to
-  offset the optical weight of light-on-dark).
+- **Display**: DM Sans Variable 600.
+- **Body**: DM Sans Variable 400.
 - **Mono / labels**: JetBrains Mono Variable 400–500.
 - Display tracking: `-0.02em`. Label tracking: `0.10em`.
 
-Hierarchy comes from a **250-unit weight gap inside one family**, not from a
+Hierarchy comes from a **200-unit weight gap inside one family**, not from a
 second typeface. Lumen's spec calls for Instrument Serif; it was tried and
 rejected — a classical serif fights a dense, control-heavy app UI. Documented
 deviation.
@@ -193,7 +192,7 @@ Motion-cut project: no animation library is installed and none is being added.
 Recorded so a future audit does not read these as drift:
 
 1. **Case policy amended** — see above. Academic content correctness wins.
-0. **Iris accent instead of molten brass, and Geist instead of Instrument
+0. **Iris accent instead of molten brass, and DM Sans instead of Instrument
    Serif.** Both of Lumen's canonical picks were tried and rejected in review:
    the brass read as plain orange against this canvas, and the serif fought the
    app's density. See § Theme and § Typography.
@@ -253,3 +252,10 @@ Secondary text rises to 76 percent lightness; headings use a softer 95 percent
 white. Status colours are restrained sage, amber, and coral, reserved for
 meaning. Background emission is 2.5 percent; blueprint lines are 1.2 percent.
 Chart categories alias the semantic tokens to keep their colours consistent.
+
+### Typography refinement
+
+DM Sans replaces Geist for interface and display typography, self-hosted via
+Fontsource. Body uses weight 400; headings use 600. JetBrains Mono remains for
+code and labels. The rounded letterforms soften the dark interface while
+keeping controls and longer text readable. Printed exam typography is unchanged.

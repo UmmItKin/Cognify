@@ -88,18 +88,18 @@ casually — reach for outline or ghost first.
 
 ## Typography
 
-Two families, self-hosted via `@fontsource` so the Docker build stays
+Three families, self-hosted via `@fontsource` so the Docker build stays
 offline-capable and nothing render-blocks on a third-party CDN.
 
 - **Display**: DM Sans Variable 600.
-- **Body**: DM Sans Variable 400.
+- **Body / controls**: Source Sans 3 Variable 400, with real italic for body emphasis.
 - **Mono / labels**: JetBrains Mono Variable 400–500.
 - Display tracking: `-0.02em`. Label tracking: `0.10em`.
 
-Hierarchy comes from a **200-unit weight gap inside one family**, not from a
-second typeface. Lumen's spec calls for Instrument Serif; it was tried and
-rejected — a classical serif fights a dense, control-heavy app UI. Documented
-deviation.
+Hierarchy pairs DM Sans 600 headings with Source Sans 3 400 body text and
+controls. JetBrains Mono is reserved for technical labels and code. Source Sans
+3 is Adobe's UI-oriented type family; its quieter body voice balances DM Sans's
+geometric headings. All fonts are self-hosted through Fontsource.
 
 ```
 --text-xs   0.75rem     --text-lg   1.5625rem
@@ -259,3 +259,11 @@ DM Sans replaces Geist for interface and display typography, self-hosted via
 Fontsource. Body uses weight 400; headings use 600. JetBrains Mono remains for
 code and labels. The rounded letterforms soften the dark interface while
 keeping controls and longer text readable. Printed exam typography is unchanged.
+
+### Researched type pairing
+
+Source Sans 3 replaces DM Sans for body copy and controls. DM Sans remains the
+display face at weight 600. Load real Source Sans 3 italics for prose emphasis;
+headings stay roman. Selection source: https://github.com/adobe-fonts/source-sans
+(Adobe describes this family as designed for UI environments). JetBrains Mono
+continues to serve code and technical labels.

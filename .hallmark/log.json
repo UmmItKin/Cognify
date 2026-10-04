@@ -5,6 +5,14 @@
     "theme": "lumen",
     "macrostructure": "existing layout (preserved)",
     "enrichment": "none",
+    "brief": "Research Adobe Source Sans 3 and pair it for reading/controls with DM Sans display headings; self-host normal and italic fonts."
+  },
+  {
+    "date": "2026-10-05",
+    "scope": "app",
+    "theme": "lumen",
+    "macrostructure": "existing layout (preserved)",
+    "enrichment": "none",
     "brief": "Replace Geist with self-hosted DM Sans, use regular body weight, retain JetBrains Mono for code and labels."
   },
   {

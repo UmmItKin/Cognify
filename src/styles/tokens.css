@@ -79,15 +79,14 @@
   --color-cat-5: oklch(72% 0.13 205);
 
   /* ---- Type -----------------------------------------------------------
-   * One family. Hierarchy comes from a 200-unit weight gap, not from a
-   * second typeface — which is what keeps a dense app UI legible. Mono is
-   * the second family and is reserved for labels and numerals.
+   * DM Sans carries headings; Source Sans 3 carries reading and controls.
+   * JetBrains Mono is reserved for code, labels, and numerals.
    */
   --font-display: "DM Sans Variable", "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "DM Sans Variable", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Source Sans 3 Variable", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
 
-  /* Regular body weight keeps DM Sans legible at dense UI sizes. */
+  /* Regular body weight keeps Source Sans 3 legible at dense UI sizes. */
   --weight-body: 400;
   --weight-medium: 500;
   --weight-display: 600;

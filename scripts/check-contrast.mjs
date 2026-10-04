@@ -29,16 +29,22 @@ const ratio = (A, B) => {
   const [hi, lo] = a > b ? [a, b] : [b, a]
   return (hi + 0.05) / (lo + 0.05)
 }
-const T = {
-  paper: [0.13, 0.014, 265], paper2: [0.17, 0.016, 265], paper3: [0.21, 0.016, 265],
-  rule: [0.28, 0.014, 265], rule2: [0.36, 0.014, 265],
-  neutral: [0.60, 0.01, 265], muted: [0.72, 0.008, 264],
-  ink2: [0.86, 0.008, 264], ink: [0.96, 0.006, 262],
-  accent: [0.70, 0.16, 275], accentInk: [0.16, 0.02, 275],
-  success: [0.74, 0.15, 150], successInk: [0.15, 0.03, 150],
-  warning: [0.82, 0.13, 85], warningInk: [0.16, 0.03, 85],
-  danger: [0.66, 0.19, 25], dangerInk: [0.16, 0.03, 25],
+const css = await Bun.file(new URL("../src/styles/tokens.css", import.meta.url)).text()
+const tokenNames = {
+  paper: "paper", paper2: "paper-2", paper3: "paper-3",
+  rule: "rule", rule2: "rule-2", neutral: "neutral", muted: "muted",
+  ink2: "ink-2", ink: "ink", accent: "accent", accentInk: "accent-ink",
+  success: "success", successInk: "success-ink",
+  warning: "warning", warningInk: "warning-ink",
+  danger: "danger", dangerInk: "danger-ink",
 }
+const T = Object.fromEntries(Object.entries(tokenNames).map(([key, name]) => {
+  const declaration = css.match(new RegExp(`--color-${name}:\\s*oklch\\(([^)]+)\\)`))
+  if (!declaration) throw new Error(`Missing OKLCH token: --color-${name}`)
+  const [lightness, chroma, hue] = declaration[1].trim().split(/\s+/)
+  return [key, [parseFloat(lightness) / (lightness.endsWith("%") ? 100 : 1), Number(chroma), Number(hue)]]
+}))
+
 const checks = [
   ["ink-2 on paper", "ink2", "paper", 4.5, "body text"],
   ["ink on paper", "ink", "paper", 4.5, "headings"],

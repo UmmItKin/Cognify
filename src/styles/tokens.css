@@ -13,16 +13,15 @@
    * Every neutral carries the 265 anchor's chroma. Flat grey (chroma 0) is
    * banned; it is what made the outgoing stock palette read as a default.
    */
-  --color-paper: oklch(13% 0.014 265);
-  --color-paper-2: oklch(17% 0.016 265);
-  --color-paper-3: oklch(21% 0.016 265);
+  --color-paper: oklch(20% 0.014 265);
+  --color-paper-2: oklch(25% 0.016 265);
+  --color-paper-3: oklch(29% 0.016 265);
 
-  --color-rule: oklch(28% 0.014 265);
-  --color-rule-2: oklch(36% 0.014 265);
+  --color-rule: oklch(35% 0.014 265);
+  --color-rule-2: oklch(43% 0.014 265);
 
-  /* 60%, not the 56% the palette recipe suggests: at 56% this fails the 4.5:1
-     placeholder floor against paper-2 (4.11:1). 60% clears it at 4.84:1. */
-  --color-neutral: oklch(60% 0.01 265);
+  /* Placeholder lightness compensates for the brighter elevated surfaces. */
+  --color-neutral: oklch(66% 0.01 265);
   --color-muted: oklch(72% 0.008 264);
   --color-ink-2: oklch(86% 0.008 264);
   --color-ink: oklch(96% 0.006 262);
@@ -46,7 +45,7 @@
   /* Hover state of the inner emission. Capped at 12%: past that the card
      reads accent-tinted rather than lit from within. */
   --color-paper-emit-hover: oklch(70% 0.16 275 / 0.12);
-  --rule-blueprint: oklch(96% 0.006 262 / 0.04);
+  --rule-blueprint: oklch(96% 0.006 262 / 0.018);
 
   /* ---- Semantic ------------------------------------------------------
    * These carry meaning, not decoration, so they are the only chromatic
@@ -97,15 +96,15 @@
   --tracking-display: -0.02em;
   --tracking-micro: 0.1em;
 
-  --text-xs: 0.64rem;
-  --text-sm: 0.8rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-md: 1.25rem;
   --text-lg: 1.5625rem;
   --text-xl: 1.9531rem;
   --text-2xl: 2.4414rem;
   --text-3xl: 3.0518rem;
-  --text-display: clamp(2.5rem, 4.5vw + 1rem, 4.5rem);
+  --text-display: clamp(2.25rem, 3vw + 1rem, 3.5rem);
 
   /* ---- Space (4pt) ---------------------------------------------------- */
   --space-3xs: 0.25rem;

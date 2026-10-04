@@ -260,3 +260,16 @@
     transform: none;
   }
 }
+
+/* Hallmark restraint pass: surface feedback without decorative movement. */
+.lit {
+  transition: none;
+}
+
+.lit:hover {
+  transform: none;
+}
+
+.animate-bounce-subtle {
+  animation: none;
+}

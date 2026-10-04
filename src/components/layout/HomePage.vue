@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Sparkles } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
 import Accordion from "@/components/ui/Accordion.vue"
 import AccordionItem from "@/components/ui/AccordionItem.vue"
@@ -45,33 +44,28 @@ const faqs = [
 
 <template>
   <div class="flex flex-col items-center px-4 py-8">
-    <div class="text-center space-y-6 animate-fade-in mb-12">
-      <div class="flex items-center justify-center gap-2 mb-4">
-        <Sparkles class="size-8 text-primary animate-pulse" />
-      </div>
-
-      <h1 class="text-4xl md:text-5xl font-bold tracking-tight animate-slide-up">
-        Welcome to
-        <!-- Solid accent, not a gradient: gradient text is banned in every genre
-             (slop-test gate 2) and was the loudest AI tell on the page. -->
-        <span class="text-primary">Cognify</span>
+    <div class="text-center space-y-6 mb-12">
+      <h1 class="text-4xl md:text-5xl font-semibold tracking-tight">
+        Study with Cognify
       </h1>
 
       <p class="text-xl text-muted-foreground max-w-2xl mx-auto">
-        The all-in-one AI platform for smarter learning, productivity, and creativity.
+        Process documents, build flashcards, and practise with exam papers.
       </p>
 
       <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-        <Button size="lg" variant="outline" class="min-w-[180px] rounded-full">
-          See features
+        <Button as-child size="lg" variant="outline" class="min-w-[180px]">
+          <a href="/document">Document tools</a>
         </Button>
-        <Button size="lg" class="min-w-[180px] rounded-full">Start Learning</Button>
+        <Button as-child size="lg" class="min-w-[180px]">
+          <a href="/flashcard">Build flashcards</a>
+        </Button>
       </div>
     </div>
 
     <div class="flex flex-col items-center gap-8 w-full max-w-5xl">
       <div class="text-center">
-        <h2 class="text-2xl font-bold sm:text-3xl">Simple, Transparent Pricing</h2>
+        <h2 class="text-2xl font-semibold sm:text-3xl">Plans and pricing</h2>
         <p class="mt-2 text-muted-foreground">Choose the plan that fits your needs</p>
       </div>
 
@@ -84,8 +78,8 @@ const faqs = [
 
     <div class="flex flex-col items-center gap-8 w-full max-w-3xl mt-16">
       <div class="text-center">
-        <h2 class="text-2xl font-bold sm:text-3xl">Frequently Asked Questions</h2>
-        <p class="mt-2 text-muted-foreground">Got questions? We've got answers.</p>
+        <h2 class="text-2xl font-semibold sm:text-3xl">Frequently Asked Questions</h2>
+        <p class="mt-2 text-muted-foreground">Learn about access, providers, and account settings.</p>
       </div>
 
       <Accordion type="single" collapsible class="w-full">
@@ -97,3 +91,12 @@ const faqs = [
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Hallmark · macrostructure: existing app layout · genre: atmospheric
+ * design-system: design.md · pre-emit critique: P4 H4 E4 S4 R5 V3
+ */
+h1 {
+  font-size: var(--text-display);
+}
+</style>

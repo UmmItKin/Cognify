@@ -29,21 +29,21 @@ const priceFor = (plan: (typeof PLANS)[number]) =>
 
 const toggleClass = (active: boolean) =>
   cn(
-    "flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors",
-    active ? "bg-background text-foreground shadow" : "text-muted-foreground hover:text-foreground"
+    "flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium",
+    active ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground active:bg-secondary"
   )
 </script>
 
 <template>
-  <div class="flex items-center gap-1 rounded-full bg-muted p-1">
-    <button :class="toggleClass(billingCycle === 'monthly')" @click="billingCycle = 'monthly'">
+  <div class="flex flex-wrap justify-center items-center gap-1 rounded-md border bg-muted p-1">
+    <button :aria-pressed="billingCycle === 'monthly'" :class="toggleClass(billingCycle === 'monthly')" @click="billingCycle = 'monthly'">
       Pay Monthly
     </button>
-    <button :class="toggleClass(billingCycle === 'yearly')" @click="billingCycle = 'yearly'">
+    <button :aria-pressed="billingCycle === 'yearly'" :class="toggleClass(billingCycle === 'yearly')" @click="billingCycle = 'yearly'">
       Pay Yearly
       <span
         v-if="discount > 0"
-        class="rounded-full bg-success/20 px-2 py-0.5 text-xs font-semibold text-success"
+        class="rounded-md bg-success/20 px-2 py-0.5 text-xs font-semibold text-success"
       >
         Save {{ discount }}%
       </span>
@@ -56,40 +56,34 @@ const toggleClass = (active: boolean) =>
       :key="plan.id"
       :class="
         cn(
-          'relative flex flex-col rounded-2xl border bg-card p-6',
-          plan.id === currentPlanId && 'ring-2 ring-success',
-          plan.popular && plan.id !== currentPlanId && 'ring-2 ring-primary'
+          'relative flex min-w-0 flex-col rounded-md border bg-card p-6',
+          plan.popular && plan.id !== currentPlanId && 'border-primary/60'
         )
       "
     >
       <span
         v-if="plan.id === currentPlanId"
-        class="absolute -top-3 right-4 rounded-full bg-success px-3 py-1 text-xs font-semibold text-success-ink"
+        class="absolute -top-3 right-4 rounded-md border bg-card px-3 py-1 text-xs font-medium text-muted-foreground"
       >
         Current Plan
       </span>
       <span
         v-else-if="plan.badge"
-        :class="
-          cn(
-            'absolute -top-3 right-4 rounded-full px-3 py-1 text-xs font-semibold text-primary-foreground',
-            plan.badgeColor || 'bg-primary'
-          )
-        "
+        class="absolute -top-3 right-4 rounded-md border border-primary/60 bg-card px-3 py-1 text-xs font-medium text-primary"
       >
         {{ plan.badge }}
       </span>
 
       <div class="mb-4">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <h2 class="text-lg font-semibold">{{ plan.name }}</h2>
           <span class="text-xs text-muted-foreground">
             Billed {{ billingCycle === "yearly" ? "Annually" : "Monthly" }}
           </span>
         </div>
 
-        <div class="mt-2 flex items-baseline gap-1">
-          <span class="text-4xl font-bold">
+        <div class="mt-2 flex flex-wrap items-baseline gap-1">
+          <span class="text-4xl font-semibold tracking-tight">
             {{ plan.currency }}{{ priceFor(plan) === 0 ? "0" : priceFor(plan).toFixed(2) }}
           </span>
           <span class="text-muted-foreground">/ {{ plan.period }}</span>
@@ -107,7 +101,7 @@ const toggleClass = (active: boolean) =>
           :key="idx"
           class="flex items-start gap-2 text-sm"
         >
-          <Check class="mt-0.5 h-4 w-4 shrink-0 text-success" />
+          <Check class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
           <span>
             {{ feature.text }}
             <strong v-if="feature.highlight" class="font-semibold">{{ feature.highlight }}</strong>
@@ -118,7 +112,7 @@ const toggleClass = (active: boolean) =>
       <Button
         :variant="plan.id === currentPlanId ? 'outline' : plan.ctaVariant"
         :disabled="plan.id === currentPlanId"
-        :class="cn('w-full', plan.id === currentPlanId && 'border-success text-success')"
+        :class="cn('w-full', plan.id === currentPlanId && 'text-muted-foreground')"
       >
         {{ plan.id === currentPlanId ? "Current Plan" : plan.cta }}
       </Button>

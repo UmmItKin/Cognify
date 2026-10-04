@@ -42,12 +42,12 @@ at this canvas lightness it renders plainly orange, and it fought the 69
 hardcoded greens already in the app. The iris drop is a documented deviation.
 
 ```
---color-paper        oklch(13% 0.014 265)   canvas
---color-paper-2      oklch(17% 0.016 265)   cards, popovers, sidebar
---color-paper-3      oklch(21% 0.016 265)   hover surfaces, secondary buttons
---color-rule         oklch(28% 0.014 265)   hairline borders, inputs
---color-rule-2       oklch(36% 0.014 265)   emphasised hairline
---color-neutral      oklch(60% 0.010 265)   disabled, placeholder
+--color-paper        oklch(20% 0.014 265)   canvas
+--color-paper-2      oklch(25% 0.016 265)   cards, popovers, sidebar
+--color-paper-3      oklch(29% 0.016 265)   hover surfaces, secondary buttons
+--color-rule         oklch(35% 0.014 265)   hairline borders, inputs
+--color-rule-2       oklch(43% 0.014 265)   emphasised hairline
+--color-neutral      oklch(66% 0.010 265)   disabled, placeholder
 --color-muted        oklch(72% 0.008 264)   secondary text
 --color-ink-2        oklch(86% 0.008 264)   body text
 --color-ink          oklch(96% 0.006 262)   headings
@@ -57,7 +57,7 @@ hardcoded greens already in the app. The iris drop is a documented deviation.
 --color-warning      oklch(82% 0.13   85)   hints, warnings
 --color-danger       oklch(66% 0.19   25)   wrong answers, destructive
 --color-focus        oklch(70% 0.16  275)   = accent
---rule-blueprint     oklch(96% 0.006 262 / 0.04)
+--rule-blueprint     oklch(96% 0.006 262 / 0.018)
 ```
 
 Each semantic colour ships three variants: base, `-ink` (text drawn on a filled
@@ -76,7 +76,7 @@ badges already carry crown and shield icons to distinguish themselves.
 **Do not reintroduce a raw palette class.** `bg-green-500` is a regression;
 use `bg-success`, and `bg-success/15` for a tint.
 
-Elevation is **lighter, not darker**: paper → paper-2 → paper-3 adds ~4 % L per
+Elevation is **lighter, not darker**: paper → paper-2 → paper-3 adds 4–5 % L per
 level, per the dark-mode recipe in `color.md`.
 
 ### Accent budget
@@ -103,11 +103,11 @@ rejected — a classical serif fights a dense, control-heavy app UI. Documented
 deviation.
 
 ```
---text-xs   0.64rem     --text-lg   1.5625rem
---text-sm   0.8rem      --text-xl   1.9531rem
+--text-xs   0.75rem     --text-lg   1.5625rem
+--text-sm   0.875rem      --text-xl   1.9531rem
 --text-base 1rem        --text-2xl  2.4414rem
 --text-md   1.25rem     --text-3xl  3.0518rem
---text-display  clamp(2.5rem, 4.5vw + 1rem, 4.5rem)
+--text-display  clamp(2.25rem, 3vw + 1rem, 3.5rem)
 ```
 
 ### Case policy — amended from stock Lumen
@@ -141,7 +141,8 @@ Motion-cut project: no animation library is installed and none is being added.
   cubic-bezier(0.32, 0.72, 0, 1)`
 - Durations: `--dur-short: 220ms`, `--dur-mid: 320ms`
 - Reveal pattern: **fade only**. No slide, no bounce — the genre's rule.
-- Cards lift `translateY(-4px)` with an inner-glow brighten on hover, 220 ms.
+- Cards stay stationary on hover; border and inner-glow changes are immediate.
+- Decorative pulse and bounce motion is omitted.
 - `prefers-reduced-motion: reduce` collapses everything to the final state.
 - Animate `transform` and `opacity` only. Never layout properties.
 
@@ -166,7 +167,7 @@ Motion-cut project: no animation library is installed and none is being added.
 ## Per-page allowances
 
 - App pages MUST NOT use enrichment — function carries the page.
-- The blueprint grid (48 px, 4 % opacity) is permitted as a **page background**
+- The blueprint grid (48 px, 1.8 % opacity) is permitted as a **page background**
   on all routes. It is a background treatment, not layout.
 - Mono eyebrows are permitted above existing section headings, stacked
   vertically (tag above, heading directly beneath). The tag-left/heading-right
@@ -185,7 +186,7 @@ Motion-cut project: no animation library is installed and none is being added.
 ## What pages MAY differ on
 
 - Which mono eyebrow labels appear.
-- Density of the blueprint grid within the permitted 4 % ceiling.
+- Density of the blueprint grid within the permitted 1.8 % ceiling.
 
 ## Known deviations from stock Lumen
 
@@ -233,3 +234,12 @@ changes. The mapping:
 | `--ring` | `focus` | iris |
 | `--sidebar` | `paper-2` | kept elevated, matching the outgoing spatial read |
 | `--radius` | `0.375rem` | down from 0.625rem |
+
+## UI refinement — October 2026
+
+Canvas and elevated surfaces use 20 / 25 / 29 percent OKLCH lightness for
+clearer separation during prolonged reading. Blueprint lines are reduced to
+1.8 percent opacity. Small text has a 12px floor; secondary text uses 14px.
+Marketing display type caps at 3.5rem, with weight 600. Pricing cards use
+neutral current-plan badges and a single iris border for the recommended plan;
+green is reserved for success feedback and the billing discount.

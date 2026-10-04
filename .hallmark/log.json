@@ -2,6 +2,14 @@
   {
     "date": "2026-10-05",
     "scope": "app",
+    "theme": "lumen",
+    "macrostructure": "existing layout (preserved)",
+    "enrichment": "none",
+    "brief": "Refine charcoal surface hierarchy, soften iris saturation, brighten secondary text, and harmonize semantic/chart colours."
+  },
+  {
+    "date": "2026-10-05",
+    "scope": "app",
     "macrostructure": "existing layout (preserved)",
     "theme": "lumen",
     "enrichment": "none",

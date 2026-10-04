@@ -42,22 +42,22 @@ at this canvas lightness it renders plainly orange, and it fought the 69
 hardcoded greens already in the app. The iris drop is a documented deviation.
 
 ```
---color-paper        oklch(20% 0.014 265)   canvas
---color-paper-2      oklch(25% 0.016 265)   cards, popovers, sidebar
---color-paper-3      oklch(29% 0.016 265)   hover surfaces, secondary buttons
---color-rule         oklch(35% 0.014 265)   hairline borders, inputs
---color-rule-2       oklch(43% 0.014 265)   emphasised hairline
---color-neutral      oklch(66% 0.010 265)   disabled, placeholder
---color-muted        oklch(72% 0.008 264)   secondary text
---color-ink-2        oklch(86% 0.008 264)   body text
---color-ink          oklch(96% 0.006 262)   headings
---color-accent       oklch(70% 0.16  275)   iris
---color-accent-ink   oklch(16% 0.02  275)   text on iris
---color-success      oklch(74% 0.15  150)   correct answers
---color-warning      oklch(82% 0.13   85)   hints, warnings
---color-danger       oklch(66% 0.19   25)   wrong answers, destructive
---color-focus        oklch(70% 0.16  275)   = accent
---rule-blueprint     oklch(96% 0.006 262 / 0.018)
+--color-paper        oklch(22% 0.010 265)   canvas
+--color-paper-2      oklch(27% 0.012 265)   cards, popovers, sidebar
+--color-paper-3      oklch(31% 0.014 265)   hover surfaces, secondary buttons
+--color-rule         oklch(37% 0.012 265)   hairline borders, inputs
+--color-rule-2       oklch(46% 0.014 265)   emphasised hairline
+--color-neutral      oklch(68% 0.010 265)   disabled, placeholder
+--color-muted        oklch(76% 0.010 264)   secondary text
+--color-ink-2        oklch(88% 0.008 264)   body text
+--color-ink          oklch(95% 0.006 262)   headings
+--color-accent       oklch(74% 0.115 275)   iris
+--color-accent-ink   oklch(19% 0.022 275)   text on iris
+--color-success      oklch(76% 0.115 155)   correct answers
+--color-warning      oklch(83% 0.115 85)   hints, warnings
+--color-danger       oklch(71% 0.155 25)   wrong answers, destructive
+--color-focus        oklch(74% 0.115 275)   = accent
+--rule-blueprint     oklch(95% 0.006 262 / 0.012)
 ```
 
 Each semantic colour ships three variants: base, `-ink` (text drawn on a filled
@@ -167,7 +167,7 @@ Motion-cut project: no animation library is installed and none is being added.
 ## Per-page allowances
 
 - App pages MUST NOT use enrichment — function carries the page.
-- The blueprint grid (48 px, 1.8 % opacity) is permitted as a **page background**
+- The blueprint grid (48 px, 1.2 % opacity) is permitted as a **page background**
   on all routes. It is a background treatment, not layout.
 - Mono eyebrows are permitted above existing section headings, stacked
   vertically (tag above, heading directly beneath). The tag-left/heading-right
@@ -186,7 +186,7 @@ Motion-cut project: no animation library is installed and none is being added.
 ## What pages MAY differ on
 
 - Which mono eyebrow labels appear.
-- Density of the blueprint grid within the permitted 1.8 % ceiling.
+- Density of the blueprint grid within the permitted 1.2 % ceiling.
 
 ## Known deviations from stock Lumen
 
@@ -237,9 +237,19 @@ changes. The mapping:
 
 ## UI refinement — October 2026
 
-Canvas and elevated surfaces use 20 / 25 / 29 percent OKLCH lightness for
+Canvas and elevated surfaces use 22 / 27 / 31 percent OKLCH lightness for
 clearer separation during prolonged reading. Blueprint lines are reduced to
-1.8 percent opacity. Small text has a 12px floor; secondary text uses 14px.
+1.2 percent opacity. Small text has a 12px floor; secondary text uses 14px.
 Marketing display type caps at 3.5rem, with weight 600. Pricing cards use
 neutral current-plan badges and a single iris border for the recommended plan;
 green is reserved for success feedback and the billing discount.
+
+### Colour refinement
+
+Use low-chroma charcoal surfaces (22 / 27 / 31 percent lightness) to establish
+canvas, panel, and hover depth. Iris uses 0.115 chroma at 74 percent lightness:
+clear enough for action labels, softer than the previous electric violet.
+Secondary text rises to 76 percent lightness; headings use a softer 95 percent
+white. Status colours are restrained sage, amber, and coral, reserved for
+meaning. Background emission is 2.5 percent; blueprint lines are 1.2 percent.
+Chart categories alias the semantic tokens to keep their colours consistent.

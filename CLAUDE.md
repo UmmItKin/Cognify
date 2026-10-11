@@ -1,10 +1,10 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides shared guidance for coding agents working in this repository.
 
 ## Commands
 
-Shell is Nushell. Chain with `;`, not `&&`.
+Use syntax supported by the active shell; check the session environment rather than assuming Nushell.
 
 ```bash
 # Full stack (Postgres + Go API + Astro), the normal way to develop

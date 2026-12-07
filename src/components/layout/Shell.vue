@@ -117,7 +117,7 @@ const navPillClass = (active: boolean) =>
     </div>
 
     <header class="sticky top-0 z-40 h-16 w-full border-b bg-card">
-      <div class="mx-auto flex h-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div class="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <div class="flex items-center gap-6">
           <a href="/" class="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
             <img src="/favicon.svg" alt="Cognify" class="size-7 rounded-md" />
@@ -213,7 +213,7 @@ const navPillClass = (active: boolean) =>
       </div>
     </header>
 
-    <main class="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
+    <main class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
       <slot />
     </main>
 

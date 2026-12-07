@@ -173,7 +173,7 @@ async function handleCheck() {
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div class="lg:col-span-5 flex flex-col gap-4 min-w-0">
-        <div class="rounded-3xl bg-card p-5 space-y-3 max-h-[540px] overflow-y-auto">
+        <div class="rounded-3xl bg-card p-5 space-y-3 max-h-[calc(100vh-15rem)] overflow-y-auto">
           <div class="flex items-center justify-between">
             <h2 class="text-base font-semibold text-foreground">
               {{ fileName || "Problem Specification" }}
@@ -246,7 +246,7 @@ async function handleCheck() {
           <span class="font-medium text-foreground">solution.mjs</span>
           <span class="font-mono">VS Code · Node.js</span>
         </div>
-        <div class="h-[540px] w-full">
+        <div class="h-[calc(100vh-15rem)] min-h-[560px] w-full">
           <VueMonacoEditor
             v-model:value="code"
             language="javascript"
@@ -255,6 +255,7 @@ async function handleCheck() {
               minimap: { enabled: false },
               fontSize: 14,
               tabSize: 2,
+              wordWrap: 'on',
               automaticLayout: true,
               scrollBeyondLastLine: false,
               padding: { top: 14, bottom: 14 },

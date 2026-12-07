@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 )
 
 // Client manages a local `agy acp` subprocess over stdio JSON-RPC.
@@ -135,6 +136,7 @@ func (c *Client) PromptStream(ctx context.Context, systemPrompt, userContent str
 
 	var out strings.Builder
 	lastStage := ""
+	var lastGenEmit time.Time
 	for {
 		msg, err := c.readMessageLocked(ctx)
 		if err != nil {
@@ -163,12 +165,16 @@ func (c *Client) PromptStream(ctx context.Context, systemPrompt, userContent str
 				case "agent_message_chunk":
 					if params.Update.Content.Type == "text" {
 						out.WriteString(params.Update.Content.Text)
-						lastStage = "generating"
-						emit(ProgressEvent{
-							Stage:   "generating",
-							Message: "Generating response...",
-							Chars:   out.Len(),
-						})
+						now := time.Now()
+						if lastStage != "generating" || now.Sub(lastGenEmit) >= 120*time.Millisecond {
+							lastStage = "generating"
+							lastGenEmit = now
+							emit(ProgressEvent{
+								Stage:   "generating",
+								Message: "Generating response...",
+								Chars:   out.Len(),
+							})
+						}
 					}
 				}
 			}

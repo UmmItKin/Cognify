@@ -128,10 +128,11 @@ function scheduleSave() {
     } catch {
       syncState.value = "idle"
     }
-  }, 600)
+  }, 1200)
 }
 
-watch([sources, messages, selectedLangId, code, guideCount], scheduleSave, { deep: true })
+watch(sources, scheduleSave, { deep: true })
+watch([() => messages.value.length, selectedLangId, code, guideCount], scheduleSave)
 
 onMounted(async () => {
   const syncTheme = () => {

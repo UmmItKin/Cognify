@@ -7,6 +7,7 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/linux"
 
 	"github.com/UmmItKin/cognify/internal/store"
 )
@@ -34,6 +35,10 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 28, G: 28, B: 30, A: 1},
 		OnStartup:        app.startup,
 		OnShutdown:       app.shutdown,
+		Linux: &linux.Options{
+			WebviewGpuPolicy: linux.WebviewGpuPolicyAlways,
+			ProgramName:      "cognify",
+		},
 		Bind: []interface{}{
 			app,
 		},

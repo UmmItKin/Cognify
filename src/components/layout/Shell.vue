@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue"
-import { LogOut, Settings } from "lucide-vue-next"
+import { LogOut, Moon, Settings, Sun } from "lucide-vue-next"
 import { Toaster } from "vue-sonner"
 import "vue-sonner/style.css"
 import { cn } from "@/lib/utils"
@@ -24,6 +24,13 @@ const {
 } = useTopLoader()
 
 const accountMenuOpen = ref(false)
+const isDark = ref(false)
+
+function toggleTheme() {
+  isDark.value = !isDark.value
+  document.documentElement.classList.toggle("dark", isDark.value)
+  localStorage.setItem("theme", isDark.value ? "dark" : "light")
+}
 
 const displayName = computed(() => user.value?.display_name || user.value?.email || "")
 
@@ -62,6 +69,7 @@ function onPageLoad() {
 }
 
 onMounted(() => {
+  isDark.value = document.documentElement.classList.contains("dark")
   window.addEventListener("keydown", onKeydown)
   document.addEventListener("astro:before-preparation", onBeforePrep)
   document.addEventListener("astro:page-load", onPageLoad)
@@ -128,7 +136,19 @@ const navPillClass = (active: boolean) =>
           </nav>
         </div>
 
-        <div v-if="isAuthenticated && user" class="relative">
+        <div class="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            class="size-9 rounded-full"
+            :title="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+            @click="toggleTheme"
+          >
+            <Sun v-if="isDark" class="size-4" />
+            <Moon v-else class="size-4" />
+          </Button>
+
+          <div v-if="isAuthenticated && user" class="relative">
           <button
             type="button"
             class="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground ring-2 ring-transparent hover:ring-primary/25 transition-all cursor-pointer"
@@ -189,6 +209,7 @@ const navPillClass = (active: boolean) =>
             <a href="/login">Sign in</a>
           </Button>
         </div>
+        </div>
       </div>
     </header>
 
@@ -198,6 +219,6 @@ const navPillClass = (active: boolean) =>
 
     <Footer />
 
-    <Toaster position="bottom-right" rich-colors theme="light" />
+    <Toaster position="bottom-right" rich-colors :theme="isDark ? 'dark' : 'light'" />
   </div>
 </template>

@@ -48,10 +48,6 @@
   --color-cat-4: var(--color-danger);
   --color-cat-5: oklch(48% 0.13 320);
 
-  /* ---- Type -----------------------------------------------------------
-   * DM Sans carries headings; Source Sans 3 carries reading and controls.
-   * JetBrains Mono is reserved for code, labels, and numerals.
-   */
   --font-display: "DM Sans Variable", "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Source Sans 3 Variable", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
@@ -99,4 +95,40 @@
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-short: 220ms;
   --dur-mid: 320ms;
+}
+
+:root.dark {
+  --color-paper: oklch(18% 0.004 240);
+  --color-paper-2: oklch(23% 0.005 240);
+  --color-paper-3: oklch(28% 0.006 240);
+
+  --color-rule: oklch(32% 0.006 240);
+  --color-rule-2: oklch(42% 0.008 240);
+
+  --color-neutral: oklch(68% 0.006 240);
+  --color-muted: oklch(74% 0.006 240);
+  --color-ink-2: oklch(88% 0.004 240);
+  --color-ink: oklch(95% 0.003 240);
+
+  --color-accent: oklch(88% 0.004 240);
+  --color-accent-ink: oklch(18% 0.005 240);
+  --color-accent-soft: oklch(88% 0.004 240 / 0.12);
+
+  --color-focus: oklch(88% 0.004 240);
+  --color-glow: oklch(88% 0.004 240 / 0.22);
+  --color-paper-emit: oklch(88% 0.004 240 / 0.02);
+  --color-paper-emit-hover: oklch(88% 0.004 240 / 0.05);
+  --rule-blueprint: oklch(95% 0.003 240 / 0.03);
+
+  --color-success: oklch(76% 0.115 155);
+  --color-success-ink: oklch(18% 0.025 155);
+  --color-success-soft: oklch(76% 0.115 155 / 0.14);
+
+  --color-warning: oklch(83% 0.115 85);
+  --color-warning-ink: oklch(16% 0.03 85);
+  --color-warning-soft: oklch(83% 0.115 85 / 0.14);
+
+  --color-danger: oklch(71% 0.155 25);
+  --color-danger-ink: oklch(16% 0.03 25);
+  --color-danger-soft: oklch(71% 0.155 25 / 0.14);
 }

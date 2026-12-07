@@ -21,6 +21,17 @@ const currentPath = Astro.url.pathname;
 		<link rel="manifest" href="/site.webmanifest" />
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
+		<script is:inline>
+			(() => {
+				const apply = () => {
+					const t = localStorage.getItem("theme");
+					const dark = t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches);
+					document.documentElement.classList.toggle("dark", dark);
+				};
+				apply();
+				document.addEventListener("astro:after-swap", apply);
+			})();
+		</script>
 		<ClientRouter />
 	</head>
 	<body>

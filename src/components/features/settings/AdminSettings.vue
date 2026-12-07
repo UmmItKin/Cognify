@@ -83,8 +83,9 @@ function isPracticeMode(mode: string) {
   return (
     mode === "Notebook Chat" ||
     mode.includes("Review") ||
-    mode.startsWith("Node.js") ||
-    mode.includes(": ")
+    mode.includes("Init") ||
+    mode.includes("Guide") ||
+    mode.startsWith("Node.js")
   )
 }
 

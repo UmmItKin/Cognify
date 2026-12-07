@@ -308,7 +308,11 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
-  if (saveTimer) clearTimeout(saveTimer)
+  if (saveTimer) {
+    clearTimeout(saveTimer)
+    saveTimer = null
+    void persistNow()
+  }
   observer?.disconnect()
 })
 

@@ -42,6 +42,13 @@ export interface AgyUsageResponse {
   groups: QuotaGroup[]
 }
 
+export interface LocalSkill {
+  name: string
+  description: string
+  path: string
+  content: string
+}
+
 interface WailsApp {
   RunPrompt(
     systemPrompt: string,
@@ -51,6 +58,7 @@ interface WailsApp {
   ): Promise<{ content: string; usage?: TokenUsage }>
   CancelPrompt(): Promise<void>
   GetQuota(): Promise<AgyUsageResponse>
+  ListLocalSkills(): Promise<LocalSkill[]>
 }
 
 interface WailsRuntime {
@@ -67,6 +75,10 @@ function wailsApp(): WailsApp {
 
 export async function getAgyUsage(): Promise<AgyUsageResponse> {
   return wailsApp().GetQuota()
+}
+
+export async function listLocalSkills(): Promise<LocalSkill[]> {
+  return (await wailsApp().ListLocalSkills()) ?? []
 }
 
 export async function callLLMStream(

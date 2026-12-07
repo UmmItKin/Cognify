@@ -3,6 +3,10 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
 	"sync"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -109,4 +113,81 @@ func (a *App) GetWorkspace() (*store.PracticeWorkspace, error) {
 
 func (a *App) SaveWorkspace(ws store.PracticeWorkspace) error {
 	return a.store.SaveWorkspace(ws)
+}
+
+type LocalSkill struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Path        string `json:"path"`
+	Content     string `json:"content"`
+}
+
+func parseSkillFrontmatter(raw, fallbackName string) (name, desc string) {
+	name = fallbackName
+	if !strings.HasPrefix(raw, "---") {
+		return name, ""
+	}
+	rest := strings.TrimPrefix(raw, "---")
+	end := strings.Index(rest, "\n---")
+	if end < 0 {
+		return name, ""
+	}
+	for _, line := range strings.Split(rest[:end], "\n") {
+		trimmed := strings.TrimSpace(line)
+		if v, ok := strings.CutPrefix(trimmed, "name:"); ok {
+			v = strings.Trim(strings.TrimSpace(v), `"'`)
+			if v != "" {
+				name = v
+			}
+		} else if v, ok := strings.CutPrefix(trimmed, "description:"); ok {
+			desc = strings.Trim(strings.TrimSpace(v), `"'`)
+		}
+	}
+	return name, desc
+}
+
+func (a *App) ListLocalSkills() ([]LocalSkill, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, err
+	}
+	roots := []string{
+		filepath.Join(home, ".gemini", "config", "skills"),
+		filepath.Join(home, ".agents", "skills"),
+		filepath.Join(home, ".claude", "skills"),
+	}
+	seen := make(map[string]struct{})
+	var skills []LocalSkill
+	for _, root := range roots {
+		entries, err := os.ReadDir(root)
+		if err != nil {
+			continue
+		}
+		for _, entry := range entries {
+			skillPath := filepath.Join(root, entry.Name(), "SKILL.md")
+			data, err := os.ReadFile(skillPath)
+			if err != nil {
+				continue
+			}
+			content := strings.TrimSpace(string(data))
+			if content == "" {
+				continue
+			}
+			name, desc := parseSkillFrontmatter(content, entry.Name())
+			if _, dup := seen[name]; dup {
+				continue
+			}
+			seen[name] = struct{}{}
+			skills = append(skills, LocalSkill{
+				Name:        name,
+				Description: desc,
+				Path:        skillPath,
+				Content:     content,
+			})
+		}
+	}
+	sort.Slice(skills, func(i, j int) bool {
+		return skills[i].Name < skills[j].Name
+	})
+	return skills, nil
 }

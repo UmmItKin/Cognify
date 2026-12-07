@@ -18,6 +18,7 @@ import SelectTrigger from "@/components/ui/SelectTrigger.vue"
 import DiffView from "./DiffView.vue"
 import ShortenView from "./ShortenView.vue"
 import { useDocumentProcessor } from "@/composables/use-document-processor"
+import { listLocalSkills, type LocalSkill } from "@/lib/api/config"
 
 import normalPrompt from "@/prompts/documents/normal.md?raw"
 import chitChatPrompt from "@/prompts/documents/chit-chat.md?raw"
@@ -62,7 +63,9 @@ const PROMPTS: Record<string, string> = {
 
 const countWords = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0)
 
-const selectedMode = ref<ModeId>("Normal")
+const SKILL_PREFIX = "skill:"
+const selectedMode = ref<string>("Normal")
+const localSkills = ref<LocalSkill[]>([])
 const inputText = ref("")
 const targetWords = ref("")
 const showDialog = ref(false)
@@ -121,12 +124,17 @@ function stepIndex(stage?: string) {
 const inputWordCount = computed(() => countWords(inputText.value))
 const outputWordCount = computed(() => countWords(outputText.value))
 const suggestedTarget = computed(() => Math.round(inputWordCount.value * 0.7))
+const activeSkill = computed(() =>
+  selectedMode.value.startsWith(SKILL_PREFIX)
+    ? localSkills.value.find((s) => s.name === selectedMode.value.slice(SKILL_PREFIX.length)) ?? null
+    : null
+)
 const currentModeLabel = computed(
-  () => MODES.find((m) => m.id === selectedMode.value)?.label ?? ""
+  () => MODES.find((m) => m.id === selectedMode.value)?.label ?? activeSkill.value?.name ?? ""
 )
 
 function onModeChange(value: unknown) {
-  selectedMode.value = value as ModeId
+  selectedMode.value = String(value)
 }
 
 function onTargetInput(e: Event) {
@@ -149,6 +157,10 @@ async function handleProcess() {
     await process(content, reductionPrompt, selectedMode.value, {
       responseFormat: "shorten",
       rawInputText: inputText.value,
+    })
+  } else if (activeSkill.value) {
+    await process(inputText.value, activeSkill.value.content, `Skill: ${activeSkill.value.name}`, {
+      responseFormat: "markdown",
     })
   } else if (selectedMode.value === "Brain Dump") {
     await process(inputText.value, braindumpPrompt, selectedMode.value, {
@@ -182,15 +194,27 @@ function copyOutput() {
   toast.success("Copied!")
 }
 
-onMounted(() => {
+onMounted(async () => {
+  try {
+    localSkills.value = await listLocalSkills()
+  } catch {
+    // ignore if running outside desktop runtime
+  }
   const raw = sessionStorage.getItem("cognify-restore-history")
   if (!raw) return
   sessionStorage.removeItem("cognify-restore-history")
   try {
     const item = JSON.parse(raw) as { mode?: string; input_text?: string; output_text?: string }
     if (item.input_text) inputText.value = item.input_text
-    if (item.mode && MODES.some((m) => m.id === item.mode)) {
-      selectedMode.value = item.mode as ModeId
+    if (item.mode) {
+      if (MODES.some((m) => m.id === item.mode)) {
+        selectedMode.value = item.mode
+      } else if (item.mode.startsWith("Skill: ")) {
+        const name = item.mode.slice("Skill: ".length)
+        if (localSkills.value.some((s) => s.name === name)) {
+          selectedMode.value = `${SKILL_PREFIX}${name}`
+        }
+      }
     }
     if (item.output_text) {
       const clean = item.output_text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim()
@@ -230,6 +254,25 @@ onMounted(() => {
               <div class="flex flex-col">
                 <span>{{ mode.label }}</span>
                 <span class="text-xs text-muted-foreground">{{ mode.description }}</span>
+              </div>
+            </SelectItem>
+
+            <div
+              v-if="localSkills.length > 0"
+              class="my-1 border-t pt-1.5 px-2 py-1 text-[11px] font-medium text-muted-foreground"
+            >
+              Agent Skills ({{ localSkills.length }})
+            </div>
+            <SelectItem
+              v-for="skill in localSkills"
+              :key="skill.path"
+              :value="`${SKILL_PREFIX}${skill.name}`"
+            >
+              <div class="flex flex-col max-w-xs">
+                <span>{{ skill.name }}</span>
+                <span v-if="skill.description" class="text-xs text-muted-foreground line-clamp-1">
+                  {{ skill.description }}
+                </span>
               </div>
             </SelectItem>
           </SelectContent>
@@ -290,7 +333,7 @@ onMounted(() => {
           </div>
           <div v-else-if="outputText" class="px-4 py-3">
             <MarkdownRenderer
-              v-if="selectedMode === 'Brain Dump'"
+              v-if="selectedMode === 'Brain Dump' || activeSkill"
               class="preserve-case"
               :content="outputText"
             />

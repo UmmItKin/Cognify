@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue"
-import { LogOut, Settings, Sparkles } from "lucide-vue-next"
+import { LogOut, Settings } from "lucide-vue-next"
 import { Toaster } from "vue-sonner"
 import "vue-sonner/style.css"
 import { cn } from "@/lib/utils"
@@ -112,9 +112,7 @@ const navPillClass = (active: boolean) =>
       <div class="mx-auto flex h-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
         <div class="flex items-center gap-6">
           <a href="/" class="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
-            <span class="flex size-8 items-center justify-center rounded-full bg-primary/12 text-primary">
-              <Sparkles class="size-4" />
-            </span>
+            <img src="/favicon.svg" alt="Cognify" class="size-7 rounded-md" />
             <span>Cognify</span>
           </a>
 

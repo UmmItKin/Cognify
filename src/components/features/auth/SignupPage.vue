@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { GalleryVerticalEnd, Loader2 } from "lucide-vue-next"
+import { Loader2 } from "lucide-vue-next"
 import { toast } from "vue-sonner"
 import Button from "@/components/ui/Button.vue"
 import Input from "@/components/ui/Input.vue"
@@ -56,9 +56,7 @@ async function onSubmit() {
         <form autocomplete="on" method="post" @submit.prevent="onSubmit">
           <FieldGroup>
             <div class="flex flex-col items-center gap-2 text-center">
-              <div class="flex size-10 items-center justify-center rounded-full bg-primary/12 text-primary">
-                <GalleryVerticalEnd class="size-5" />
-              </div>
+              <img src="/favicon.svg" alt="Cognify" class="size-10 rounded-xl" />
               <h1 class="text-2xl font-normal tracking-tight">Create your account</h1>
               <FieldDescription>
                 Already have an account?

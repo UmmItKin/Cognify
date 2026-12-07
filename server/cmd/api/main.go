@@ -42,6 +42,7 @@ func main() {
 
 	userRepo := repository.NewUserRepository(db.Database)
 	historyRepo := repository.NewHistoryRepository(db.Database)
+	practiceRepo := repository.NewPracticeRepository(db.Database)
 	settingsRepo := repository.NewSystemSettingRepository(db.Database)
 
 	jwtConfig := &middleware.JWTConfig{
@@ -54,6 +55,7 @@ func main() {
 
 	authHandler := handlers.NewAuthHandler(userRepo, jwtConfig)
 	historyHandler := handlers.NewHistoryHandler(historyRepo)
+	practiceHandler := handlers.NewPracticeHandler(practiceRepo)
 	settingsHandler := handlers.NewSettingsHandler(settingsRepo, historyRepo, acpClient)
 
 	app := fiber.New(fiber.Config{
@@ -147,6 +149,10 @@ func main() {
 	history.Get("/", historyHandler.List)
 	history.Delete("/", historyHandler.Clear)
 	history.Delete("/:id", historyHandler.Delete)
+
+	practice := v1.Group("/practice", middleware.Protected(jwtConfig))
+	practice.Get("/workspace", practiceHandler.GetWorkspace)
+	practice.Put("/workspace", practiceHandler.SaveWorkspace)
 
 	v1.Post("/llm/chat", middleware.Protected(jwtConfig), settingsHandler.ProxyLLM)
 	v1.Post("/llm/chat/stream", middleware.Protected(jwtConfig), settingsHandler.ProxyLLMStream)

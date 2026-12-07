@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue"
+import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { VueMonacoEditor } from "@guolao/vue-monaco-editor"
 import { toast } from "vue-sonner"
 import {
@@ -33,6 +33,7 @@ import SelectTrigger from "@/components/ui/SelectTrigger.vue"
 import MarkdownRenderer from "@/components/ui/MarkdownRenderer.vue"
 import DiffView from "@/components/features/document/DiffView.vue"
 import { callLLMStream, hasAuthToken, type TokenUsage } from "@/lib/api/config"
+import { getPracticeWorkspace, savePracticeWorkspace } from "@/lib/api/practice"
 import { useTopLoader } from "@/composables/use-top-loader"
 import type { DocumentResult } from "@/composables/use-document-processor"
 import nodejsReviewPrompt from "@/prompts/nodejs-review.md?raw"
@@ -92,6 +93,9 @@ const isChecking = ref(false)
 const isIniting = ref(false)
 const guideCount = ref(0)
 const stageMessage = ref("")
+const syncState = ref<"idle" | "saving" | "saved">("idle")
+const workspaceReady = ref(false)
+let saveTimer: ReturnType<typeof setTimeout> | null = null
 const review = ref<ReviewResult | null>(null)
 const lastUsage = ref<TokenUsage | null>(null)
 const topLoader = useTopLoader()
@@ -103,7 +107,29 @@ const selectedSources = computed(() => sources.value.filter((s) => s.selected))
 const allSelected = computed(() => sources.value.length > 0 && selectedSources.value.length === sources.value.length)
 const previewSource = computed(() => sources.value.find((s) => s.id === previewSourceId.value) ?? null)
 
-onMounted(() => {
+function scheduleSave() {
+  if (!workspaceReady.value || !hasAuthToken()) return
+  syncState.value = "saving"
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = setTimeout(async () => {
+    try {
+      await savePracticeWorkspace({
+        sources: sources.value,
+        messages: messages.value,
+        selected_lang: selectedLangId.value,
+        code: code.value,
+        guide_count: guideCount.value,
+      })
+      syncState.value = "saved"
+    } catch {
+      syncState.value = "idle"
+    }
+  }, 600)
+}
+
+watch([sources, messages, selectedLangId, code, guideCount], scheduleSave, { deep: true })
+
+onMounted(async () => {
   const syncTheme = () => {
     isDark.value = document.documentElement.classList.contains("dark")
   }
@@ -111,32 +137,52 @@ onMounted(() => {
   observer = new MutationObserver(syncTheme)
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
 
+  if (hasAuthToken()) {
+    try {
+      const ws = await getPracticeWorkspace()
+      if (ws.sources?.length) sources.value = ws.sources
+      if (ws.messages?.length) messages.value = ws.messages
+      if (ws.selected_lang && LANGUAGES.some((l) => l.id === ws.selected_lang)) {
+        selectedLangId.value = ws.selected_lang
+      }
+      if (ws.code) code.value = ws.code
+      if (ws.guide_count) guideCount.value = ws.guide_count
+      syncState.value = "saved"
+    } catch {
+      // ignore initial workspace fetch errors
+    }
+  }
+
   const raw = sessionStorage.getItem("cognify-restore-history")
-  if (!raw) return
-  sessionStorage.removeItem("cognify-restore-history")
-  try {
-    const item = JSON.parse(raw) as { mode?: string; input_text?: string; output_text?: string }
-    if (item.mode === "Notebook Chat") {
-      if (item.input_text) messages.value.push({ role: "user", content: item.input_text })
-      if (item.output_text) messages.value.push({ role: "assistant", content: item.output_text })
-    } else {
-      if (item.input_text) code.value = item.input_text
-      if (item.output_text) {
-        const clean = item.output_text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim()
-        try {
-          review.value = JSON.parse(clean) as ReviewResult
-        } catch {
-          // ignore non-json review
+  if (raw) {
+    sessionStorage.removeItem("cognify-restore-history")
+    try {
+      const item = JSON.parse(raw) as { mode?: string; input_text?: string; output_text?: string }
+      if (item.mode === "Notebook Chat") {
+        if (item.input_text) messages.value.push({ role: "user", content: item.input_text })
+        if (item.output_text) messages.value.push({ role: "assistant", content: item.output_text })
+      } else {
+        if (item.input_text) code.value = item.input_text
+        if (item.output_text) {
+          const clean = item.output_text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim()
+          try {
+            review.value = JSON.parse(clean) as ReviewResult
+          } catch {
+            // ignore non-json review
+          }
         }
       }
+      toast.success("Restored from history")
+    } catch {
+      // ignore malformed restore payload
     }
-    toast.success("Restored from history")
-  } catch {
-    // ignore malformed restore payload
   }
+
+  workspaceReady.value = true
 })
 
 onUnmounted(() => {
+  if (saveTimer) clearTimeout(saveTimer)
   observer?.disconnect()
 })
 
@@ -537,9 +583,11 @@ async function handleCheck() {
             <X class="mr-1 size-3.5" />
             Back to Chat
           </Button>
-          <span v-else-if="lastUsage" class="text-xs font-mono text-muted-foreground">
-            {{ lastUsage.totalTokens.toLocaleString() }} tokens
-          </span>
+          <div v-else class="flex items-center gap-2 text-xs font-mono text-muted-foreground">
+            <span v-if="syncState === 'saving'">Saving...</span>
+            <span v-else-if="syncState === 'saved'">Saved</span>
+            <span v-if="lastUsage">{{ lastUsage.totalTokens.toLocaleString() }} tokens</span>
+          </div>
         </div>
 
         <div v-if="previewSource" class="flex-1 overflow-y-auto pr-1">

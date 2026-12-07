@@ -13,7 +13,6 @@ import {
   type HistoryEntry,
 } from "@/lib/api/history"
 
-const isLoading = ref(true)
 const currentUser = computed(() => getStoredUser())
 
 const quota = ref<AgyUsageResponse | null>(null)
@@ -80,22 +79,18 @@ async function handleClearHistory() {
   }
 }
 
-onMounted(async () => {
+onMounted(() => {
   if (!isAuthenticated()) {
     window.location.href = "/login"
     return
   }
-  await Promise.all([loadQuota(), loadHistory()])
-  isLoading.value = false
+  void loadQuota()
+  void loadHistory()
 })
 </script>
 
 <template>
-  <div v-if="isLoading" class="flex h-64 items-center justify-center">
-    <Spinner class="size-8" />
-  </div>
-
-  <div v-else class="mx-auto flex w-full max-w-4xl flex-col gap-6">
+  <div class="mx-auto flex w-full max-w-4xl flex-col gap-6">
     <div>
       <h1 class="text-2xl font-normal tracking-tight flex items-center gap-2.5">
         <Settings class="size-6 text-primary" />
@@ -137,10 +132,11 @@ onMounted(async () => {
         </Button>
       </div>
 
-      <p v-if="quotaError" class="text-xs text-danger">{{ quotaError }}</p>
-      <p v-else-if="isLoadingQuota && !quota" class="text-xs text-muted-foreground">
-        Fetching account quota...
-      </p>
+      <div v-if="isLoadingQuota && !quota" class="flex items-center gap-2 text-xs text-muted-foreground py-2">
+        <Spinner class="size-3.5 text-primary" />
+        <span>Fetching account quota...</span>
+      </div>
+      <p v-else-if="quotaError" class="text-xs text-danger">{{ quotaError }}</p>
       <div v-else-if="quota" class="space-y-4">
         <div v-for="group in quota.groups" :key="group.name" class="space-y-2">
           <p class="text-xs font-medium text-muted-foreground">{{ group.name }}</p>
@@ -200,9 +196,10 @@ onMounted(async () => {
         </div>
       </div>
 
-      <p v-if="isLoadingHistory && historyItems.length === 0" class="text-xs text-muted-foreground">
-        Loading history...
-      </p>
+      <div v-if="isLoadingHistory && historyItems.length === 0" class="flex items-center gap-2 text-xs text-muted-foreground py-2">
+        <Spinner class="size-3.5 text-primary" />
+        <span>Loading history...</span>
+      </div>
       <p v-else-if="historyItems.length === 0" class="text-xs text-muted-foreground">
         No saved history yet.
       </p>

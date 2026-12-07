@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 
+	"github.com/UmmItKin/cognify/server/internal/acp"
 	"github.com/UmmItKin/cognify/server/internal/models"
 	"github.com/UmmItKin/cognify/server/internal/repository"
 )
@@ -15,11 +17,12 @@ import (
 // SettingsHandler handles system settings endpoints
 type SettingsHandler struct {
 	settingsRepo *repository.SystemSettingRepository
+	acpClient    *acp.Client
 }
 
 // NewSettingsHandler creates a new settings handler
-func NewSettingsHandler(settingsRepo *repository.SystemSettingRepository) *SettingsHandler {
-	return &SettingsHandler{settingsRepo: settingsRepo}
+func NewSettingsHandler(settingsRepo *repository.SystemSettingRepository, acpClient *acp.Client) *SettingsHandler {
+	return &SettingsHandler{settingsRepo: settingsRepo, acpClient: acpClient}
 }
 
 // GetLLMConfig returns the LLM configuration (for all authenticated users)
@@ -29,12 +32,22 @@ func (h *SettingsHandler) GetLLMConfig(c *fiber.Ctx) error {
 
 	activeProvider, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyActiveLLMProvider)
 	if activeProvider == "" {
-		activeProvider = "grok"
+		activeProvider = "agy"
 	}
 
 	// Build provider info
 	providers := []models.LLMProviderInfo{}
 	for _, p := range models.LLMProviders {
+		if p.ID == "agy" {
+			providers = append(providers, models.LLMProviderInfo{
+				ID:        p.ID,
+				Name:      p.Name,
+				Model:     "agy-acp",
+				HasAPIKey: true,
+				IsActive:  p.ID == activeProvider,
+			})
+			continue
+		}
 		var apiKeyKey, modelKey string
 		switch p.ID {
 		case "grok":
@@ -69,11 +82,20 @@ func (h *SettingsHandler) GetAdminLLMConfig(c *fiber.Ctx) error {
 
 	activeProvider, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyActiveLLMProvider)
 	if activeProvider == "" {
-		activeProvider = "grok"
+		activeProvider = "agy"
 	}
 
 	providers := []models.AdminLLMProviderInfo{}
 	for _, p := range models.LLMProviders {
+		if p.ID == "agy" {
+			providers = append(providers, models.AdminLLMProviderInfo{
+				ID:     p.ID,
+				Name:   p.Name,
+				APIKey: "local-acp",
+				Model:  "agy-acp",
+			})
+			continue
+		}
 		var apiKeyKey, modelKey string
 		switch p.ID {
 		case "grok":
@@ -173,7 +195,7 @@ func (h *SettingsHandler) SetActiveProvider(c *fiber.Ctx) error {
 	ctx := c.Context()
 
 	var req struct {
-		Provider string `json:"provider" validate:"required,oneof=grok perplexity"`
+		Provider string `json:"provider" validate:"required,oneof=agy grok perplexity"`
 	}
 
 	if err := c.BodyParser(&req); err != nil {
@@ -183,7 +205,7 @@ func (h *SettingsHandler) SetActiveProvider(c *fiber.Ctx) error {
 	}
 
 	// Validate provider
-	validProviders := map[string]bool{"grok": true, "perplexity": true}
+	validProviders := map[string]bool{"agy": true, "grok": true, "perplexity": true}
 	if !validProviders[req.Provider] {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Invalid provider",
@@ -264,18 +286,52 @@ func (h *SettingsHandler) ProxyLLM(c *fiber.Ctx) error {
 		})
 	}
 
-	if apiKey == "" {
-		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
-			"error":    "LLM API key not configured",
-			"provider": provider,
-		})
-	}
-
 	// Parse request
 	var req models.LLMRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Invalid request body",
+		})
+	}
+
+	if provider == "agy" {
+		if h.acpClient == nil {
+			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+				"error":    "Antigravity ACP client not initialized",
+				"provider": provider,
+			})
+		}
+		var sysParts, userParts []string
+		for _, m := range req.Messages {
+			if m.Role == "system" {
+				sysParts = append(sysParts, m.Content)
+			} else {
+				userParts = append(userParts, m.Content)
+			}
+		}
+		reply, err := h.acpClient.Prompt(ctx, strings.Join(sysParts, "\n\n"), strings.Join(userParts, "\n\n"))
+		if err != nil {
+			return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
+				"error":    err.Error(),
+				"provider": provider,
+			})
+		}
+		return c.JSON(fiber.Map{
+			"choices": []fiber.Map{
+				{
+					"message": fiber.Map{
+						"role":    "assistant",
+						"content": reply,
+					},
+				},
+			},
+		})
+	}
+
+	if apiKey == "" {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"error":    "LLM API key not configured",
+			"provider": provider,
 		})
 	}
 

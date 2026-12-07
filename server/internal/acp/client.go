@@ -1,0 +1,300 @@
+package acp
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"strings"
+	"sync"
+	"sync/atomic"
+)
+
+// Client manages a local `agy acp` subprocess over stdio JSON-RPC.
+// Requests are serialized with a mutex so each call gets a clean session
+// without interleaving stdio frames.
+type Client struct {
+	mu          sync.Mutex
+	cmd         *exec.Cmd
+	stdin       io.WriteCloser
+	lines       <-chan lineResult
+	nextID      atomic.Int64
+	initialized bool
+}
+
+type lineResult struct {
+	data []byte
+	err  error
+}
+
+type rpcRequest struct {
+	JSONRPC string `json:"jsonrpc"`
+	ID      int64  `json:"id"`
+	Method  string `json:"method"`
+	Params  any    `json:"params,omitempty"`
+}
+
+type rpcMessage struct {
+	ID     *int64          `json:"id"`
+	Method string          `json:"method"`
+	Params json.RawMessage `json:"params"`
+	Result json.RawMessage `json:"result"`
+	Error  *rpcError       `json:"error"`
+}
+
+type rpcError struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+
+// NewClient creates a lazy ACP client; the subprocess starts on first Prompt.
+func NewClient() *Client {
+	return &Client{}
+}
+
+// Prompt runs a single-turn prompt in a fresh ACP session and returns the
+// concatenated assistant text response.
+func (c *Client) Prompt(ctx context.Context, systemPrompt, userContent string) (string, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if err := c.ensureStartedLocked(ctx); err != nil {
+		return "", err
+	}
+
+	sessID, err := c.newSessionLocked(ctx)
+	if err != nil {
+		// Retry once if the persistent subprocess died between requests.
+		c.resetLocked()
+		if startErr := c.ensureStartedLocked(ctx); startErr != nil {
+			return "", startErr
+		}
+		sessID, err = c.newSessionLocked(ctx)
+		if err != nil {
+			c.resetLocked()
+			return "", err
+		}
+	}
+
+	promptText := userContent
+	if strings.TrimSpace(systemPrompt) != "" {
+		promptText = "[System Instructions]\n" + systemPrompt + "\n\n[User Input]\n" + userContent
+	}
+
+	reqID := c.nextID.Add(1)
+	if err := c.sendLocked(rpcRequest{
+		JSONRPC: "2.0",
+		ID:      reqID,
+		Method:  "session/prompt",
+		Params: map[string]any{
+			"sessionId": sessID,
+			"prompt": []map[string]string{
+				{"type": "text", "text": promptText},
+			},
+		},
+	}); err != nil {
+		c.resetLocked()
+		return "", err
+	}
+
+	var out strings.Builder
+	for {
+		msg, err := c.readMessageLocked(ctx)
+		if err != nil {
+			c.resetLocked()
+			return "", err
+		}
+
+		// Collect streamed text chunks for this session.
+		if msg.Method == "session/update" && len(msg.Params) > 0 {
+			var params struct {
+				SessionID string `json:"sessionId"`
+				Update    struct {
+					SessionUpdate string `json:"sessionUpdate"`
+					Content       struct {
+						Type string `json:"type"`
+						Text string `json:"text"`
+					} `json:"content"`
+				} `json:"update"`
+			}
+			if json.Unmarshal(msg.Params, &params) == nil &&
+				params.SessionID == sessID &&
+				params.Update.SessionUpdate == "agent_message_chunk" &&
+				params.Update.Content.Type == "text" {
+				out.WriteString(params.Update.Content.Text)
+			}
+			continue
+		}
+
+		if msg.ID != nil && *msg.ID == reqID {
+			if msg.Error != nil {
+				return "", fmt.Errorf("acp error (%d): %s", msg.Error.Code, msg.Error.Message)
+			}
+			return out.String(), nil
+		}
+	}
+}
+
+// Close terminates the underlying `agy acp` subprocess if running.
+func (c *Client) Close() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.resetLocked()
+	return nil
+}
+
+func (c *Client) ensureStartedLocked(ctx context.Context) error {
+	if c.initialized && c.cmd != nil {
+		return nil
+	}
+
+	cmd := exec.Command("agy", "acp", "--include-default-customizations=false")
+	cmd.Dir = os.TempDir()
+
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		return fmt.Errorf("failed to open acp stdin: %w", err)
+	}
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return fmt.Errorf("failed to open acp stdout: %w", err)
+	}
+
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("failed to start agy acp (is agy installed on host?): %w", err)
+	}
+
+	ch := make(chan lineResult, 32)
+	go func() {
+		defer close(ch)
+		reader := bufio.NewReaderSize(stdout, 64*1024)
+		for {
+			line, err := reader.ReadBytes('\n')
+			if len(line) > 0 {
+				ch <- lineResult{data: line}
+			}
+			if err != nil {
+				ch <- lineResult{err: err}
+				return
+			}
+		}
+	}()
+
+	c.cmd = cmd
+	c.stdin = stdin
+	c.lines = ch
+
+	initID := c.nextID.Add(1)
+	if err := c.sendLocked(rpcRequest{
+		JSONRPC: "2.0",
+		ID:      initID,
+		Method:  "initialize",
+		Params: map[string]any{
+			"protocolVersion":    1,
+			"clientCapabilities": map[string]any{},
+		},
+	}); err != nil {
+		c.resetLocked()
+		return err
+	}
+
+	if _, err := c.waitForIDLocked(ctx, initID); err != nil {
+		c.resetLocked()
+		return fmt.Errorf("acp initialize failed: %w", err)
+	}
+
+	c.initialized = true
+	return nil
+}
+
+func (c *Client) newSessionLocked(ctx context.Context) (string, error) {
+	sessReqID := c.nextID.Add(1)
+	if err := c.sendLocked(rpcRequest{
+		JSONRPC: "2.0",
+		ID:      sessReqID,
+		Method:  "session/new",
+		Params: map[string]any{
+			"cwd":        os.TempDir(),
+			"mcpServers": []any{},
+		},
+	}); err != nil {
+		return "", err
+	}
+
+	msg, err := c.waitForIDLocked(ctx, sessReqID)
+	if err != nil {
+		return "", err
+	}
+
+	var res struct {
+		SessionID string `json:"sessionId"`
+	}
+	if err := json.Unmarshal(msg.Result, &res); err != nil || res.SessionID == "" {
+		return "", errors.New("acp session/new returned empty sessionId")
+	}
+	return res.SessionID, nil
+}
+
+func (c *Client) sendLocked(req rpcRequest) error {
+	payload, err := json.Marshal(req)
+	if err != nil {
+		return err
+	}
+	payload = append(payload, '\n')
+	_, err = c.stdin.Write(payload)
+	return err
+}
+
+func (c *Client) readMessageLocked(ctx context.Context) (*rpcMessage, error) {
+	for {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case res, ok := <-c.lines:
+			if !ok {
+				return nil, io.EOF
+			}
+			if res.err != nil {
+				return nil, res.err
+			}
+			var msg rpcMessage
+			if err := json.Unmarshal(res.data, &msg); err != nil {
+				continue
+			}
+			return &msg, nil
+		}
+	}
+}
+
+func (c *Client) waitForIDLocked(ctx context.Context, id int64) (*rpcMessage, error) {
+	for {
+		msg, err := c.readMessageLocked(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if msg.ID != nil && *msg.ID == id {
+			if msg.Error != nil {
+				return nil, fmt.Errorf("acp error (%d): %s", msg.Error.Code, msg.Error.Message)
+			}
+			return msg, nil
+		}
+	}
+}
+
+func (c *Client) resetLocked() {
+	c.initialized = false
+	if c.stdin != nil {
+		_ = c.stdin.Close()
+		c.stdin = nil
+	}
+	if c.cmd != nil && c.cmd.Process != nil {
+		_ = c.cmd.Process.Kill()
+		_ = c.cmd.Wait()
+	}
+	c.cmd = nil
+	c.lines = nil
+}

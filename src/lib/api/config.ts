@@ -10,9 +10,10 @@ import { API_BASE_URL as API_URL } from "./base"
  * `callLLM`. That layer had no readers and is gone.
  */
 
-export type Provider = "grok" | "perplexity"
+export type Provider = "agy" | "grok" | "perplexity"
 
 const PROVIDER_NAMES: Record<Provider, string> = {
+  agy: "Antigravity ACP",
   grok: "Grok AI",
   perplexity: "Perplexity",
 }
@@ -20,7 +21,8 @@ const PROVIDER_NAMES: Record<Provider, string> = {
 /** Which provider the UI names in its error messages. */
 export function getActiveConfig(): { provider: Provider; providerName: string } {
   const stored = localStorage.getItem("api-priority")
-  const provider: Provider = stored === "perplexity" ? "perplexity" : "grok"
+  const provider: Provider =
+    stored === "perplexity" ? "perplexity" : stored === "grok" ? "grok" : "agy"
   return { provider, providerName: PROVIDER_NAMES[provider] }
 }
 

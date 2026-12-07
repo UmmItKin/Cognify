@@ -1,8 +1,16 @@
 import { ref } from "vue"
 import { toast } from "vue-sonner"
 import { callLLMStream, getActiveConfig, hasAuthToken, type TokenUsage } from "@/lib/api/config"
+import { useTopLoader } from "@/composables/use-top-loader"
 
 export type ResponseFormat = "diff" | "shorten" | "markdown"
+
+const STAGE_PROGRESS: Record<string, number> = {
+  starting: 20,
+  session: 45,
+  thinking: 70,
+  generating: 90,
+}
 
 export interface Transformation {
   original: string
@@ -49,6 +57,7 @@ interface Options {
 
 export function useDocumentProcessor(options?: Options) {
   const isLoading = ref(false)
+  const topLoader = useTopLoader()
   const diffResult = ref<DocumentResult | null>(null)
   const shortenResult = ref<ShortenResult | null>(null)
   const outputText = ref("")
@@ -97,6 +106,7 @@ export function useDocumentProcessor(options?: Options) {
     }
 
     isLoading.value = true
+    topLoader.start()
     reset()
 
     const startedAt = Date.now()
@@ -121,6 +131,9 @@ export function useDocumentProcessor(options?: Options) {
         temperature: 0.7,
         signal: abortController.signal,
         onProgress: (ev) => {
+          if (STAGE_PROGRESS[ev.stage]) {
+            topLoader.set(STAGE_PROGRESS[ev.stage])
+          }
           const prevLogs = progress.value?.logs ?? []
           const nextLogs =
             prevLogs[prevLogs.length - 1] === ev.message
@@ -218,6 +231,7 @@ export function useDocumentProcessor(options?: Options) {
       abortController = null
       progress.value = null
       isLoading.value = false
+      topLoader.done()
     }
   }
 

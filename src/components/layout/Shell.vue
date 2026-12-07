@@ -5,6 +5,7 @@ import { Toaster } from "vue-sonner"
 import "vue-sonner/style.css"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/composables/use-auth"
+import { useTopLoader } from "@/composables/use-top-loader"
 import { menuGroups } from "@/config/menu"
 import Footer from "@/components/layout/Footer.vue"
 
@@ -13,6 +14,8 @@ const props = withDefaults(defineProps<{ currentPath?: string }>(), {
 })
 
 const { user, isAuthenticated, logout } = useAuth()
+const { progress: loaderProgress, active: loaderActive, transitioning: loaderTransitioning, start: startLoader, done: doneLoader } =
+  useTopLoader()
 const accountMenuOpen = ref(false)
 
 const navItems = computed(() => [
@@ -26,8 +29,24 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
-onMounted(() => window.addEventListener("keydown", onKeydown))
-onUnmounted(() => window.removeEventListener("keydown", onKeydown))
+function onBeforePrep() {
+  startLoader()
+}
+
+function onPageLoad() {
+  doneLoader()
+}
+
+onMounted(() => {
+  window.addEventListener("keydown", onKeydown)
+  document.addEventListener("astro:before-preparation", onBeforePrep)
+  document.addEventListener("astro:page-load", onPageLoad)
+})
+onUnmounted(() => {
+  window.removeEventListener("keydown", onKeydown)
+  document.removeEventListener("astro:before-preparation", onBeforePrep)
+  document.removeEventListener("astro:page-load", onPageLoad)
+})
 
 function handleLogout() {
   accountMenuOpen.value = false
@@ -46,6 +65,24 @@ const navLinkClass = (active: boolean) =>
 
 <template>
   <div class="flex min-h-screen w-full flex-col bg-background text-foreground">
+    <div
+      role="progressbar"
+      aria-label="Page loading"
+      :aria-hidden="!loaderActive"
+      :class="
+        cn(
+          'fixed top-0 left-0 right-0 z-50 h-[3px] pointer-events-none transition-opacity duration-400',
+          loaderActive ? 'opacity-100' : 'opacity-0'
+        )
+      "
+    >
+      <div
+        class="h-full bg-primary shadow-[0_0_8px_var(--color-glow)]"
+        :class="loaderTransitioning ? 'transition-[width] duration-300 ease-out' : ''"
+        :style="{ width: `${loaderProgress}%` }"
+      />
+    </div>
+
     <header class="sticky top-0 z-40 h-14 w-full border-b bg-card">
       <nav class="mx-auto flex h-full max-w-6xl items-center gap-6 px-4 sm:px-6">
         <a

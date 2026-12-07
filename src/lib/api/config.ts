@@ -40,6 +40,48 @@ export interface LLMProgress {
   chars?: number
 }
 
+export interface TokenUsage {
+  inputTokens: number
+  outputTokens: number
+  thoughtTokens: number
+  cachedReadTokens: number
+  totalTokens: number
+}
+
+export interface QuotaBucket {
+  id: string
+  name: string
+  description?: string
+  window: string
+  remaining_fraction: number
+  reset_time: string
+}
+
+export interface QuotaGroup {
+  name: string
+  description: string
+  buckets: QuotaBucket[]
+}
+
+export interface AgyUsageResponse {
+  description: string
+  groups: QuotaGroup[]
+}
+
+export async function getAgyUsage(): Promise<AgyUsageResponse> {
+  const token = localStorage.getItem("auth-token")
+  if (!token) {
+    throw new Error("Please login to view quota")
+  }
+  const response = await fetch(`${API_URL}/api/v1/llm/usage`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!response.ok) {
+    throw new Error(await response.text())
+  }
+  return response.json()
+}
+
 export async function callLLMStream(
   systemPrompt: string,
   userContent: string,
@@ -48,7 +90,7 @@ export async function callLLMStream(
     signal?: AbortSignal
     onProgress?: (ev: LLMProgress) => void
   }
-): Promise<{ choices?: { message?: { content?: string } }[] }> {
+): Promise<{ choices?: { message?: { content?: string } }[]; usage?: TokenUsage }> {
   const token = localStorage.getItem("auth-token")
   if (!token) {
     throw new Error("Please login to use AI features")
@@ -78,7 +120,7 @@ export async function callLLMStream(
   const decoder = new TextDecoder()
   let buffer = ""
   let eventName = ""
-  let finalData: { choices?: { message?: { content?: string } }[] } | null = null
+  let finalData: { choices?: { message?: { content?: string } }[]; usage?: TokenUsage } | null = null
 
   while (true) {
     const { value, done } = await reader.read()

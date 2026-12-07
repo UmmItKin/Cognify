@@ -311,7 +311,7 @@ func (h *SettingsHandler) ProxyLLM(c *fiber.Ctx) error {
 				userParts = append(userParts, m.Content)
 			}
 		}
-		reply, err := h.acpClient.Prompt(ctx, strings.Join(sysParts, "\n\n"), strings.Join(userParts, "\n\n"))
+		reply, usage, err := h.acpClient.PromptStream(ctx, strings.Join(sysParts, "\n\n"), strings.Join(userParts, "\n\n"), nil)
 		if err != nil {
 			return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
 				"error":    err.Error(),
@@ -327,6 +327,7 @@ func (h *SettingsHandler) ProxyLLM(c *fiber.Ctx) error {
 					},
 				},
 			},
+			"usage": usage,
 		})
 	}
 
@@ -446,7 +447,7 @@ func (h *SettingsHandler) ProxyLLMStream(c *fiber.Ctx) error {
 					userParts = append(userParts, m.Content)
 				}
 			}
-			reply, err := h.acpClient.PromptStream(ctx, strings.Join(sysParts, "\n\n"), strings.Join(userParts, "\n\n"), func(ev acp.ProgressEvent) {
+			reply, usage, err := h.acpClient.PromptStream(ctx, strings.Join(sysParts, "\n\n"), strings.Join(userParts, "\n\n"), func(ev acp.ProgressEvent) {
 				writeSSEEvent(w, "progress", ev)
 			})
 			if err != nil {
@@ -462,6 +463,7 @@ func (h *SettingsHandler) ProxyLLMStream(c *fiber.Ctx) error {
 						},
 					},
 				},
+				"usage": usage,
 			})
 			return
 		}
@@ -516,6 +518,23 @@ func (h *SettingsHandler) ProxyLLMStream(c *fiber.Ctx) error {
 	})
 
 	return nil
+}
+
+// GetAgyUsage returns the local Antigravity account quota buckets.
+func (h *SettingsHandler) GetAgyUsage(c *fiber.Ctx) error {
+	if h.acpClient == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"error": "Antigravity ACP client not initialized",
+		})
+	}
+	data, err := h.acpClient.FetchQuota(c.Context())
+	if err != nil {
+		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
+			"error": err.Error(),
+		})
+	}
+	c.Set("Content-Type", "application/json")
+	return c.Send(data)
 }
 
 // GetGeminiKey returns the Gemini settings (for authenticated users)

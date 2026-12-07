@@ -1,6 +1,6 @@
 import { ref } from "vue"
 import { toast } from "vue-sonner"
-import { callLLMStream, getActiveConfig, hasValidApiKey } from "@/lib/api/config"
+import { callLLMStream, getActiveConfig, hasValidApiKey, type TokenUsage } from "@/lib/api/config"
 
 export interface Transformation {
   original: string
@@ -55,11 +55,13 @@ export function useDocumentProcessor(options?: Options) {
   const diffResult = ref<DocumentResult | null>(null)
   const shortenResult = ref<ShortenResult | null>(null)
   const outputText = ref("")
+  const lastUsage = ref<TokenUsage | null>(null)
   const progress = ref<{
     stage: string
     message: string
     chars: number
     elapsedMs: number
+    logs: string[]
   } | null>(null)
 
   let abortController: AbortController | null = null
@@ -69,6 +71,7 @@ export function useDocumentProcessor(options?: Options) {
     diffResult.value = null
     shortenResult.value = null
     outputText.value = ""
+    lastUsage.value = null
   }
 
   function cancel() {
@@ -102,6 +105,7 @@ export function useDocumentProcessor(options?: Options) {
       message: "Connecting to AI service...",
       chars: 0,
       elapsedMs: 0,
+      logs: ["Connecting to AI service..."],
     }
     abortController = new AbortController()
     timer = setInterval(() => {
@@ -115,15 +119,22 @@ export function useDocumentProcessor(options?: Options) {
         temperature: 0.7,
         signal: abortController.signal,
         onProgress: (ev) => {
+          const prevLogs = progress.value?.logs ?? []
+          const nextLogs =
+            prevLogs[prevLogs.length - 1] === ev.message
+              ? prevLogs
+              : [...prevLogs, ev.message]
           progress.value = {
             stage: ev.stage,
             message: ev.message,
             chars: ev.chars ?? progress.value?.chars ?? 0,
             elapsedMs: Date.now() - startedAt,
+            logs: nextLogs,
           }
         },
       })
 
+      lastUsage.value = data.usage ?? null
       const content: string = data.choices?.[0]?.message?.content || ""
 
       if (!content) {
@@ -210,5 +221,5 @@ export function useDocumentProcessor(options?: Options) {
     }
   }
 
-  return { isLoading, outputText, diffResult, shortenResult, progress, process, reset, cancel }
+  return { isLoading, outputText, diffResult, shortenResult, lastUsage, progress, process, reset, cancel }
 }

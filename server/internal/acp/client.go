@@ -63,14 +63,24 @@ type ProgressEvent struct {
 	Chars   int    `json:"chars,omitempty"`
 }
 
+// UsageStats holds token counts returned by an ACP session/prompt turn.
+type UsageStats struct {
+	InputTokens      int `json:"inputTokens"`
+	OutputTokens     int `json:"outputTokens"`
+	ThoughtTokens    int `json:"thoughtTokens"`
+	CachedReadTokens int `json:"cachedReadTokens"`
+	TotalTokens      int `json:"totalTokens"`
+}
+
 // Prompt runs a single-turn prompt in a fresh ACP session and returns the
 // concatenated assistant text response.
 func (c *Client) Prompt(ctx context.Context, systemPrompt, userContent string) (string, error) {
-	return c.PromptStream(ctx, systemPrompt, userContent, nil)
+	reply, _, err := c.PromptStream(ctx, systemPrompt, userContent, nil)
+	return reply, err
 }
 
 // PromptStream runs a single-turn prompt and invokes onProgress for each stage.
-func (c *Client) PromptStream(ctx context.Context, systemPrompt, userContent string, onProgress func(ProgressEvent)) (string, error) {
+func (c *Client) PromptStream(ctx context.Context, systemPrompt, userContent string, onProgress func(ProgressEvent)) (string, *UsageStats, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -84,7 +94,7 @@ func (c *Client) PromptStream(ctx context.Context, systemPrompt, userContent str
 		emit(ProgressEvent{Stage: "starting", Message: "Starting Antigravity ACP..."})
 	}
 	if err := c.ensureStartedLocked(ctx); err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	emit(ProgressEvent{Stage: "session", Message: "Creating ACP session..."})
@@ -94,13 +104,13 @@ func (c *Client) PromptStream(ctx context.Context, systemPrompt, userContent str
 		c.resetLocked()
 		emit(ProgressEvent{Stage: "starting", Message: "Restarting Antigravity ACP..."})
 		if startErr := c.ensureStartedLocked(ctx); startErr != nil {
-			return "", startErr
+			return "", nil, startErr
 		}
 		emit(ProgressEvent{Stage: "session", Message: "Creating ACP session..."})
 		sessID, err = c.newSessionLocked(ctx)
 		if err != nil {
 			c.resetLocked()
-			return "", err
+			return "", nil, err
 		}
 	}
 
@@ -123,7 +133,7 @@ func (c *Client) PromptStream(ctx context.Context, systemPrompt, userContent str
 		},
 	}); err != nil {
 		c.resetLocked()
-		return "", err
+		return "", nil, err
 	}
 
 	var out strings.Builder
@@ -132,7 +142,7 @@ func (c *Client) PromptStream(ctx context.Context, systemPrompt, userContent str
 		msg, err := c.readMessageLocked(ctx)
 		if err != nil {
 			c.resetLocked()
-			return "", err
+			return "", nil, err
 		}
 
 		// Collect streamed text chunks and progress updates for this session.
@@ -171,11 +181,39 @@ func (c *Client) PromptStream(ctx context.Context, systemPrompt, userContent str
 
 		if msg.ID != nil && *msg.ID == reqID {
 			if msg.Error != nil {
-				return "", fmt.Errorf("acp error (%d): %s", msg.Error.Code, msg.Error.Message)
+				return "", nil, fmt.Errorf("acp error (%d): %s", msg.Error.Code, msg.Error.Message)
 			}
-			return out.String(), nil
+			var res struct {
+				Usage *UsageStats `json:"usage"`
+			}
+			_ = json.Unmarshal(msg.Result, &res)
+			return out.String(), res.Usage, nil
 		}
 	}
+}
+
+// FetchQuota runs `agy usage --json` and returns the parsed quota data object.
+func (c *Client) FetchQuota(ctx context.Context) (json.RawMessage, error) {
+	cmd := exec.CommandContext(ctx, "agy", "usage", "--json")
+	cmd.Dir = os.TempDir()
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch agy usage: %w", err)
+	}
+
+	var envelope struct {
+		Status  string `json:"status"`
+		Command struct {
+			Data json.RawMessage `json:"data"`
+		} `json:"command"`
+	}
+	if err := json.Unmarshal(out, &envelope); err != nil {
+		return nil, fmt.Errorf("failed to parse agy usage: %w", err)
+	}
+	if len(envelope.Command.Data) == 0 {
+		return nil, errors.New("agy usage returned empty quota data")
+	}
+	return envelope.Command.Data, nil
 }
 
 // Close terminates the underlying `agy acp` subprocess if running.

@@ -164,6 +164,7 @@ func main() {
 	// LLM Proxy routes (for all authenticated users)
 	v1.Post("/llm/chat", middleware.Protected(jwtConfig), settingsHandler.ProxyLLM)
 	v1.Post("/llm/chat/stream", middleware.Protected(jwtConfig), settingsHandler.ProxyLLMStream)
+	v1.Get("/llm/usage", middleware.Protected(jwtConfig), settingsHandler.GetAgyUsage)
 
 	// Graceful shutdown
 	go func() {

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from "vue"
+import { computed, onMounted, onUnmounted, ref } from "vue"
 import { VueMonacoEditor } from "@guolao/vue-monaco-editor"
 import { toast } from "vue-sonner"
 import {
   AlertTriangle,
   CheckCircle2,
+  Code2,
   FileUp,
   Info,
   Play,
@@ -14,6 +15,10 @@ import {
 } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
 import Spinner from "@/components/ui/Spinner.vue"
+import Select from "@/components/ui/Select.vue"
+import SelectContent from "@/components/ui/SelectContent.vue"
+import SelectItem from "@/components/ui/SelectItem.vue"
+import SelectTrigger from "@/components/ui/SelectTrigger.vue"
 import MarkdownRenderer from "@/components/ui/MarkdownRenderer.vue"
 import DiffView from "@/components/features/document/DiffView.vue"
 import { callLLMStream, hasAuthToken, type TokenUsage } from "@/lib/api/config"
@@ -31,6 +36,19 @@ interface ReviewResult extends DocumentResult {
   summary: string
   issues: ReviewIssue[]
 }
+
+const LANGUAGES = [
+  { id: "javascript", label: "JavaScript (Node.js)", filename: "solution.mjs" },
+  { id: "typescript", label: "TypeScript", filename: "solution.ts" },
+  { id: "java", label: "Java", filename: "Main.java" },
+  { id: "python", label: "Python", filename: "solution.py" },
+  { id: "go", label: "Go", filename: "main.go" },
+  { id: "sql", label: "SQL", filename: "query.sql" },
+  { id: "plaintext", label: "Other / Plain Text", filename: "solution.txt" },
+]
+
+const selectedLangId = ref(LANGUAGES[0].id)
+const currentLang = computed(() => LANGUAGES.find((l) => l.id === selectedLangId.value) ?? LANGUAGES[0])
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const fileName = ref("")
@@ -58,6 +76,10 @@ onMounted(() => {
 onUnmounted(() => {
   observer?.disconnect()
 })
+
+function onSelectLanguage(value: unknown) {
+  selectedLangId.value = String(value)
+}
 
 function triggerUpload() {
   fileInput.value?.click()
@@ -92,7 +114,7 @@ async function handleCheck() {
     return
   }
   if (!code.value.trim()) {
-    toast.warning("Write some Node.js code first")
+    toast.warning("Write some code first")
     return
   }
   if (!hasAuthToken()) {
@@ -105,11 +127,11 @@ async function handleCheck() {
   review.value = null
   topLoader.start()
 
-  const userPayload = `PROBLEM (.md):\n${problemMarkdown.value}\n\nUSER CODE (Node.js):\n${code.value}`
+  const userPayload = `LANGUAGE: ${currentLang.value.label}\n\nPROBLEM (.md):\n${problemMarkdown.value}\n\nUSER CODE:\n${code.value}`
 
   try {
     const data = await callLLMStream(nodejsReviewPrompt, userPayload, {
-      mode: fileName.value ? `Node.js: ${fileName.value}` : "Node.js Review",
+      mode: fileName.value ? `${currentLang.value.label}: ${fileName.value}` : `${currentLang.value.label} Review`,
       inputText: code.value,
       temperature: 0.3,
       onProgress: (ev) => {
@@ -153,9 +175,18 @@ async function handleCheck() {
           <FileUp class="mr-2 size-4 text-primary" />
           {{ fileName || "Upload .md" }}
         </Button>
-        <span class="rounded-full bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground">
-          Node.js
-        </span>
+
+        <Select :model-value="selectedLangId" @update:model-value="onSelectLanguage">
+          <SelectTrigger class="w-auto gap-2 border-0 bg-muted/60 hover:bg-muted text-foreground h-9 px-4 rounded-full">
+            <Code2 class="size-3.5 text-primary" />
+            <span class="font-medium">{{ currentLang.label }}</span>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem v-for="lang in LANGUAGES" :key="lang.id" :value="lang.id">
+              {{ lang.label }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       <div class="flex items-center gap-2">
@@ -187,7 +218,7 @@ async function handleCheck() {
           />
           <div v-else class="py-10 text-center space-y-3">
             <p class="text-sm text-muted-foreground">
-              Upload a <code>.md</code> file containing your Node.js server-side exercise or spec.
+              Upload a <code>.md</code> file containing your exercise or specification.
             </p>
             <Button variant="outline" class="rounded-full px-5" @click="triggerUpload">
               <FileUp class="mr-2 size-4" />
@@ -243,13 +274,13 @@ async function handleCheck() {
 
       <div class="lg:col-span-7 flex flex-col min-w-0 rounded-3xl bg-card overflow-hidden">
         <div class="flex items-center justify-between border-b px-5 py-2.5 text-xs text-muted-foreground">
-          <span class="font-medium text-foreground">solution.mjs</span>
-          <span class="font-mono">VS Code · Node.js</span>
+          <span class="font-medium text-foreground">{{ currentLang.filename }}</span>
+          <span class="font-mono">VS Code · {{ currentLang.label }}</span>
         </div>
         <div class="h-[calc(100vh-15rem)] min-h-[560px] w-full">
           <VueMonacoEditor
             v-model:value="code"
-            language="javascript"
+            :language="currentLang.id"
             :theme="isDark ? 'vs-dark' : 'vs'"
             :options="{
               minimap: { enabled: false },

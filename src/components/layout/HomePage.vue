@@ -68,9 +68,9 @@ const initials = computed(() =>
       >
         <div class="flex items-start justify-between gap-4 p-6">
           <div class="space-y-1.5">
-            <h2 class="text-lg font-medium text-foreground">Node.js Practice</h2>
+            <h2 class="text-lg font-medium text-foreground">Code Practice</h2>
             <p class="text-sm text-muted-foreground leading-relaxed">
-              Write server-side Node.js in VS Code, check with ACP, and inspect diffs.
+              Upload any .md problem, write code in VS Code (Java, Node.js, etc.), and check with ACP.
             </p>
           </div>
           <div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary">
@@ -78,7 +78,7 @@ const initials = computed(() =>
           </div>
         </div>
         <div class="flex items-center justify-between border-t px-6 py-3.5 text-sm font-medium text-primary">
-          <span>Open Node.js Practice</span>
+          <span>Open Code Practice</span>
           <ChevronRight class="size-4 transition-transform group-hover:translate-x-0.5" />
         </div>
       </a>

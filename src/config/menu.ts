@@ -5,7 +5,7 @@ export const menuGroups = [
     label: "Writing Tools",
     items: [
       { id: "document", title: "Document Tools", icon: FileText, href: "/document" },
-      { id: "practice", title: "Node.js Practice", icon: Code2, href: "/practice" },
+      { id: "practice", title: "Code Practice", icon: Code2, href: "/practice" },
     ],
   },
 ]
@@ -13,7 +13,7 @@ export const menuGroups = [
 const routeTitles: Record<string, string> = {
   "/": "Cognify",
   "/document": "Document Tools",
-  "/practice": "Node.js Practice",
+  "/practice": "Code Practice",
   "/settings": "Settings",
   "/login": "Login",
   "/signup": "Sign Up",

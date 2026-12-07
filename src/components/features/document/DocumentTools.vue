@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue"
 import { toast } from "vue-sonner"
-import { Check, Pen, RefreshCw } from "lucide-vue-next"
+import { Check, History, Pen, RefreshCw, Trash2 } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
 import Spinner from "@/components/ui/Spinner.vue"
 import MarkdownRenderer from "@/components/ui/MarkdownRenderer.vue"
@@ -19,6 +19,12 @@ import DiffView from "./DiffView.vue"
 import ShortenView from "./ShortenView.vue"
 import { useDocumentProcessor } from "@/composables/use-document-processor"
 import { getAgyUsage, type AgyUsageResponse } from "@/lib/api/config"
+import {
+  clearHistory,
+  deleteHistoryEntry,
+  getHistory,
+  type HistoryEntry,
+} from "@/lib/api/history"
 
 import normalPrompt from "@/prompts/documents/normal.md?raw"
 import chitChatPrompt from "@/prompts/documents/chit-chat.md?raw"
@@ -134,8 +140,51 @@ function formatResetTime(iso: string) {
   })
 }
 
+const historyItems = ref<HistoryEntry[]>([])
+const isLoadingHistory = ref(false)
+
+async function loadHistory() {
+  isLoadingHistory.value = true
+  try {
+    historyItems.value = await getHistory(20)
+  } catch {
+    historyItems.value = []
+  } finally {
+    isLoadingHistory.value = false
+  }
+}
+
+function restoreHistoryItem(item: HistoryEntry) {
+  inputText.value = item.input_text
+  outputText.value = item.output_text
+  if (MODES.some((m) => m.id === item.mode)) {
+    selectedMode.value = item.mode as ModeId
+  }
+  toast.success("Loaded from history")
+}
+
+async function removeHistoryItem(id: string) {
+  try {
+    await deleteHistoryEntry(id)
+    historyItems.value = historyItems.value.filter((h) => h.id !== id)
+  } catch {
+    toast.error("Failed to delete history entry")
+  }
+}
+
+async function handleClearHistory() {
+  try {
+    await clearHistory()
+    historyItems.value = []
+    toast.success("History cleared")
+  } catch {
+    toast.error("Failed to clear history")
+  }
+}
+
 onMounted(() => {
   void loadQuota()
+  void loadHistory()
 })
 
 const inputWordCount = computed(() => countWords(inputText.value))
@@ -167,19 +216,25 @@ async function handleProcess() {
       return
     }
     const content = `CURRENT_WORDS: ${inputWordCount.value}\nTARGET_WORDS: ${target}\nTEXT:\n${inputText.value}`
-    ok = await process(content, reductionPrompt, selectedMode.value, true)
+    ok = await process(content, reductionPrompt, selectedMode.value, {
+      responseFormat: "shorten",
+      rawInputText: inputText.value,
+    })
   } else if (selectedMode.value === "Brain Dump") {
-    // Brain Dump returns Markdown rather than the diff JSON contract.
-    ok = await process(inputText.value, braindumpPrompt, selectedMode.value, false, true)
+    ok = await process(inputText.value, braindumpPrompt, selectedMode.value, {
+      responseFormat: "markdown",
+    })
   } else {
     ok = await process(
       inputText.value,
       documentWithDiffPrompt.replace("{{MODE}}", PROMPTS[selectedMode.value]),
-      selectedMode.value
+      selectedMode.value,
+      { responseFormat: "diff" }
     )
   }
   if (ok) {
     void loadQuota()
+    void loadHistory()
   }
 }
 
@@ -361,6 +416,78 @@ function copyOutput() {
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-lg border bg-card p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold flex items-center gap-2">
+          <History class="size-4 text-primary" />
+          History
+        </h3>
+        <div class="flex items-center gap-2">
+          <Button
+            v-if="historyItems.length > 0"
+            variant="ghost"
+            size="sm"
+            class="h-7 px-2 text-xs text-danger hover:text-danger"
+            @click="handleClearHistory"
+          >
+            Clear All
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            class="h-7 px-2 text-xs"
+            :disabled="isLoadingHistory"
+            @click="loadHistory"
+          >
+            <RefreshCw class="mr-1 size-3" :class="isLoadingHistory ? 'animate-spin' : ''" />
+            Refresh
+          </Button>
+        </div>
+      </div>
+
+      <p v-if="isLoadingHistory && historyItems.length === 0" class="text-xs text-muted-foreground">
+        Loading history...
+      </p>
+      <p v-else-if="historyItems.length === 0" class="text-xs text-muted-foreground">
+        No saved document history yet.
+      </p>
+      <div v-else class="space-y-2 max-h-64 overflow-y-auto">
+        <div
+          v-for="item in historyItems"
+          :key="item.id"
+          class="flex items-start justify-between gap-3 rounded-md border p-2.5 hover:bg-muted/30 transition-colors"
+        >
+          <button
+            type="button"
+            class="min-w-0 flex-1 text-left space-y-1 cursor-pointer"
+            @click="restoreHistoryItem(item)"
+          >
+            <div class="flex items-center gap-2 text-xs">
+              <span class="rounded bg-primary/15 px-1.5 py-0.5 font-medium text-primary">
+                {{ item.mode }}
+              </span>
+              <span class="text-muted-foreground">
+                {{ formatResetTime(item.created_at) }}
+              </span>
+              <span v-if="item.usage" class="font-mono text-muted-foreground">
+                {{ item.usage.totalTokens.toLocaleString() }} tokens
+              </span>
+            </div>
+            <p class="text-xs text-foreground truncate">{{ item.input_text }}</p>
+          </button>
+          <Button
+            variant="ghost"
+            size="icon"
+            class="size-7 shrink-0 text-muted-foreground hover:text-danger"
+            title="Delete history entry"
+            @click="removeHistoryItem(item.id)"
+          >
+            <Trash2 class="size-3.5" />
+          </Button>
         </div>
       </div>
     </div>

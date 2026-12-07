@@ -1,6 +1,8 @@
 import { ref } from "vue"
 import { toast } from "vue-sonner"
-import { callLLMStream, getActiveConfig, hasValidApiKey, type TokenUsage } from "@/lib/api/config"
+import { callLLMStream, getActiveConfig, hasAuthToken, type TokenUsage } from "@/lib/api/config"
+
+export type ResponseFormat = "diff" | "shorten" | "markdown"
 
 export interface Transformation {
   original: string
@@ -45,11 +47,6 @@ interface Options {
   onSuccess?: (input: string, output: string, mode: string) => void
 }
 
-/**
- * Ported from the React hook of the same name. Unlike use-auth this is
- * per-caller state, not a singleton — each call gets its own refs, matching the
- * hook's behaviour.
- */
 export function useDocumentProcessor(options?: Options) {
   const isLoading = ref(false)
   const diffResult = ref<DocumentResult | null>(null)
@@ -82,17 +79,20 @@ export function useDocumentProcessor(options?: Options) {
     inputText: string,
     systemPrompt: string,
     mode: string,
-    isReductionMode = false,
-    isPlainTextMode = false
+    processOptions?: {
+      responseFormat?: ResponseFormat
+      rawInputText?: string
+    }
   ): Promise<boolean> {
+    const responseFormat = processOptions?.responseFormat ?? "diff"
     if (!inputText.trim()) {
       toast.warning("Please enter some text to process")
       return false
     }
 
-    if (!hasValidApiKey()) {
+    if (!hasAuthToken()) {
       const { providerName } = getActiveConfig()
-      toast.error(`Please set your ${providerName} API key in Settings first`)
+      toast.error(`Please login to use ${providerName}`)
       return false
     }
 
@@ -116,6 +116,8 @@ export function useDocumentProcessor(options?: Options) {
 
     try {
       const data = await callLLMStream(systemPrompt, inputText, {
+        mode,
+        inputText: processOptions?.rawInputText ?? inputText,
         temperature: 0.7,
         signal: abortController.signal,
         onProgress: (ev) => {
@@ -147,8 +149,7 @@ export function useDocumentProcessor(options?: Options) {
         return false
       }
 
-      // Brain Dump and similar modes return Markdown, not JSON.
-      if (isPlainTextMode) {
+      if (responseFormat === "markdown") {
         outputText.value = content
         options?.onSuccess?.(inputText, content, mode)
         toast.success("Content organized!")
@@ -167,7 +168,7 @@ export function useDocumentProcessor(options?: Options) {
 
         const parsed = JSON.parse(jsonString.trim())
 
-        if (isReductionMode) {
+        if (responseFormat === "shorten") {
           const result = parsed as ShortenResult
           if (result.error) {
             toast.error("Unable to process", { description: result.error })
@@ -194,7 +195,6 @@ export function useDocumentProcessor(options?: Options) {
           toast.success("Text processed with diff tracking!")
         }
       } catch {
-        // Model ignored the JSON contract; treat the whole body as the output.
         outputText.value = content
         options?.onSuccess?.(inputText, content, mode)
         toast.success("Text processed!")

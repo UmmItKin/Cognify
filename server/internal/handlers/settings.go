@@ -16,19 +16,43 @@ import (
 	"github.com/UmmItKin/cognify/server/internal/repository"
 )
 
-// SettingsHandler handles system settings endpoints
 type SettingsHandler struct {
 	settingsRepo *repository.SystemSettingRepository
+	historyRepo  *repository.HistoryRepository
 	acpClient    *acp.Client
 }
 
-// NewSettingsHandler creates a new settings handler
-func NewSettingsHandler(settingsRepo *repository.SystemSettingRepository, acpClient *acp.Client) *SettingsHandler {
-	return &SettingsHandler{settingsRepo: settingsRepo, acpClient: acpClient}
+func NewSettingsHandler(settingsRepo *repository.SystemSettingRepository, historyRepo *repository.HistoryRepository, acpClient *acp.Client) *SettingsHandler {
+	return &SettingsHandler{
+		settingsRepo: settingsRepo,
+		historyRepo:  historyRepo,
+		acpClient:    acpClient,
+	}
 }
 
-// GetLLMConfig returns the LLM configuration (for all authenticated users)
-// Only returns if API key is configured, not the actual key
+func (h *SettingsHandler) saveHistory(ctx context.Context, userID string, req models.LLMRequest, provider, outputText string, usage *acp.UsageStats) {
+	if h.historyRepo == nil || userID == "" || req.Mode == "" || outputText == "" {
+		return
+	}
+	input := req.InputText
+	if input == "" {
+		for _, m := range req.Messages {
+			if m.Role == "user" {
+				input = m.Content
+				break
+			}
+		}
+	}
+	_ = h.historyRepo.Create(ctx, &models.HistoryEntry{
+		UserID:     userID,
+		Mode:       req.Mode,
+		InputText:  input,
+		OutputText: outputText,
+		Provider:   provider,
+		Usage:      usage,
+	})
+}
+
 func (h *SettingsHandler) GetLLMConfig(c *fiber.Ctx) error {
 	ctx := c.Context()
 
@@ -37,7 +61,6 @@ func (h *SettingsHandler) GetLLMConfig(c *fiber.Ctx) error {
 		activeProvider = "agy"
 	}
 
-	// Build provider info
 	providers := []models.LLMProviderInfo{}
 	for _, p := range models.LLMProviders {
 		if p.ID == "agy" {
@@ -78,7 +101,6 @@ func (h *SettingsHandler) GetLLMConfig(c *fiber.Ctx) error {
 	})
 }
 
-// GetAdminLLMConfig returns full LLM config for admin (includes API keys)
 func (h *SettingsHandler) GetAdminLLMConfig(c *fiber.Ctx) error {
 	ctx := c.Context()
 
@@ -121,21 +143,12 @@ func (h *SettingsHandler) GetAdminLLMConfig(c *fiber.Ctx) error {
 		providers = append(providers, info)
 	}
 
-	// Get Gemini settings
-	geminiKey, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyGeminiAPIKey)
-	geminiFlashcardModel, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyGeminiFlashcardModel)
-	geminiExamModel, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyGeminiExamModel)
-
 	return c.JSON(models.AdminLLMConfigResponse{
-		ActiveProvider:       activeProvider,
-		Providers:            providers,
-		GeminiAPIKey:         geminiKey,
-		GeminiFlashcardModel: geminiFlashcardModel,
-		GeminiExamModel:      geminiExamModel,
+		ActiveProvider: activeProvider,
+		Providers:      providers,
 	})
 }
 
-// UpdateLLMProvider updates a specific provider's settings (admin only)
 func (h *SettingsHandler) UpdateLLMProvider(c *fiber.Ctx) error {
 	providerID := c.Params("provider")
 	adminID := c.Locals("userID").(string)
@@ -152,7 +165,6 @@ func (h *SettingsHandler) UpdateLLMProvider(c *fiber.Ctx) error {
 		})
 	}
 
-	// Determine setting keys based on provider
 	var apiKeyKey, modelKey string
 	switch providerID {
 	case "grok":
@@ -167,7 +179,6 @@ func (h *SettingsHandler) UpdateLLMProvider(c *fiber.Ctx) error {
 		})
 	}
 
-	// Update API key if provided
 	if req.APIKey != "" {
 		if err := h.settingsRepo.Set(ctx, apiKeyKey, req.APIKey, providerID+" API Key", &adminID); err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -176,7 +187,6 @@ func (h *SettingsHandler) UpdateLLMProvider(c *fiber.Ctx) error {
 		}
 	}
 
-	// Update model if provided
 	if req.Model != "" {
 		if err := h.settingsRepo.Set(ctx, modelKey, req.Model, providerID+" Model", &adminID); err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -191,7 +201,6 @@ func (h *SettingsHandler) UpdateLLMProvider(c *fiber.Ctx) error {
 	})
 }
 
-// SetActiveProvider sets the active LLM provider (admin only)
 func (h *SettingsHandler) SetActiveProvider(c *fiber.Ctx) error {
 	adminID := c.Locals("userID").(string)
 	ctx := c.Context()
@@ -206,7 +215,6 @@ func (h *SettingsHandler) SetActiveProvider(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate provider
 	validProviders := map[string]bool{"agy": true, "grok": true, "perplexity": true}
 	if !validProviders[req.Provider] {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -226,61 +234,9 @@ func (h *SettingsHandler) SetActiveProvider(c *fiber.Ctx) error {
 	})
 }
 
-// UpdateGeminiKey updates the Gemini settings (admin only)
-func (h *SettingsHandler) UpdateGeminiKey(c *fiber.Ctx) error {
-	adminID := c.Locals("userID").(string)
-	ctx := c.Context()
-
-	var req struct {
-		APIKey         string `json:"api_key"`
-		FlashcardModel string `json:"flashcard_model"`
-		ExamModel      string `json:"exam_model"`
-	}
-
-	if err := c.BodyParser(&req); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid request body",
-		})
-	}
-
-	// Update API key if provided
-	if req.APIKey != "" {
-		if err := h.settingsRepo.Set(ctx, models.SettingKeyGeminiAPIKey, req.APIKey, "Gemini API Key", &adminID); err != nil {
-			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-				"error": "Failed to update Gemini API key",
-			})
-		}
-	}
-
-	// Update flashcard model if provided
-	if req.FlashcardModel != "" {
-		if err := h.settingsRepo.Set(ctx, models.SettingKeyGeminiFlashcardModel, req.FlashcardModel, "Gemini Flashcard Model", &adminID); err != nil {
-			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-				"error": "Failed to update Gemini flashcard model",
-			})
-		}
-	}
-
-	// Update exam model if provided
-	if req.ExamModel != "" {
-		if err := h.settingsRepo.Set(ctx, models.SettingKeyGeminiExamModel, req.ExamModel, "Gemini Exam Paper Model", &adminID); err != nil {
-			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-				"error": "Failed to update Gemini exam model",
-			})
-		}
-	}
-
-	return c.JSON(fiber.Map{
-		"success": true,
-		"message": "Gemini settings updated",
-	})
-}
-
-// ProxyLLM proxies requests to the configured LLM provider
 func (h *SettingsHandler) ProxyLLM(c *fiber.Ctx) error {
 	ctx := c.Context()
 
-	// Get LLM config
 	provider, apiKey, model, baseURL, err := h.settingsRepo.GetLLMConfig(ctx)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -288,7 +244,6 @@ func (h *SettingsHandler) ProxyLLM(c *fiber.Ctx) error {
 		})
 	}
 
-	// Parse request
 	var req models.LLMRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -338,7 +293,6 @@ func (h *SettingsHandler) ProxyLLM(c *fiber.Ctx) error {
 		})
 	}
 
-	// Build request body for OpenAI-compatible API
 	requestBody := map[string]interface{}{
 		"model":    model,
 		"messages": req.Messages,
@@ -358,7 +312,6 @@ func (h *SettingsHandler) ProxyLLM(c *fiber.Ctx) error {
 		})
 	}
 
-	// Make request to LLM provider
 	llmReq, err := http.NewRequestWithContext(ctx, "POST", baseURL+"/chat/completions", bytes.NewBuffer(bodyBytes))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -379,7 +332,6 @@ func (h *SettingsHandler) ProxyLLM(c *fiber.Ctx) error {
 	}
 	defer resp.Body.Close()
 
-	// Read response
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -387,7 +339,6 @@ func (h *SettingsHandler) ProxyLLM(c *fiber.Ctx) error {
 		})
 	}
 
-	// Return response with original status code
 	c.Set("Content-Type", "application/json")
 	return c.Status(resp.StatusCode).Send(respBody)
 }
@@ -407,6 +358,7 @@ func writeSSEEvent(w *bufio.Writer, event string, payload any) {
 // a "done" event carrying the OpenAI-compatible completion payload.
 func (h *SettingsHandler) ProxyLLMStream(c *fiber.Ctx) error {
 	ctx := context.Background()
+	userID, _ := c.Locals("userID").(string)
 
 	provider, apiKey, model, baseURL, err := h.settingsRepo.GetLLMConfig(c.Context())
 	if err != nil {
@@ -454,6 +406,7 @@ func (h *SettingsHandler) ProxyLLMStream(c *fiber.Ctx) error {
 				writeSSEEvent(w, "error", fiber.Map{"error": err.Error()})
 				return
 			}
+			h.saveHistory(ctx, userID, req, provider, reply, usage)
 			writeSSEEvent(w, "done", fiber.Map{
 				"choices": []fiber.Map{
 					{
@@ -514,13 +467,22 @@ func (h *SettingsHandler) ProxyLLMStream(c *fiber.Ctx) error {
 		}
 
 		var parsed json.RawMessage = respBody
+		var completion struct {
+			Choices []struct {
+				Message struct {
+					Content string `json:"content"`
+				} `json:"message"`
+			} `json:"choices"`
+		}
+		if json.Unmarshal(respBody, &completion) == nil && len(completion.Choices) > 0 {
+			h.saveHistory(ctx, userID, req, provider, completion.Choices[0].Message.Content, nil)
+		}
 		writeSSEEvent(w, "done", parsed)
 	})
 
 	return nil
 }
 
-// GetAgyUsage returns the local Antigravity account quota buckets.
 func (h *SettingsHandler) GetAgyUsage(c *fiber.Ctx) error {
 	if h.acpClient == nil {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
@@ -535,39 +497,4 @@ func (h *SettingsHandler) GetAgyUsage(c *fiber.Ctx) error {
 	}
 	c.Set("Content-Type", "application/json")
 	return c.Send(data)
-}
-
-// GetGeminiKey returns the Gemini settings (for authenticated users)
-// This is needed for client-side Gemini Live API
-func (h *SettingsHandler) GetGeminiKey(c *fiber.Ctx) error {
-	ctx := c.Context()
-
-	geminiKey, err := h.settingsRepo.GetValue(ctx, models.SettingKeyGeminiAPIKey)
-	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "Failed to get Gemini API key",
-		})
-	}
-
-	if geminiKey == "" {
-		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "Gemini API key not configured",
-		})
-	}
-
-	flashcardModel, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyGeminiFlashcardModel)
-	if flashcardModel == "" {
-		flashcardModel = "gemini-2.0-flash" // Default model
-	}
-
-	examModel, _ := h.settingsRepo.GetValue(ctx, models.SettingKeyGeminiExamModel)
-	if examModel == "" {
-		examModel = flashcardModel // Fall back to flashcard model
-	}
-
-	return c.JSON(fiber.Map{
-		"api_key":         geminiKey,
-		"flashcard_model": flashcardModel,
-		"exam_model":      examModel,
-	})
 }

@@ -22,13 +22,11 @@ import (
 )
 
 func main() {
-	// Load configuration
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("Failed to load config: %v", err)
 	}
 
-	// Connect to database
 	db, err := database.New(cfg.MongoURI, cfg.MongoDBName)
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
@@ -37,38 +35,32 @@ func main() {
 
 	log.Println("✅ Connected to MongoDB")
 
-	// Ensure indexes
 	if err := db.EnsureIndexes(context.Background()); err != nil {
 		log.Fatalf("Failed to create indexes: %v", err)
 	}
 	log.Println("✅ MongoDB indexes ensured")
 
-	// Initialize repositories
 	userRepo := repository.NewUserRepository(db.Database)
-	inviteCodeRepo := repository.NewInviteCodeRepository(db.Database)
+	historyRepo := repository.NewHistoryRepository(db.Database)
 	settingsRepo := repository.NewSystemSettingRepository(db.Database)
 
-	// Initialize JWT config
 	jwtConfig := &middleware.JWTConfig{
 		Secret: cfg.JWTSecret,
 		Expiry: cfg.JWTExpiry,
 	}
 
-	// Initialize ACP client (for local agy acp provider)
 	acpClient := acp.NewClient()
 	defer acpClient.Close()
 
-	// Initialize handlers
-	authHandler := handlers.NewAuthHandler(userRepo, inviteCodeRepo, jwtConfig)
-	settingsHandler := handlers.NewSettingsHandler(settingsRepo, acpClient)
+	authHandler := handlers.NewAuthHandler(userRepo, jwtConfig)
+	historyHandler := handlers.NewHistoryHandler(historyRepo)
+	settingsHandler := handlers.NewSettingsHandler(settingsRepo, historyRepo, acpClient)
 
-	// Create Fiber app
 	app := fiber.New(fiber.Config{
 		AppName:      "Cognify API",
 		ErrorHandler: errorHandler,
 	})
 
-	// Middleware
 	app.Use(recover.New())
 	app.Use(logger.New(logger.Config{
 		Format: "${time} | ${status} | ${latency} | ${method} ${path}\n",
@@ -90,7 +82,6 @@ func main() {
 
 	app.Use(cors.New(corsConfig))
 
-	// Root endpoint
 	app.Get("/", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
 			"name":    "Cognify API",
@@ -103,7 +94,6 @@ func main() {
 		})
 	})
 
-	// Health check
 	app.Get("/health", func(c *fiber.Ctx) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
@@ -121,10 +111,8 @@ func main() {
 		})
 	})
 
-	// API v1 routes
 	v1 := app.Group("/api/v1")
 
-	// Public routes (no auth required)
 	v1.Get("/", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
 			"message": "Cognify API v1",
@@ -139,34 +127,31 @@ func main() {
 		})
 	})
 
-	// Auth routes
 	auth := v1.Group("/auth")
 	auth.Post("/register", authHandler.Register)
 	auth.Post("/login", authHandler.Login)
 
-	// Protected auth routes
 	auth.Get("/me", middleware.Protected(jwtConfig), authHandler.Me)
 	auth.Put("/me", middleware.Protected(jwtConfig), authHandler.UpdateProfile)
 	auth.Put("/password", middleware.Protected(jwtConfig), authHandler.ChangePassword)
 
-	// Admin settings routes (LLM config)
 	admin := v1.Group("/admin", middleware.Protected(jwtConfig), middleware.AdminOnly())
 	admin.Get("/settings/llm", settingsHandler.GetAdminLLMConfig)
 	admin.Put("/settings/llm/provider", settingsHandler.SetActiveProvider)
 	admin.Put("/settings/llm/:provider", settingsHandler.UpdateLLMProvider)
-	admin.Put("/settings/gemini", settingsHandler.UpdateGeminiKey)
 
-	// Settings routes (for all authenticated users)
 	settings := v1.Group("/settings", middleware.Protected(jwtConfig))
 	settings.Get("/llm", settingsHandler.GetLLMConfig)
-	settings.Get("/gemini", settingsHandler.GetGeminiKey)
 
-	// LLM Proxy routes (for all authenticated users)
+	history := v1.Group("/history", middleware.Protected(jwtConfig))
+	history.Get("/", historyHandler.List)
+	history.Delete("/", historyHandler.Clear)
+	history.Delete("/:id", historyHandler.Delete)
+
 	v1.Post("/llm/chat", middleware.Protected(jwtConfig), settingsHandler.ProxyLLM)
 	v1.Post("/llm/chat/stream", middleware.Protected(jwtConfig), settingsHandler.ProxyLLMStream)
 	v1.Get("/llm/usage", middleware.Protected(jwtConfig), settingsHandler.GetAgyUsage)
 
-	// Graceful shutdown
 	go func() {
 		if err := app.Listen(":" + cfg.Port); err != nil {
 			log.Fatalf("Failed to start server: %v", err)
@@ -176,7 +161,6 @@ func main() {
 	log.Printf("🚀 Server running on http://localhost:%s", cfg.Port)
 	log.Printf("📖 Environment: %s", cfg.Env)
 
-	// Wait for interrupt signal
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
@@ -190,7 +174,6 @@ func main() {
 	log.Println("Server exited")
 }
 
-// errorHandler handles errors globally
 func errorHandler(c *fiber.Ctx, err error) error {
 	code := fiber.StatusInternalServerError
 	message := "Internal Server Error"

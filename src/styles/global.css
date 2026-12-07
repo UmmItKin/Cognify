@@ -87,6 +87,7 @@
   }
 
   html {
+    scrollbar-gutter: stable;
     /* Blueprint grid: the "engineered, not vibed" signal, and Lumen's
        replacement for atmospheric blooms. 48px cells at 4% opacity, with the
        canvas emitting through the lines from the upper right. */
@@ -105,6 +106,11 @@
     font-weight: var(--weight-body);
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
+  }
+
+  body[data-scroll-locked] {
+    padding-right: 0 !important;
+    margin-right: 0 !important;
   }
 
   h1, h2, h3, h4 {
@@ -273,4 +279,35 @@
 
 .animate-bounce-subtle {
   animation: none;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+[data-slot="select-content"][data-state="open"],
+[data-slot="dialog-content"][data-state="open"] {
+  animation: pop-in 180ms var(--ease-out);
+}
+
+main {
+  animation: page-enter 220ms var(--ease-out);
 }

@@ -43,7 +43,7 @@ const initials = computed(() =>
     <div class="grid gap-5 sm:grid-cols-2">
       <a
         href="/document"
-        class="group flex flex-col justify-between rounded-3xl bg-card transition-colors hover:bg-card/80"
+        class="group flex flex-col justify-between rounded-3xl bg-card transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md"
       >
         <div class="flex items-start justify-between gap-4 p-6">
           <div class="space-y-1.5">

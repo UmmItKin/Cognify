@@ -164,10 +164,18 @@ const navPillClass = (active: boolean) =>
             class="fixed inset-0 z-40"
             @click="accountMenuOpen = false"
           />
-          <div
-            v-if="accountMenuOpen"
-            class="absolute right-0 top-full z-50 mt-2 w-72 rounded-3xl bg-card p-5 shadow-xl space-y-4"
+          <Transition
+            enter-active-class="transition duration-150 ease-out"
+            enter-from-class="opacity-0 scale-95"
+            enter-to-class="opacity-100 scale-100"
+            leave-active-class="transition duration-100 ease-in"
+            leave-from-class="opacity-100 scale-100"
+            leave-to-class="opacity-0 scale-95"
           >
+            <div
+              v-if="accountMenuOpen"
+              class="absolute right-0 top-full z-50 mt-2 w-72 origin-top-right rounded-3xl bg-card p-5 shadow-xl space-y-4"
+            >
             <p class="text-center text-xs text-muted-foreground truncate">{{ user.email }}</p>
 
             <div class="flex flex-col items-center gap-2 text-center">
@@ -201,7 +209,8 @@ const navPillClass = (active: boolean) =>
                 Sign out
               </Button>
             </div>
-          </div>
+            </div>
+          </Transition>
         </div>
 
         <div v-else class="flex items-center gap-2">

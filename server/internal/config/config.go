@@ -7,7 +7,6 @@ import (
 	"github.com/joho/godotenv"
 )
 
-// Config holds all configuration for the server
 type Config struct {
 	Port        string
 	Env         string
@@ -18,9 +17,7 @@ type Config struct {
 	CORSOrigins string
 }
 
-// Load reads configuration from environment variables
 func Load() (*Config, error) {
-	// Load .env file in development
 	_ = godotenv.Load()
 
 	jwtExpiry := os.Getenv("JWT_EXPIRY")
@@ -44,7 +41,6 @@ func Load() (*Config, error) {
 	}, nil
 }
 
-// IsDevelopment returns true if running in development mode
 func (c *Config) IsDevelopment() bool {
 	return c.Env == "development"
 }

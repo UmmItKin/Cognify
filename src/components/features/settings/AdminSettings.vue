@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue"
 import { toast } from "vue-sonner"
-import { Brain, CheckCircle, ClipboardList, ExternalLink, Info, Key, Layers, Save, Settings, Shield } from "lucide-vue-next"
+import { ExternalLink, Info, Key, Save, Settings, Shield } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
 import Input from "@/components/ui/Input.vue"
 import Label from "@/components/ui/Label.vue"
@@ -11,18 +11,12 @@ import SelectContent from "@/components/ui/SelectContent.vue"
 import SelectItem from "@/components/ui/SelectItem.vue"
 import SelectTrigger from "@/components/ui/SelectTrigger.vue"
 import SelectValue from "@/components/ui/SelectValue.vue"
-import Tabs from "@/components/ui/Tabs.vue"
-import TabsContent from "@/components/ui/TabsContent.vue"
-import TabsList from "@/components/ui/TabsList.vue"
-import TabsTrigger from "@/components/ui/TabsTrigger.vue"
-import GeminiTabPanel from "./GeminiTabPanel.vue"
 import { PROVIDER_INFO } from "./gemini-models"
 import { isAuthenticated, getStoredUser } from "@/lib/api/auth"
 import {
   getAdminLLMConfig,
   setActiveProvider,
   updateLLMProvider,
-  updateGeminiSettings,
 } from "@/lib/api/settings"
 
 const isLoading = ref(true)
@@ -33,18 +27,10 @@ const providerSettings = ref<Record<string, { api_key: string; model: string; ba
   {}
 )
 
-const geminiKey = ref("")
-const geminiFlashcardModel = ref("gemini-2.0-flash")
-const geminiExamModel = ref("gemini-2.0-flash")
-
 async function loadConfig() {
   try {
     const data = await getAdminLLMConfig()
     activeProvider.value = data.active_provider
-    geminiKey.value = data.gemini_api_key || ""
-    geminiFlashcardModel.value = data.gemini_flashcard_model || "gemini-2.0-flash"
-    geminiExamModel.value =
-      data.gemini_exam_model || data.gemini_flashcard_model || "gemini-2.0-flash"
 
     const settings: typeof providerSettings.value = {}
     for (const p of data.providers) {
@@ -107,25 +93,6 @@ async function handleSaveProvider(providerId: string) {
   }
 }
 
-/**
- * The React version had handleSaveFlashcard and handleSaveExam as separate
- * functions with identical bodies — both persisted all three Gemini values.
- * One function, parameterised only by which toast to show.
- */
-async function saveGemini(which: "flashcard" | "exam") {
-  isSaving.value = which
-  try {
-    await updateGeminiSettings(geminiKey.value, geminiFlashcardModel.value, geminiExamModel.value)
-    toast.success(which === "flashcard" ? "Flashcard settings saved" : "Exam paper settings saved")
-  } catch (error) {
-    toast.error("Failed to save settings", {
-      description: error instanceof Error ? error.message : "Unknown error",
-    })
-  } finally {
-    isSaving.value = null
-  }
-}
-
 function updateProviderSetting(providerId: string, field: "api_key" | "model", value: string) {
   const current = providerSettings.value[providerId] ?? { api_key: "", model: "" }
   providerSettings.value = {
@@ -133,18 +100,6 @@ function updateProviderSetting(providerId: string, field: "api_key" | "model", v
     [providerId]: { ...current, [field]: value },
   }
 }
-
-const flashcardTips = [
-  "<strong>Gemini 2.0 Flash</strong> - Best balance of speed and quality",
-  "<strong>Gemini 1.5 Pro</strong> - Best for complex PDFs",
-  "<strong>Gemini 2.0 Flash Lite</strong> - Fastest, for simple content",
-]
-
-const examTips = [
-  "<strong>Gemini 2.0 Flash</strong> - Best balance of speed and quality for exam generation",
-  "<strong>Gemini 1.5 Pro</strong> - Best for complex lecture notes with many topics",
-  "<strong>Gemini 2.0 Flash Lite</strong> - Fastest, for quick exam drafts",
-]
 </script>
 
 <template>
@@ -161,32 +116,11 @@ const examTips = [
       <p class="text-muted-foreground">Configure AI models for different features</p>
     </div>
 
-    <Tabs default-value="llm" class="w-full">
-      <TabsList class="grid w-full grid-cols-3">
-        <TabsTrigger value="llm" class="flex items-center gap-2">
-          <Brain class="size-4" />
-          <span class="hidden sm:inline">LLM Providers</span>
-          <span class="sm:hidden">LLM</span>
-        </TabsTrigger>
-        <TabsTrigger value="flashcard" class="flex items-center gap-2">
-          <Layers class="size-4" />
-          <span class="hidden sm:inline">Flashcard</span>
-          <span class="sm:hidden">Flash</span>
-        </TabsTrigger>
-        <TabsTrigger value="exam" class="flex items-center gap-2">
-          <ClipboardList class="size-4" />
-          <span class="hidden sm:inline">Exam Paper</span>
-          <span class="sm:hidden">Exam</span>
-        </TabsTrigger>
-      </TabsList>
-
-      <TabsContent value="llm" class="space-y-6 mt-6">
+    <div class="space-y-6">
         <div class="rounded-lg bg-primary/10 border border-primary/20 p-4">
           <p class="text-sm text-primary">
             <Info class="inline mr-2 size-4" />
-            These providers are used for <strong>Document Tools</strong>,
-            <strong>Translate</strong>, <strong>Word Finder</strong>, and other text processing
-            features.
+            Select the provider used for <strong>Document Tools</strong>.
           </p>
         </div>
 
@@ -293,46 +227,7 @@ const examTips = [
             </template>
           </Button>
         </div>
-      </TabsContent>
-
-      <TabsContent value="flashcard" class="space-y-6 mt-6">
-        <GeminiTabPanel
-          v-model:api-key="geminiKey"
-          v-model:model="geminiFlashcardModel"
-          :icon="Layers"
-          title="Flashcard Generator Settings"
-          blurb="Flashcard Generator uses <strong>Google Gemini</strong> for PDF processing and flashcard generation."
-          description="Configure Gemini model for PDF flashcard generation"
-          key-id="flashcard-gemini-key"
-          model-id="flashcard-model"
-          model-label="Flashcard Model"
-          :tips="flashcardTips"
-          save-label="Save Flashcard Settings"
-          :is-saving="isSaving === 'flashcard'"
-          @save="saveGemini('flashcard')"
-        />
-      </TabsContent>
-
-      <TabsContent value="exam" class="space-y-6 mt-6">
-        <GeminiTabPanel
-          v-model:api-key="geminiKey"
-          v-model:model="geminiExamModel"
-          :icon="ClipboardList"
-          title="Exam Paper Generator Settings"
-          blurb="Exam Paper Generator uses <strong>Google Gemini</strong> for PDF processing and exam question generation."
-          description="Configure Gemini model for exam paper generation"
-          key-id="exam-gemini-key"
-          model-id="exam-model"
-          model-label="Exam Paper Model"
-          :tips="examTips"
-          save-label="Save Exam Paper Settings"
-          :is-saving="isSaving === 'exam'"
-          notice-tone="warning"
-          shared-key-note
-          @save="saveGemini('exam')"
-        />
-      </TabsContent>
-    </Tabs>
+    </div>
 
     <div class="rounded-lg bg-muted p-4">
       <p class="text-sm text-muted-foreground">

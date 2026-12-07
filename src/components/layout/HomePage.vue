@@ -5,14 +5,6 @@ import AccordionItem from "@/components/ui/AccordionItem.vue"
 import AccordionTrigger from "@/components/ui/AccordionTrigger.vue"
 import AccordionContent from "@/components/ui/AccordionContent.vue"
 
-/**
- * The pricing block here used to be a second, drifted copy of PricingPage's
- * markup and PLANS array. It now renders the shared PricingCards component.
- *
- * The React version also shipped a TypewriterText component that nothing on the
- * page rendered; it was dropped rather than ported.
- */
-
 const faqs = [
   {
     q: "What is Cognify?",
@@ -68,9 +60,6 @@ const faqs = [
 </template>
 
 <style scoped>
-/* Hallmark · macrostructure: existing app layout · genre: atmospheric
- * design-system: design.md · pre-emit critique: P4 H4 E4 S4 R5 V3
- */
 h1 {
   font-size: var(--text-display);
 }

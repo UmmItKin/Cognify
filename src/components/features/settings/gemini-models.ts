@@ -1,15 +1,3 @@
-/**
- * The React version declared GEMINI_FLASHCARD_MODELS and GEMINI_EXAM_MODELS as
- * two separate arrays with byte-identical contents. One list.
- */
-export const GEMINI_MODELS = [
-  { value: "gemini-2.0-flash", label: "Gemini 2.0 Flash ⭐ (Recommended)" },
-  { value: "gemini-2.0-flash-lite", label: "Gemini 2.0 Flash Lite (Faster)" },
-  { value: "gemini-1.5-pro", label: "Gemini 1.5 Pro (Best Quality)" },
-  { value: "gemini-1.5-flash", label: "Gemini 1.5 Flash" },
-  { value: "gemini-2.5-flash-preview-05-20", label: "Gemini 2.5 Flash Preview" },
-]
-
 export const PROVIDER_INFO: Record<
   string,
   { name: string; description: string; url: string; models: { value: string; label: string }[] }

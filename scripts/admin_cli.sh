@@ -127,7 +127,7 @@ case "$cmd" in
       const email = process.env.ADMIN_EMAIL;
       const u = db.users.findOne({ email });
       if (!u) { print(`User not found: ${email}`); quit(1); }
-      db.invite_code_usage.deleteMany({ user_id: u._id });
+      db.document_history.deleteMany({ user_id: u._id });
       db.users.deleteOne({ _id: u._id });
       print(`Deleted user ${email}`);
     ' -e "ADMIN_EMAIL=$email"

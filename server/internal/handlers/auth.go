@@ -13,24 +13,18 @@ import (
 	"github.com/UmmItKin/cognify/server/internal/repository"
 )
 
-// AuthHandler handles authentication endpoints
 type AuthHandler struct {
-	userRepo       *repository.UserRepository
-	inviteCodeRepo *repository.InviteCodeRepository
-	jwtConfig      *middleware.JWTConfig
+	userRepo  *repository.UserRepository
+	jwtConfig *middleware.JWTConfig
 }
 
-// NewAuthHandler creates a new AuthHandler
-func NewAuthHandler(userRepo *repository.UserRepository, inviteCodeRepo *repository.InviteCodeRepository, jwtConfig *middleware.JWTConfig) *AuthHandler {
+func NewAuthHandler(userRepo *repository.UserRepository, jwtConfig *middleware.JWTConfig) *AuthHandler {
 	return &AuthHandler{
-		userRepo:       userRepo,
-		inviteCodeRepo: inviteCodeRepo,
-		jwtConfig:      jwtConfig,
+		userRepo:  userRepo,
+		jwtConfig: jwtConfig,
 	}
 }
 
-// Register handles user registration
-// POST /api/v1/auth/register
 func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	var req models.RegisterRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -39,7 +33,6 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate request
 	if err := models.Validate.Struct(req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error":   "Validation failed",
@@ -50,7 +43,6 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	// Hash password
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -58,7 +50,6 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		})
 	}
 
-	// Create user
 	user := &models.User{
 		Email:        req.Email,
 		PasswordHash: string(hashedPassword),
@@ -76,31 +67,6 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate and use invite code; roll back the user if the code is invalid
-	_, err = h.inviteCodeRepo.ValidateAndUse(ctx, req.InviteCode, user.ID)
-	if err != nil {
-		_ = h.userRepo.Delete(ctx, user.ID)
-		switch {
-		case errors.Is(err, repository.ErrInviteCodeInvalid):
-			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-				"error": "Invalid invite code",
-			})
-		case errors.Is(err, repository.ErrInviteCodeExhausted):
-			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-				"error": "Invite code has reached maximum uses",
-			})
-		case errors.Is(err, repository.ErrInviteCodeInactive):
-			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-				"error": "Invite code is no longer active",
-			})
-		default:
-			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-				"error": "Failed to validate invite code",
-			})
-		}
-	}
-
-	// Generate JWT token
 	token, err := middleware.GenerateToken(h.jwtConfig, user.ID, user.Email, user.IsAdmin, user.IsSuperAdmin)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -108,7 +74,6 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		})
 	}
 
-	// Clear password hash before returning
 	user.PasswordHash = ""
 
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
@@ -117,8 +82,6 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	})
 }
 
-// Login handles user login
-// POST /api/v1/auth/login
 func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	var req models.LoginRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -127,7 +90,6 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate request
 	if err := models.Validate.Struct(req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error":   "Validation failed",
@@ -138,16 +100,12 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	// Get user by email
 	user, err := h.userRepo.ByEmail(ctx, req.Email)
 
-	// Dummy hash for timing attack mitigation (cost 10, same as default)
-	// $2a$10$X.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x
 	dummyHash := "$2a$10$e0MYzXyjpJS7Pd0RVvHwHe.1snF7/S8S.0123456789012345678"
 
 	if err != nil {
 		if errors.Is(err, repository.ErrUserNotFound) {
-			// Simulate bcrypt comparison to prevent timing attacks
 			bcrypt.CompareHashAndPassword([]byte(dummyHash), []byte(req.Password))
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"error": "Invalid email or password",
@@ -158,14 +116,12 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 		})
 	}
 
-	// Verify password
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Invalid email or password",
 		})
 	}
 
-	// Generate JWT token
 	token, err := middleware.GenerateToken(h.jwtConfig, user.ID, user.Email, user.IsAdmin, user.IsSuperAdmin)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -173,7 +129,6 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 		})
 	}
 
-	// Clear password hash before returning
 	user.PasswordHash = ""
 
 	return c.JSON(fiber.Map{
@@ -182,8 +137,6 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	})
 }
 
-// Me returns the current authenticated user
-// GET /api/v1/auth/me
 func (h *AuthHandler) Me(c *fiber.Ctx) error {
 	userID := c.Locals("userID").(string)
 
@@ -202,7 +155,6 @@ func (h *AuthHandler) Me(c *fiber.Ctx) error {
 		})
 	}
 
-	// Clear password hash before returning
 	user.PasswordHash = ""
 
 	return c.JSON(fiber.Map{
@@ -210,8 +162,6 @@ func (h *AuthHandler) Me(c *fiber.Ctx) error {
 	})
 }
 
-// UpdateProfile updates the current user's profile
-// PUT /api/v1/auth/me
 func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 	userID := c.Locals("userID").(string)
 
@@ -249,8 +199,6 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 	})
 }
 
-// ChangePassword changes the current user's password
-// PUT /api/v1/auth/password
 func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
 	userID := c.Locals("userID").(string)
 
@@ -280,14 +228,12 @@ func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
 		})
 	}
 
-	// Verify current password
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.CurrentPassword)); err != nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Current password is incorrect",
 		})
 	}
 
-	// Hash new password
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{

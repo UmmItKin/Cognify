@@ -20,11 +20,10 @@ const name = ref("")
 const email = ref("")
 const password = ref("")
 const confirmPassword = ref("")
-const inviteCode = ref("")
 const isLoading = ref(false)
 
 async function onSubmit() {
-  if (!name.value || !email.value || !password.value || !inviteCode.value) {
+  if (!name.value || !email.value || !password.value) {
     toast.error("Please fill in all fields")
     return
   }
@@ -36,14 +35,10 @@ async function onSubmit() {
     toast.error("Password must be at least 8 characters")
     return
   }
-  if (inviteCode.value.length < 4) {
-    toast.error("Invalid invite code")
-    return
-  }
 
   isLoading.value = true
   try {
-    await register(email.value, password.value, inviteCode.value, name.value)
+    await register(email.value, password.value, name.value)
     toast.success("Account created successfully!")
     window.location.href = "/"
   } catch (error) {
@@ -125,22 +120,6 @@ async function onSubmit() {
                 required
                 autocomplete="new-password"
               />
-            </Field>
-
-            <Field>
-              <FieldLabel for="invite-code">Invite Code</FieldLabel>
-              <Input
-                id="invite-code"
-                v-model="inviteCode"
-                type="text"
-                placeholder="Enter your invite code"
-                :disabled="isLoading"
-                required
-                autocomplete="off"
-              />
-              <FieldDescription>
-                An invite code is required to create an account.
-              </FieldDescription>
             </Field>
 
             <Field>

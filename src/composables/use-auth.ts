@@ -64,8 +64,8 @@ export function useAuth() {
       user.value = u
     },
 
-    async register(email: string, password: string, inviteCode: string, name?: string) {
-      const { user: u } = await apiRegister(email, password, inviteCode, name)
+    async register(email: string, password: string, name?: string) {
+      const { user: u } = await apiRegister(email, password, name)
       user.value = u
     },
 

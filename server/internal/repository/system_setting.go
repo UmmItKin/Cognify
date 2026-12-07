@@ -13,17 +13,14 @@ import (
 	"github.com/UmmItKin/cognify/server/internal/models"
 )
 
-// SystemSettingRepository handles system settings in MongoDB.
 type SystemSettingRepository struct {
 	col *mongo.Collection
 }
 
-// NewSystemSettingRepository creates a new system setting repository.
 func NewSystemSettingRepository(db *mongo.Database) *SystemSettingRepository {
 	return &SystemSettingRepository{col: db.Collection("system_settings")}
 }
 
-// Get retrieves a setting by key.
 func (r *SystemSettingRepository) Get(ctx context.Context, key string) (*models.SystemSetting, error) {
 	var setting models.SystemSetting
 	err := r.col.FindOne(ctx, bson.M{"key": key}).Decode(&setting)
@@ -36,7 +33,6 @@ func (r *SystemSettingRepository) Get(ctx context.Context, key string) (*models.
 	return &setting, nil
 }
 
-// GetValue retrieves just the value by key.
 func (r *SystemSettingRepository) GetValue(ctx context.Context, key string) (string, error) {
 	setting, err := r.Get(ctx, key)
 	if err != nil || setting == nil {
@@ -45,7 +41,6 @@ func (r *SystemSettingRepository) GetValue(ctx context.Context, key string) (str
 	return setting.Value, nil
 }
 
-// Set creates or updates a setting.
 func (r *SystemSettingRepository) Set(ctx context.Context, key, value, description string, updatedBy *string) error {
 	now := time.Now().UTC()
 	update := bson.M{
@@ -65,13 +60,11 @@ func (r *SystemSettingRepository) Set(ctx context.Context, key, value, descripti
 	return err
 }
 
-// Delete removes a setting by key.
 func (r *SystemSettingRepository) Delete(ctx context.Context, key string) error {
 	_, err := r.col.DeleteOne(ctx, bson.M{"key": key})
 	return err
 }
 
-// GetAll retrieves all settings sorted by key.
 func (r *SystemSettingRepository) GetAll(ctx context.Context) ([]models.SystemSetting, error) {
 	cursor, err := r.col.Find(ctx, bson.M{}, options.Find().SetSort(bson.D{{Key: "key", Value: 1}}))
 	if err != nil {
@@ -86,14 +79,13 @@ func (r *SystemSettingRepository) GetAll(ctx context.Context) ([]models.SystemSe
 	return settings, nil
 }
 
-// GetLLMConfig retrieves the LLM configuration for the active provider.
 func (r *SystemSettingRepository) GetLLMConfig(ctx context.Context) (provider string, apiKey string, model string, baseURL string, err error) {
 	provider, err = r.GetValue(ctx, models.SettingKeyActiveLLMProvider)
 	if err != nil {
 		return "", "", "", "", err
 	}
 	if provider == "" {
-		provider = "agy" // Default to local agy acp
+		provider = "agy"
 	}
 
 	switch provider {

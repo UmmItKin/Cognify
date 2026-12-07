@@ -47,9 +47,6 @@ export interface AdminLLMProviderInfo {
 export interface AdminLLMConfigResponse {
   active_provider: string
   providers: AdminLLMProviderInfo[]
-  gemini_api_key?: string
-  gemini_flashcard_model?: string
-  gemini_exam_model?: string
 }
 
 export interface LLMMessage {
@@ -63,28 +60,6 @@ export interface LLMRequest {
   max_tokens?: number
 }
 
-// User endpoints (all authenticated users)
-
-/**
- * Get Gemini API key (for client-side Gemini Live API)
- */
-export async function getGeminiKey(): Promise<string> {
-  const response = await settingsFetch("/api/v1/settings/gemini")
-  const result = await response.json()
-
-  if (!response.ok) {
-    const message = typeof result.error === 'string' ? result.error : result.message || "Failed to get Gemini key"
-    throw new Error(message)
-  }
-
-  return result.api_key
-}
-
-// Admin endpoints
-
-/**
- * Get full LLM config including API keys (admin only)
- */
 export async function getAdminLLMConfig(): Promise<AdminLLMConfigResponse> {
   const response = await settingsFetch("/api/v1/admin/settings/llm")
   const result = await response.json()
@@ -130,59 +105,4 @@ export async function updateLLMProvider(
     const message = typeof result.error === 'string' ? result.error : result.message || "Failed to update provider"
     throw new Error(message)
   }
-}
-
-/**
- * Update Gemini settings (admin only)
- */
-export async function updateGeminiSettings(
-  apiKey: string, 
-  flashcardModel: string,
-  examModel?: string
-): Promise<void> {
-  const response = await settingsFetch("/api/v1/admin/settings/gemini", {
-    method: "PUT",
-    body: JSON.stringify({ 
-      api_key: apiKey, 
-      flashcard_model: flashcardModel,
-      exam_model: examModel,
-    }),
-  })
-
-  if (!response.ok) {
-    const result = await response.json()
-    const message = typeof result.error === 'string' ? result.error : result.message || "Failed to update Gemini settings"
-    throw new Error(message)
-  }
-}
-
-/**
- * Get Gemini flashcard model (for client-side Gemini API)
- */
-export async function getGeminiFlashcardModel(): Promise<string> {
-  const response = await settingsFetch("/api/v1/settings/gemini")
-  const result = await response.json()
-
-  if (!response.ok) {
-    const message = typeof result.error === 'string' ? result.error : result.message || "Failed to get Gemini settings"
-    throw new Error(message)
-  }
-
-  return result.flashcard_model || "gemini-2.0-flash"
-}
-
-/**
- * Get Gemini exam model (for client-side Gemini API)
- * Falls back to flashcard model if not set
- */
-export async function getGeminiExamModel(): Promise<string> {
-  const response = await settingsFetch("/api/v1/settings/gemini")
-  const result = await response.json()
-
-  if (!response.ok) {
-    const message = typeof result.error === 'string' ? result.error : result.message || "Failed to get Gemini settings"
-    throw new Error(message)
-  }
-
-  return result.exam_model || result.flashcard_model || "gemini-2.0-flash"
 }

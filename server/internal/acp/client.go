@@ -56,14 +56,12 @@ func NewClient() *Client {
 	return &Client{}
 }
 
-// ProgressEvent reports real-time ACP execution stages.
 type ProgressEvent struct {
 	Stage   string `json:"stage"`
 	Message string `json:"message"`
 	Chars   int    `json:"chars,omitempty"`
 }
 
-// UsageStats holds token counts returned by an ACP session/prompt turn.
 type UsageStats struct {
 	InputTokens      int `json:"inputTokens"`
 	OutputTokens     int `json:"outputTokens"`
@@ -100,7 +98,6 @@ func (c *Client) PromptStream(ctx context.Context, systemPrompt, userContent str
 	emit(ProgressEvent{Stage: "session", Message: "Creating ACP session..."})
 	sessID, err := c.newSessionLocked(ctx)
 	if err != nil {
-		// Retry once if the persistent subprocess died between requests.
 		c.resetLocked()
 		emit(ProgressEvent{Stage: "starting", Message: "Restarting Antigravity ACP..."})
 		if startErr := c.ensureStartedLocked(ctx); startErr != nil {
@@ -145,7 +142,6 @@ func (c *Client) PromptStream(ctx context.Context, systemPrompt, userContent str
 			return "", nil, err
 		}
 
-		// Collect streamed text chunks and progress updates for this session.
 		if msg.Method == "session/update" && len(msg.Params) > 0 {
 			var params struct {
 				SessionID string `json:"sessionId"`

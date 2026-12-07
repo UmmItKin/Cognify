@@ -17,17 +17,14 @@ var (
 	ErrUserAlreadyExists = errors.New("user with this email already exists")
 )
 
-// UserRepository handles user database operations in MongoDB.
 type UserRepository struct {
 	col *mongo.Collection
 }
 
-// NewUserRepository creates a new UserRepository.
 func NewUserRepository(db *mongo.Database) *UserRepository {
 	return &UserRepository{col: db.Collection("users")}
 }
 
-// Create inserts a new user document.
 func (r *UserRepository) Create(ctx context.Context, user *models.User) error {
 	now := time.Now().UTC()
 	if user.ID == "" {
@@ -45,7 +42,6 @@ func (r *UserRepository) Create(ctx context.Context, user *models.User) error {
 	return nil
 }
 
-// ByID retrieves a user by ID.
 func (r *UserRepository) ByID(ctx context.Context, id string) (*models.User, error) {
 	var user models.User
 	err := r.col.FindOne(ctx, bson.M{"_id": id}).Decode(&user)
@@ -58,7 +54,6 @@ func (r *UserRepository) ByID(ctx context.Context, id string) (*models.User, err
 	return &user, nil
 }
 
-// ByEmail retrieves a user by email.
 func (r *UserRepository) ByEmail(ctx context.Context, email string) (*models.User, error) {
 	var user models.User
 	err := r.col.FindOne(ctx, bson.M{"email": email}).Decode(&user)
@@ -71,7 +66,6 @@ func (r *UserRepository) ByEmail(ctx context.Context, email string) (*models.Use
 	return &user, nil
 }
 
-// Update updates a user's display name.
 func (r *UserRepository) Update(ctx context.Context, user *models.User) error {
 	now := time.Now().UTC()
 	res, err := r.col.UpdateOne(ctx, bson.M{"_id": user.ID}, bson.M{
@@ -90,7 +84,6 @@ func (r *UserRepository) Update(ctx context.Context, user *models.User) error {
 	return nil
 }
 
-// UpdatePassword updates a user's password hash.
 func (r *UserRepository) UpdatePassword(ctx context.Context, userID, passwordHash string) error {
 	res, err := r.col.UpdateOne(ctx, bson.M{"_id": userID}, bson.M{
 		"$set": bson.M{
@@ -107,7 +100,6 @@ func (r *UserRepository) UpdatePassword(ctx context.Context, userID, passwordHas
 	return nil
 }
 
-// Delete deletes a user by ID.
 func (r *UserRepository) Delete(ctx context.Context, id string) error {
 	res, err := r.col.DeleteOne(ctx, bson.M{"_id": id})
 	if err != nil {

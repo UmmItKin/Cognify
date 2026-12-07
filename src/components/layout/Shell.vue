@@ -15,14 +15,6 @@ import { menuGroups, getPageTitle } from "@/config/menu"
 import Button from "@/components/ui/Button.vue"
 import Footer from "@/components/layout/Footer.vue"
 
-/**
- * Replaces Shell.tsx plus sidebar.tsx.
- *
- * sidebar.tsx exported 17 components, all one-line wrappers around a div, and
- * Shell was its only consumer. They are inlined here rather than ported: the
- * shadcn-style split bought nothing at one call site and cost ~340 lines.
- */
-
 const props = withDefaults(defineProps<{ currentPath?: string }>(), {
   currentPath: "/",
 })
@@ -70,7 +62,6 @@ function handleLogout() {
   window.location.href = "/"
 }
 
-// Shared by every nav link in the sidebar.
 const linkClass = (active: boolean) =>
   cn(
     "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
@@ -81,14 +72,12 @@ const linkClass = (active: boolean) =>
 
 <template>
   <div class="flex min-h-screen w-full">
-    <!-- Backdrop -->
     <div
       v-if="sidebarOpen"
       class="fixed inset-0 z-40 bg-black/50"
       @click="closeSidebar"
     />
 
-    <!-- Sidebar panel -->
     <div
       :class="
         cn(
@@ -130,7 +119,6 @@ const linkClass = (active: boolean) =>
         </div>
       </div>
 
-      <!-- Footer: user menu when signed in, login link otherwise -->
       <div v-if="isAuthenticated && user" class="relative mt-auto flex flex-col gap-2 p-2">
         <div
           class="fixed inset-0 z-40 transition-opacity duration-150"

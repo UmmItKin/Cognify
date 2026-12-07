@@ -1,6 +1,5 @@
 import { FileText } from "lucide-vue-next"
 
-// Menu items grouped by category
 export const menuGroups = [
   {
     label: "Writing Tools",
@@ -10,7 +9,6 @@ export const menuGroups = [
   },
 ]
 
-// Flatten for route lookups
 const routeTitles: Record<string, string> = {
   "/": "Cognify",
   "/document": "Document Tools",

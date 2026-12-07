@@ -40,7 +40,7 @@ function openTranslate() {
       </span>
     </div>
 
-    <div class="p-4 rounded-lg border bg-card">
+    <div class="p-4 rounded-2xl bg-muted/40">
       <p class="preserve-case text-sm leading-relaxed whitespace-pre-wrap">
         {{ result.processedText }}
       </p>
@@ -52,7 +52,7 @@ function openTranslate() {
         <Tooltip v-for="(t, i) in result.transformations" :key="i">
           <TooltipTrigger as-child>
             <span
-              class="preserve-case inline-flex items-center gap-1 px-3 py-1.5 rounded-full border bg-muted/50 text-xs cursor-help hover:bg-muted"
+              class="preserve-case inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-card text-xs cursor-help hover:bg-muted"
             >
               <span class="text-muted-foreground">{{ t.original }}</span>
               <span>→</span>
@@ -64,7 +64,7 @@ function openTranslate() {
       </div>
     </div>
 
-    <div v-if="result.diffSegments?.length" class="p-4 rounded-lg border bg-muted/50">
+    <div v-if="result.diffSegments?.length" class="p-4 rounded-2xl bg-muted/40">
       <p class="preserve-case text-sm leading-relaxed whitespace-pre-wrap">
         <template v-for="(seg, i) in result.diffSegments" :key="i">
           <span v-if="seg.type === 'unchanged'">{{ seg.text }}</span>

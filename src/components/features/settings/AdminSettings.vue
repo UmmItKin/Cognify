@@ -117,14 +117,14 @@ function updateProviderSetting(providerId: string, field: "api_key" | "model", v
     </div>
 
     <div class="space-y-6">
-        <div class="rounded-lg bg-primary/10 border border-primary/20 p-4">
+        <div class="rounded-2xl bg-primary/8 p-4">
           <p class="text-sm text-primary">
             <Info class="inline mr-2 size-4" />
             Select the provider used for <strong>Document Tools</strong>.
           </p>
         </div>
 
-        <div class="rounded-xl border bg-card p-6 space-y-4">
+        <div class="rounded-3xl bg-card p-6 space-y-4">
           <div>
             <h2 class="text-lg font-semibold">Active LLM Provider</h2>
             <p class="text-sm text-muted-foreground">
@@ -154,7 +154,7 @@ function updateProviderSetting(providerId: string, field: "api_key" | "model", v
         <div
           v-for="(info, providerId) in PROVIDER_INFO"
           :key="providerId"
-          class="rounded-xl border bg-card p-6 space-y-4"
+          class="rounded-3xl bg-card p-6 space-y-4"
           :class="providerId === activeProvider ? 'ring-2 ring-primary' : ''"
         >
           <div class="flex items-start justify-between">

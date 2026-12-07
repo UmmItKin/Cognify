@@ -262,7 +262,7 @@ function copyOutput() {
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-card px-5 py-3.5">
       <div class="flex flex-wrap items-center gap-3">
         <Select :model-value="selectedMode" @update:model-value="onModeChange">
-          <SelectTrigger class="w-auto gap-2 border bg-background hover:bg-muted/50 text-foreground h-9 px-4 rounded-full">
+          <SelectTrigger class="w-auto gap-2 border-0 bg-muted/60 hover:bg-muted text-foreground h-9 px-4 rounded-full">
             <Pen class="size-3.5 text-primary" />
             <span class="font-medium">{{ currentModeLabel }}</span>
           </SelectTrigger>
@@ -284,7 +284,7 @@ function copyOutput() {
             type="text"
             inputmode="numeric"
             :placeholder="suggestedTarget > 0 ? `~${suggestedTarget}` : 'words'"
-            class="w-24 h-9 px-3 rounded-lg border bg-background text-sm text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="w-24 h-9 px-3 rounded-full bg-muted/60 text-sm text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             @input="onTargetInput"
           />
           <span class="text-sm text-muted-foreground">words</span>
@@ -460,7 +460,7 @@ function copyOutput() {
         <div
           v-for="item in historyItems"
           :key="item.id"
-          class="flex items-start justify-between gap-3 rounded-md border p-2.5 hover:bg-muted/30 transition-colors"
+          class="flex items-start justify-between gap-3 rounded-2xl bg-muted/40 p-3 hover:bg-muted/70 transition-colors"
         >
           <button
             type="button"
@@ -536,14 +536,14 @@ function copyOutput() {
           <div
             v-for="(step, idx) in PROGRESS_STEPS"
             :key="step.id"
-            class="flex items-start gap-3 rounded-md border p-2.5 transition-colors"
+            class="flex items-start gap-3 rounded-2xl p-3 transition-colors"
             :class="
               idx === stepIndex(progress?.stage)
-                ? 'border-primary/40 bg-primary/5'
-                : 'border-border/60'
+                ? 'bg-primary/8'
+                : 'bg-muted/40'
             "
           >
-            <div class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border text-xs">
+            <div class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-card text-xs">
               <Check
                 v-if="idx < stepIndex(progress?.stage)"
                 class="size-3 text-success"

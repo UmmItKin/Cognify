@@ -37,7 +37,7 @@ const feasibilityLabel = computed(() => {
     </div>
 
     <div class="grid grid-cols-3 gap-2">
-      <div v-for="stat in stats" :key="stat.label" class="rounded-md border bg-card p-3 text-center">
+      <div v-for="stat in stats" :key="stat.label" class="rounded-2xl bg-muted/40 p-3 text-center">
         <p class="text-2xl font-semibold" :class="stat.highlight ? 'text-primary' : ''">
           {{ stat.value }}
         </p>
@@ -58,13 +58,13 @@ const feasibilityLabel = computed(() => {
       </div>
     </div>
 
-    <p class="preserve-case text-sm text-muted-foreground p-3 rounded-md border bg-muted/50">
+    <p class="preserve-case text-sm text-muted-foreground p-3 rounded-2xl bg-muted/40">
       {{ result.analysis.explanation }}
     </p>
 
     <div
       v-if="result.warning"
-      class="flex gap-3 p-3 rounded-md border border-destructive/50 bg-destructive/10"
+      class="flex gap-3 p-3 rounded-2xl bg-destructive/10"
     >
       <TriangleAlert class="size-4 text-destructive shrink-0 mt-0.5" />
       <p class="preserve-case text-sm text-destructive">{{ result.warning }}</p>
@@ -72,7 +72,7 @@ const feasibilityLabel = computed(() => {
 
     <div v-if="result.shortenedText" class="space-y-2">
       <h4 class="text-sm font-medium">Shortened Text</h4>
-      <div class="p-4 rounded-md border bg-card">
+      <div class="p-4 rounded-2xl bg-muted/40">
         <p class="preserve-case text-sm leading-relaxed whitespace-pre-wrap">
           {{ result.shortenedText }}
         </p>
@@ -80,7 +80,7 @@ const feasibilityLabel = computed(() => {
     </div>
 
     <div class="grid grid-cols-2 gap-3">
-      <div v-if="result.preservedElements?.length" class="p-3 rounded-md border bg-card">
+      <div v-if="result.preservedElements?.length" class="p-3 rounded-2xl bg-muted/40">
         <div class="flex items-center gap-1.5 mb-2">
           <Check class="size-3.5 text-primary" />
           <h4 class="text-sm font-medium">Preserved</h4>
@@ -89,7 +89,7 @@ const feasibilityLabel = computed(() => {
           <li v-for="(el, i) in result.preservedElements" :key="i">• {{ el }}</li>
         </ul>
       </div>
-      <div v-if="result.removedElements?.length" class="p-3 rounded-md border bg-card">
+      <div v-if="result.removedElements?.length" class="p-3 rounded-2xl bg-muted/40">
         <div class="flex items-center gap-1.5 mb-2">
           <X class="size-3.5 text-muted-foreground" />
           <h4 class="text-sm font-medium">Removed</h4>
@@ -100,7 +100,7 @@ const feasibilityLabel = computed(() => {
       </div>
     </div>
 
-    <div v-if="result.suggestions" class="flex gap-3 p-3 rounded-md border bg-muted/50">
+    <div v-if="result.suggestions" class="flex gap-3 p-3 rounded-2xl bg-muted/40">
       <Lightbulb class="size-4 text-primary shrink-0 mt-0.5" />
       <p class="preserve-case text-xs text-muted-foreground">{{ result.suggestions }}</p>
     </div>

@@ -106,6 +106,30 @@ onMounted(() => {
   syncTheme()
   observer = new MutationObserver(syncTheme)
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
+
+  const raw = sessionStorage.getItem("cognify-restore-history")
+  if (!raw) return
+  sessionStorage.removeItem("cognify-restore-history")
+  try {
+    const item = JSON.parse(raw) as { mode?: string; input_text?: string; output_text?: string }
+    if (item.mode === "Notebook Chat") {
+      if (item.input_text) messages.value.push({ role: "user", content: item.input_text })
+      if (item.output_text) messages.value.push({ role: "assistant", content: item.output_text })
+    } else {
+      if (item.input_text) code.value = item.input_text
+      if (item.output_text) {
+        const clean = item.output_text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim()
+        try {
+          review.value = JSON.parse(clean) as ReviewResult
+        } catch {
+          // ignore non-json review
+        }
+      }
+    }
+    toast.success("Restored from history")
+  } catch {
+    // ignore malformed restore payload
+  }
 })
 
 onUnmounted(() => {

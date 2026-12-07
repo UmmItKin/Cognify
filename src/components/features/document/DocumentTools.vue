@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, onMounted, ref } from "vue"
 import { toast } from "vue-sonner"
 import { Check, Pen } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
@@ -170,6 +170,39 @@ function copyOutput() {
   navigator.clipboard.writeText(outputText.value)
   toast.success("Copied!")
 }
+
+onMounted(() => {
+  const raw = sessionStorage.getItem("cognify-restore-history")
+  if (!raw) return
+  sessionStorage.removeItem("cognify-restore-history")
+  try {
+    const item = JSON.parse(raw) as { mode?: string; input_text?: string; output_text?: string }
+    if (item.input_text) inputText.value = item.input_text
+    if (item.mode && MODES.some((m) => m.id === item.mode)) {
+      selectedMode.value = item.mode as ModeId
+    }
+    if (item.output_text) {
+      const clean = item.output_text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim()
+      try {
+        const parsed = JSON.parse(clean)
+        if ("analysis" in parsed) {
+          shortenResult.value = parsed
+          outputText.value = parsed.shortenedText || item.output_text
+        } else if ("processedText" in parsed) {
+          diffResult.value = parsed
+          outputText.value = parsed.processedText
+        } else {
+          outputText.value = item.output_text
+        }
+      } catch {
+        outputText.value = item.output_text
+      }
+    }
+    toast.success("Restored from history")
+  } catch {
+    // ignore malformed restore payload
+  }
+})
 </script>
 
 <template>

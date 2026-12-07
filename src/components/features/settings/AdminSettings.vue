@@ -79,6 +79,20 @@ async function handleClearHistory() {
   }
 }
 
+function isPracticeMode(mode: string) {
+  return (
+    mode === "Notebook Chat" ||
+    mode.includes("Review") ||
+    mode.startsWith("Node.js") ||
+    mode.includes(": ")
+  )
+}
+
+function openHistoryItem(item: HistoryEntry) {
+  sessionStorage.setItem("cognify-restore-history", JSON.stringify(item))
+  window.location.href = isPracticeMode(item.mode) ? "/practice" : "/document"
+}
+
 onMounted(() => {
   if (!isAuthenticated()) {
     window.location.href = "/login"
@@ -207,7 +221,8 @@ onMounted(() => {
         <div
           v-for="item in historyItems"
           :key="item.id"
-          class="rounded-2xl bg-muted/40 p-3.5 space-y-2"
+          class="rounded-2xl bg-muted/40 p-3.5 space-y-2 hover:bg-muted/70 transition-colors cursor-pointer"
+          @click="openHistoryItem(item)"
         >
           <div class="flex items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -219,7 +234,7 @@ onMounted(() => {
                 {{ item.usage.totalTokens.toLocaleString() }} tokens
               </span>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
+            <div class="flex items-center gap-1 shrink-0" @click.stop>
               <Button
                 variant="ghost"
                 size="icon"

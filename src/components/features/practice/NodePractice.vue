@@ -645,7 +645,7 @@ async function handleCheck() {
           v-model="newNotebookTitle"
           type="text"
           placeholder="New notebook title..."
-          class="h-9 w-52 rounded-full bg-muted/60 px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+          class="h-9 w-52 rounded-full bg-muted/60 px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
         />
         <Button type="submit" class="rounded-full h-9 px-4" :disabled="creatingNotebook">
           <Spinner v-if="creatingNotebook" class="mr-1.5 size-3.5" />
@@ -671,7 +671,7 @@ async function handleCheck() {
       <div
         v-for="nb in notebooks"
         :key="nb.id"
-        class="group rounded-3xl bg-card p-5 flex flex-col justify-between gap-4 cursor-pointer transition-colors hover:bg-muted/40 border border-transparent hover:border-border"
+        class="group rounded-3xl bg-card p-5 flex flex-col justify-between gap-4 cursor-pointer transition-colors hover:bg-muted/40"
         @click="openNotebook(nb.id)"
       >
         <div class="flex items-start justify-between gap-2">
@@ -683,7 +683,7 @@ async function handleCheck() {
               v-if="editingNotebookId === nb.id"
               v-model="editingTitle"
               type="text"
-              class="h-7 w-full rounded-lg bg-muted px-2 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+              class="h-7 w-full rounded-lg bg-muted px-2 text-sm font-semibold text-foreground focus-visible:outline-none"
               @click.stop
               @keyup.enter="commitRename(nb.id)"
               @blur="commitRename(nb.id)"
@@ -1085,7 +1085,7 @@ async function handleCheck() {
             {{ diffSideBySide ? "Inline Diff" : "Side by Side" }}
           </Button>
         </div>
-        <div class="h-[420px] w-full rounded-2xl overflow-hidden border">
+        <div class="h-[420px] w-full rounded-2xl overflow-hidden">
           <VueMonacoDiffEditor
             :original="checkedOriginalCode || code"
             :modified="review.processedText || ''"

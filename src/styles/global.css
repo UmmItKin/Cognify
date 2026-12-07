@@ -109,6 +109,7 @@
   }
 
   body[data-scroll-locked] {
+    overflow: visible !important;
     padding-right: 0 !important;
     margin-right: 0 !important;
   }
@@ -284,11 +285,9 @@
 @keyframes pop-in {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(-2px);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
   }
 }
 

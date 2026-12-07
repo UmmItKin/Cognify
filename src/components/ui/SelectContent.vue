@@ -22,10 +22,10 @@ const emits = defineEmits<SelectContentEmits>()
 /* reka-ui publishes its measured popper values under --reka-*, where Radix
    used --radix-*. Getting this wrong silently drops the height cap. */
 const base =
-  "bg-card text-foreground relative z-50 max-h-72 min-w-[12rem] origin-[var(--reka-select-content-transform-origin)] overflow-x-hidden overflow-y-auto rounded-2xl shadow-xl"
+  "bg-card text-foreground z-50 max-h-72 min-w-[12rem] origin-[var(--reka-select-content-transform-origin)] overflow-x-hidden overflow-y-auto rounded-2xl shadow-xl"
 
 const popperShift =
-  "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1"
+  "data-[side=bottom]:mt-1 data-[side=left]:mr-1 data-[side=right]:ml-1 data-[side=top]:mb-1"
 
 const viewportPopper = "w-full min-w-[var(--reka-select-trigger-width)] scroll-my-1"
 

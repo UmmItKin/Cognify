@@ -459,7 +459,7 @@ async function handleCheck() {
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
       <!-- Sources (collapsible) -->
       <aside
-        class="rounded-3xl bg-card p-3.5 flex flex-col gap-3 h-[calc(100vh-8.5rem)] min-h-[560px]"
+        class="rounded-3xl bg-card p-3.5 flex flex-col gap-3 h-[calc(100vh/var(--app-zoom,1)-10.5rem)] min-h-[420px]"
         :class="sourcesCollapsed ? 'lg:col-span-1 items-center' : 'lg:col-span-2'"
       >
         <div class="flex items-center justify-between w-full gap-1">
@@ -563,7 +563,7 @@ async function handleCheck() {
 
       <!-- Center: NotebookLM Chat or Source Preview -->
       <section
-        class="rounded-3xl bg-card p-4 flex flex-col gap-3 h-[calc(100vh-8.5rem)] min-h-[560px] min-w-0"
+        class="rounded-3xl bg-card p-4 flex flex-col gap-3 h-[calc(100vh/var(--app-zoom,1)-10.5rem)] min-h-[420px] min-w-0"
         :class="sourcesCollapsed ? 'lg:col-span-5' : 'lg:col-span-4'"
       >
         <div class="flex items-center justify-between border-b pb-2.5">
@@ -666,7 +666,7 @@ async function handleCheck() {
         class="flex flex-col gap-4 min-w-0"
         :class="sourcesCollapsed ? 'lg:col-span-6' : 'lg:col-span-6'"
       >
-        <div class="rounded-3xl bg-card overflow-hidden flex flex-col h-[calc(100vh-8.5rem)] min-h-[560px]">
+        <div class="rounded-3xl bg-card overflow-hidden flex flex-col h-[calc(100vh/var(--app-zoom,1)-10.5rem)] min-h-[420px]">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
             <Select :model-value="selectedLangId" @update:model-value="onSelectLanguage">
               <SelectTrigger class="w-auto gap-2 border-0 bg-muted/60 hover:bg-muted text-foreground h-8 px-3 rounded-full text-xs">

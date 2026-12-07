@@ -49,7 +49,7 @@ const navPillClass = (active: boolean) =>
 </script>
 
 <template>
-  <div class="flex min-h-screen w-full flex-col bg-background text-foreground">
+  <div class="flex min-h-[calc(100vh/var(--app-zoom,1))] w-full flex-col bg-background text-foreground">
     <div
       role="progressbar"
       aria-label="Page loading"

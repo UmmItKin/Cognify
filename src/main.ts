@@ -11,6 +11,7 @@ const STEP = 0.1
 function applyZoom(value: number) {
   const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 10) / 10))
   document.documentElement.style.zoom = String(clamped)
+  document.documentElement.style.setProperty("--app-zoom", String(clamped))
   localStorage.setItem(ZOOM_KEY, String(clamped))
   return clamped
 }

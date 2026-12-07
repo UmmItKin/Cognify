@@ -5,12 +5,12 @@ all: build
 
 build:
 	bun run build
-	go build -tags webkit2_41 -o bin/cognify .
+	go build -tags desktop,production,webkit2_41 -o bin/cognify .
 
 dev: all
 
 check:
-	go vet -tags webkit2_41 ./...
+	go vet -tags desktop,production,webkit2_41 ./...
 	bunx tsc --noEmit
 	bunx vue-tsc --noEmit
 	bun scripts/check-uno.mjs

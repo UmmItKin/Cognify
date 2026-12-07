@@ -48,7 +48,7 @@ const navItems = computed(() => {
     { id: "home", title: "Home", href: "/" },
     ...menuGroups.flatMap((g) => g.items.map((item) => ({ id: item.id, title: item.title, href: item.href }))),
   ]
-  if (user.value?.is_admin) {
+  if (isAuthenticated.value) {
     items.push({ id: "settings", title: "Settings", href: "/settings" })
   }
   return items
@@ -189,7 +189,6 @@ const navPillClass = (active: boolean) =>
 
             <div class="flex flex-col gap-2 pt-1">
               <Button
-                v-if="user.is_admin"
                 as-child
                 variant="outline"
                 class="w-full rounded-full"
@@ -197,7 +196,7 @@ const navPillClass = (active: boolean) =>
               >
                 <a href="/settings">
                   <Settings class="mr-2 size-4" />
-                  Manage Provider Settings
+                  Settings, Quota & History
                 </a>
               </Button>
               <Button

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue"
+import { computed, ref } from "vue"
 import { toast } from "vue-sonner"
-import { Check, History, Pen, RefreshCw, Trash2 } from "lucide-vue-next"
+import { Check, Pen } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
 import Spinner from "@/components/ui/Spinner.vue"
 import MarkdownRenderer from "@/components/ui/MarkdownRenderer.vue"
@@ -18,13 +18,6 @@ import SelectTrigger from "@/components/ui/SelectTrigger.vue"
 import DiffView from "./DiffView.vue"
 import ShortenView from "./ShortenView.vue"
 import { useDocumentProcessor } from "@/composables/use-document-processor"
-import { getAgyUsage, type AgyUsageResponse } from "@/lib/api/config"
-import {
-  clearHistory,
-  deleteHistoryEntry,
-  getHistory,
-  type HistoryEntry,
-} from "@/lib/api/history"
 
 import normalPrompt from "@/prompts/documents/normal.md?raw"
 import chitChatPrompt from "@/prompts/documents/chit-chat.md?raw"
@@ -114,79 +107,6 @@ function stepIndex(stage?: string) {
   return idx === -1 ? 0 : idx
 }
 
-const quota = ref<AgyUsageResponse | null>(null)
-const isLoadingQuota = ref(false)
-const quotaError = ref<string | null>(null)
-
-async function loadQuota() {
-  isLoadingQuota.value = true
-  quotaError.value = null
-  try {
-    quota.value = await getAgyUsage()
-  } catch (err) {
-    quotaError.value = err instanceof Error ? err.message : "Failed to load quota"
-  } finally {
-    isLoadingQuota.value = false
-  }
-}
-
-function formatResetTime(iso: string) {
-  if (!iso || iso.startsWith("1970-01-01")) return "Full"
-  return new Date(iso).toLocaleString("zh-TW", {
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-}
-
-const historyItems = ref<HistoryEntry[]>([])
-const isLoadingHistory = ref(false)
-
-async function loadHistory() {
-  isLoadingHistory.value = true
-  try {
-    historyItems.value = await getHistory(20)
-  } catch {
-    historyItems.value = []
-  } finally {
-    isLoadingHistory.value = false
-  }
-}
-
-function restoreHistoryItem(item: HistoryEntry) {
-  inputText.value = item.input_text
-  outputText.value = item.output_text
-  if (MODES.some((m) => m.id === item.mode)) {
-    selectedMode.value = item.mode as ModeId
-  }
-  toast.success("Loaded from history")
-}
-
-async function removeHistoryItem(id: string) {
-  try {
-    await deleteHistoryEntry(id)
-    historyItems.value = historyItems.value.filter((h) => h.id !== id)
-  } catch {
-    toast.error("Failed to delete history entry")
-  }
-}
-
-async function handleClearHistory() {
-  try {
-    await clearHistory()
-    historyItems.value = []
-    toast.success("History cleared")
-  } catch {
-    toast.error("Failed to clear history")
-  }
-}
-
-onMounted(() => {
-  void loadQuota()
-  void loadHistory()
-})
-
 const inputWordCount = computed(() => countWords(inputText.value))
 const outputWordCount = computed(() => countWords(outputText.value))
 const suggestedTarget = computed(() => Math.round(inputWordCount.value * 0.7))
@@ -204,7 +124,6 @@ function onTargetInput(e: Event) {
 }
 
 async function handleProcess() {
-  let ok = false
   if (selectedMode.value === "Reduction") {
     const target = Number.parseInt(targetWords.value, 10)
     if (!targetWords.value || Number.isNaN(target) || target <= 0) {
@@ -216,25 +135,21 @@ async function handleProcess() {
       return
     }
     const content = `CURRENT_WORDS: ${inputWordCount.value}\nTARGET_WORDS: ${target}\nTEXT:\n${inputText.value}`
-    ok = await process(content, reductionPrompt, selectedMode.value, {
+    await process(content, reductionPrompt, selectedMode.value, {
       responseFormat: "shorten",
       rawInputText: inputText.value,
     })
   } else if (selectedMode.value === "Brain Dump") {
-    ok = await process(inputText.value, braindumpPrompt, selectedMode.value, {
+    await process(inputText.value, braindumpPrompt, selectedMode.value, {
       responseFormat: "markdown",
     })
   } else {
-    ok = await process(
+    await process(
       inputText.value,
       documentWithDiffPrompt.replace("{{MODE}}", PROMPTS[selectedMode.value]),
       selectedMode.value,
       { responseFormat: "diff" }
     )
-  }
-  if (ok) {
-    void loadQuota()
-    void loadHistory()
   }
 }
 
@@ -350,146 +265,13 @@ function copyOutput() {
       </div>
     </div>
 
-    <div class="grid gap-4 md:grid-cols-2">
-      <div class="rounded-3xl bg-card p-5 space-y-2">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-semibold">Last Run Token Usage</h3>
-          <span v-if="lastUsage" class="text-xs font-mono text-primary">
-            {{ lastUsage.totalTokens.toLocaleString() }} total
-          </span>
-        </div>
-        <div v-if="lastUsage" class="grid grid-cols-3 gap-2 pt-1 text-xs">
-          <div class="rounded-md bg-muted/40 p-2">
-            <p class="text-muted-foreground">Input</p>
-            <p class="font-mono font-medium">{{ lastUsage.inputTokens.toLocaleString() }}</p>
-          </div>
-          <div class="rounded-md bg-muted/40 p-2">
-            <p class="text-muted-foreground">Output</p>
-            <p class="font-mono font-medium">{{ lastUsage.outputTokens.toLocaleString() }}</p>
-          </div>
-          <div class="rounded-md bg-muted/40 p-2">
-            <p class="text-muted-foreground">Thought</p>
-            <p class="font-mono font-medium">{{ lastUsage.thoughtTokens.toLocaleString() }}</p>
-          </div>
-        </div>
-        <p v-else class="text-xs text-muted-foreground">
-          Run a document task to see input, output, and thinking token counts.
-        </p>
-      </div>
-
-      <div class="rounded-3xl bg-card p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-semibold">Antigravity Quota</h3>
-          <Button variant="ghost" size="sm" class="h-7 px-2 text-xs" :disabled="isLoadingQuota" @click="loadQuota">
-            <RefreshCw class="mr-1 size-3" :class="isLoadingQuota ? 'animate-spin' : ''" />
-            Refresh
-          </Button>
-        </div>
-
-        <p v-if="quotaError" class="text-xs text-danger">{{ quotaError }}</p>
-        <p v-else-if="isLoadingQuota && !quota" class="text-xs text-muted-foreground">
-          Fetching account quota...
-        </p>
-        <div v-else-if="quota" class="space-y-3">
-          <div v-for="group in quota.groups" :key="group.name" class="space-y-1.5">
-            <p class="text-xs font-medium text-muted-foreground">{{ group.name }}</p>
-            <div class="grid gap-2 sm:grid-cols-2">
-              <div v-for="b in group.buckets" :key="b.id" class="space-y-1">
-                <div class="flex items-center justify-between text-xs">
-                  <span>{{ b.window === '5h' ? '5-Hour' : 'Weekly' }}</span>
-                  <span class="font-mono">
-                    {{ Math.round(b.remaining_fraction * 100) }}% left
-                    <span class="text-muted-foreground">
-                      ({{ Math.round((1 - b.remaining_fraction) * 100) }}% used)
-                    </span>
-                  </span>
-                </div>
-                <div class="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                  <div
-                    class="h-full rounded-full transition-all"
-                    :class="b.remaining_fraction < 0.2 ? 'bg-danger' : 'bg-primary'"
-                    :style="{ width: `${Math.round(b.remaining_fraction * 100)}%` }"
-                  />
-                </div>
-                <p class="text-xs text-muted-foreground">
-                  Resets: {{ formatResetTime(b.reset_time) }}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="rounded-3xl bg-card p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-semibold flex items-center gap-2">
-          <History class="size-4 text-primary" />
-          History
-        </h3>
-        <div class="flex items-center gap-2">
-          <Button
-            v-if="historyItems.length > 0"
-            variant="ghost"
-            size="sm"
-            class="h-7 px-2 text-xs text-danger hover:text-danger"
-            @click="handleClearHistory"
-          >
-            Clear All
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            class="h-7 px-2 text-xs"
-            :disabled="isLoadingHistory"
-            @click="loadHistory"
-          >
-            <RefreshCw class="mr-1 size-3" :class="isLoadingHistory ? 'animate-spin' : ''" />
-            Refresh
-          </Button>
-        </div>
-      </div>
-
-      <p v-if="isLoadingHistory && historyItems.length === 0" class="text-xs text-muted-foreground">
-        Loading history...
-      </p>
-      <p v-else-if="historyItems.length === 0" class="text-xs text-muted-foreground">
-        No saved document history yet.
-      </p>
-      <div v-else class="space-y-2 max-h-64 overflow-y-auto">
-        <div
-          v-for="item in historyItems"
-          :key="item.id"
-          class="flex items-start justify-between gap-3 rounded-2xl bg-muted/40 p-3 hover:bg-muted/70 transition-colors"
-        >
-          <button
-            type="button"
-            class="min-w-0 flex-1 text-left space-y-1 cursor-pointer"
-            @click="restoreHistoryItem(item)"
-          >
-            <div class="flex items-center gap-2 text-xs">
-              <span class="rounded bg-primary/15 px-1.5 py-0.5 font-medium text-primary">
-                {{ item.mode }}
-              </span>
-              <span class="text-muted-foreground">
-                {{ formatResetTime(item.created_at) }}
-              </span>
-              <span v-if="item.usage" class="font-mono text-muted-foreground">
-                {{ item.usage.totalTokens.toLocaleString() }} tokens
-              </span>
-            </div>
-            <p class="text-xs text-foreground truncate">{{ item.input_text }}</p>
-          </button>
-          <Button
-            variant="ghost"
-            size="icon"
-            class="size-7 shrink-0 text-muted-foreground hover:text-danger"
-            title="Delete history entry"
-            @click="removeHistoryItem(item.id)"
-          >
-            <Trash2 class="size-3.5" />
-          </Button>
-        </div>
+    <div v-if="lastUsage" class="rounded-3xl bg-card px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span class="font-medium text-foreground">Last Run Token Usage</span>
+      <div class="flex items-center gap-4 font-mono text-muted-foreground">
+        <span>Total: <strong class="text-primary">{{ lastUsage.totalTokens.toLocaleString() }}</strong></span>
+        <span>In: {{ lastUsage.inputTokens.toLocaleString() }}</span>
+        <span>Out: {{ lastUsage.outputTokens.toLocaleString() }}</span>
+        <span>Thought: {{ lastUsage.thoughtTokens.toLocaleString() }}</span>
       </div>
     </div>
   </div>

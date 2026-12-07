@@ -1,240 +1,251 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue"
+import { computed, onMounted, ref } from "vue"
 import { toast } from "vue-sonner"
-import { ExternalLink, Info, Key, Save, Settings, Shield } from "lucide-vue-next"
+import { Copy, Gauge, History, RefreshCw, Settings, Trash2 } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
-import Input from "@/components/ui/Input.vue"
-import Label from "@/components/ui/Label.vue"
 import Spinner from "@/components/ui/Spinner.vue"
-import Select from "@/components/ui/Select.vue"
-import SelectContent from "@/components/ui/SelectContent.vue"
-import SelectItem from "@/components/ui/SelectItem.vue"
-import SelectTrigger from "@/components/ui/SelectTrigger.vue"
-import SelectValue from "@/components/ui/SelectValue.vue"
-import { PROVIDER_INFO } from "./gemini-models"
 import { isAuthenticated, getStoredUser } from "@/lib/api/auth"
+import { getAgyUsage, type AgyUsageResponse } from "@/lib/api/config"
 import {
-  getAdminLLMConfig,
-  setActiveProvider,
-  updateLLMProvider,
-} from "@/lib/api/settings"
+  clearHistory,
+  deleteHistoryEntry,
+  getHistory,
+  type HistoryEntry,
+} from "@/lib/api/history"
 
 const isLoading = ref(true)
-const isSaving = ref<string | null>(null)
+const currentUser = computed(() => getStoredUser())
 
-const activeProvider = ref("")
-const providerSettings = ref<Record<string, { api_key: string; model: string; base_url?: string }>>(
-  {}
-)
+const quota = ref<AgyUsageResponse | null>(null)
+const isLoadingQuota = ref(false)
+const quotaError = ref<string | null>(null)
 
-async function loadConfig() {
+const historyItems = ref<HistoryEntry[]>([])
+const isLoadingHistory = ref(false)
+
+async function loadQuota() {
+  isLoadingQuota.value = true
+  quotaError.value = null
   try {
-    const data = await getAdminLLMConfig()
-    activeProvider.value = data.active_provider
-
-    const settings: typeof providerSettings.value = {}
-    for (const p of data.providers) {
-      settings[p.id] = { api_key: p.api_key, model: p.model, base_url: p.base_url }
-    }
-    providerSettings.value = settings
-  } catch (error) {
-    toast.error("Failed to load settings", {
-      description: error instanceof Error ? error.message : "Unknown error",
-    })
+    quota.value = await getAgyUsage()
+  } catch (err) {
+    quotaError.value = err instanceof Error ? err.message : "Failed to load quota"
   } finally {
-    isLoading.value = false
+    isLoadingQuota.value = false
   }
 }
 
-onMounted(() => {
-  const user = getStoredUser()
-  if (!isAuthenticated() || !user?.is_admin) {
-    toast.error("Admin access required")
-    window.location.href = "/"
+async function loadHistory() {
+  isLoadingHistory.value = true
+  try {
+    historyItems.value = await getHistory(50)
+  } catch {
+    historyItems.value = []
+  } finally {
+    isLoadingHistory.value = false
+  }
+}
+
+function formatDate(iso: string) {
+  if (!iso || iso.startsWith("1970-01-01")) return "Full"
+  return new Date(iso).toLocaleString("zh-TW", {
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+}
+
+async function copyText(text: string) {
+  await navigator.clipboard.writeText(text)
+  toast.success("Copied output")
+}
+
+async function removeHistoryItem(id: string) {
+  try {
+    await deleteHistoryEntry(id)
+    historyItems.value = historyItems.value.filter((h) => h.id !== id)
+  } catch {
+    toast.error("Failed to delete history entry")
+  }
+}
+
+async function handleClearHistory() {
+  try {
+    await clearHistory()
+    historyItems.value = []
+    toast.success("History cleared")
+  } catch {
+    toast.error("Failed to clear history")
+  }
+}
+
+onMounted(async () => {
+  if (!isAuthenticated()) {
+    window.location.href = "/login"
     return
   }
-  loadConfig()
+  await Promise.all([loadQuota(), loadHistory()])
+  isLoading.value = false
 })
-
-async function handleSetActiveProvider(value: unknown) {
-  const provider = value as string
-  isSaving.value = "provider"
-  try {
-    await setActiveProvider(provider)
-    activeProvider.value = provider
-    toast.success("Active provider updated", { description: PROVIDER_INFO[provider]?.name })
-  } catch (error) {
-    toast.error("Failed to update provider", {
-      description: error instanceof Error ? error.message : "Unknown error",
-    })
-  } finally {
-    isSaving.value = null
-  }
-}
-
-async function handleSaveProvider(providerId: string) {
-  const settings = providerSettings.value[providerId]
-  if (!settings) return
-
-  isSaving.value = providerId
-  try {
-    await updateLLMProvider(providerId, {
-      api_key: settings.api_key,
-      model: settings.model,
-      base_url: settings.base_url,
-    })
-    toast.success("Provider settings saved", { description: PROVIDER_INFO[providerId]?.name })
-  } catch (error) {
-    toast.error("Failed to save settings", {
-      description: error instanceof Error ? error.message : "Unknown error",
-    })
-  } finally {
-    isSaving.value = null
-  }
-}
-
-function updateProviderSetting(providerId: string, field: "api_key" | "model", value: string) {
-  const current = providerSettings.value[providerId] ?? { api_key: "", model: "" }
-  providerSettings.value = {
-    ...providerSettings.value,
-    [providerId]: { ...current, [field]: value },
-  }
-}
 </script>
 
 <template>
-  <div v-if="isLoading" class="flex h-full items-center justify-center">
+  <div v-if="isLoading" class="flex h-64 items-center justify-center">
     <Spinner class="size-8" />
   </div>
 
-  <div v-else class="flex flex-col gap-6 max-w-4xl mx-auto">
+  <div v-else class="mx-auto flex w-full max-w-4xl flex-col gap-6">
     <div>
-      <h1 class="text-2xl font-bold flex items-center gap-2">
-        <Settings class="size-6" />
-        System Settings
+      <h1 class="text-2xl font-normal tracking-tight flex items-center gap-2.5">
+        <Settings class="size-6 text-primary" />
+        Settings
       </h1>
-      <p class="text-muted-foreground">Configure AI models for different features</p>
+      <p class="text-sm text-muted-foreground mt-1">
+        Antigravity ACP status, subscription quota, and saved MongoDB history.
+      </p>
     </div>
 
-    <div class="space-y-6">
-        <div class="rounded-2xl bg-primary/8 p-4">
-          <p class="text-sm text-primary">
-            <Info class="inline mr-2 size-4" />
-            Select the provider used for <strong>Document Tools</strong>.
-          </p>
-        </div>
+    <div class="rounded-3xl bg-card p-6 space-y-2">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-medium">Active LLM Provider</h2>
+        <span class="rounded-full bg-primary/12 px-3 py-1 text-xs font-medium text-primary">
+          Antigravity ACP
+        </span>
+      </div>
+      <p class="text-sm text-muted-foreground">
+        Running locally via <code class="font-mono text-xs">agy acp</code> using
+        {{ currentUser?.email || "your" }} subscription quota.
+      </p>
+    </div>
 
-        <div class="rounded-3xl bg-card p-6 space-y-4">
-          <div>
-            <h2 class="text-lg font-semibold">Active LLM Provider</h2>
-            <p class="text-sm text-muted-foreground">
-              Select which provider to use for text processing
-            </p>
-          </div>
-          <Select
-            :model-value="activeProvider"
-            :disabled="isSaving === 'provider'"
-            @update:model-value="handleSetActiveProvider"
-          >
-            <SelectTrigger class="w-full max-w-xs">
-              <SelectValue placeholder="Select provider" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="(info, id) in PROVIDER_INFO" :key="id" :value="id">
-                <div class="flex items-center gap-2">
-                  <span>{{ info.name }}</span>
-                  <CheckCircle v-if="providerSettings[id]?.api_key"
-                    class="size-4 text-success" />
-                </div>
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div
-          v-for="(info, providerId) in PROVIDER_INFO"
-          :key="providerId"
-          class="rounded-3xl bg-card p-6 space-y-4"
-          :class="providerId === activeProvider ? 'ring-2 ring-primary' : ''"
+    <div class="rounded-3xl bg-card p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-medium flex items-center gap-2">
+          <Gauge class="size-4 text-primary" />
+          Antigravity Quota
+        </h2>
+        <Button
+          variant="ghost"
+          size="sm"
+          class="h-8 rounded-full px-3 text-xs"
+          :disabled="isLoadingQuota"
+          @click="loadQuota"
         >
-          <div class="flex items-start justify-between">
-            <div class="space-y-1">
-              <h3 class="text-lg font-semibold flex items-center gap-2">
-                {{ info.name }}
-                <span
-                  v-if="providerId === activeProvider"
-                  class="text-xs px-2 py-0.5 rounded-full bg-primary/20 text-primary"
-                >
-                  Active
+          <RefreshCw class="mr-1.5 size-3.5" :class="isLoadingQuota ? 'animate-spin' : ''" />
+          Refresh
+        </Button>
+      </div>
+
+      <p v-if="quotaError" class="text-xs text-danger">{{ quotaError }}</p>
+      <p v-else-if="isLoadingQuota && !quota" class="text-xs text-muted-foreground">
+        Fetching account quota...
+      </p>
+      <div v-else-if="quota" class="space-y-4">
+        <div v-for="group in quota.groups" :key="group.name" class="space-y-2">
+          <p class="text-xs font-medium text-muted-foreground">{{ group.name }}</p>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div v-for="b in group.buckets" :key="b.id" class="rounded-2xl bg-muted/40 p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium">{{ b.window === "5h" ? "5-Hour" : "Weekly" }}</span>
+                <span class="font-mono">
+                  {{ Math.round(b.remaining_fraction * 100) }}% left
+                  <span class="text-muted-foreground">
+                    ({{ Math.round((1 - b.remaining_fraction) * 100) }}% used)
+                  </span>
                 </span>
-                <Key v-if="providerSettings[providerId]?.api_key"
-                  class="size-4 text-success" />
-              </h3>
-              <p class="text-sm text-muted-foreground">{{ info.description }}</p>
-            </div>
-            <a
-              :href="info.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-xs text-primary hover:underline flex items-center gap-1"
-            >
-              Get API Key
-              <ExternalLink class="size-3" />
-            </a>
-          </div>
-
-          <div class="grid gap-4 sm:grid-cols-2">
-            <div class="space-y-2">
-              <Label :for="`${providerId}-key`">API Key</Label>
-              <Input
-                :id="`${providerId}-key`"
-                type="password"
-                :model-value="providerSettings[providerId]?.api_key ?? ''"
-                placeholder="Enter API key..."
-                @update:model-value="updateProviderSetting(providerId, 'api_key', String($event))"
-              />
-            </div>
-            <div class="space-y-2">
-              <Label :for="`${providerId}-model`">Model</Label>
-              <Select
-                :model-value="providerSettings[providerId]?.model || info.models[0]?.value"
-                @update:model-value="updateProviderSetting(providerId, 'model', String($event))"
-              >
-                <SelectTrigger :id="`${providerId}-model`">
-                  <SelectValue placeholder="Select model" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="m in info.models" :key="m.value" :value="m.value">
-                    {{ m.label }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                <div
+                  class="h-full rounded-full transition-all"
+                  :class="b.remaining_fraction < 0.2 ? 'bg-danger' : 'bg-primary'"
+                  :style="{ width: `${Math.round(b.remaining_fraction * 100)}%` }"
+                />
+              </div>
+              <p class="text-xs text-muted-foreground">
+                Resets: {{ formatDate(b.reset_time) }}
+              </p>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
 
+    <div class="rounded-3xl bg-card p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-medium flex items-center gap-2">
+          <History class="size-4 text-primary" />
+          History
+        </h2>
+        <div class="flex items-center gap-2">
           <Button
-            class="w-full sm:w-auto"
-            :disabled="isSaving === providerId"
-            @click="handleSaveProvider(providerId)"
+            v-if="historyItems.length > 0"
+            variant="ghost"
+            size="sm"
+            class="h-8 rounded-full px-3 text-xs text-danger hover:text-danger"
+            @click="handleClearHistory"
           >
-            <template v-if="isSaving === providerId">
-              <Spinner class="mr-2 size-4" />
-              Saving...
-            </template>
-            <template v-else>
-              <Save class="mr-2 size-4" />
-              Save {{ info.name }}
-            </template>
+            Clear All
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            class="h-8 rounded-full px-3 text-xs"
+            :disabled="isLoadingHistory"
+            @click="loadHistory"
+          >
+            <RefreshCw class="mr-1.5 size-3.5" :class="isLoadingHistory ? 'animate-spin' : ''" />
+            Refresh
           </Button>
         </div>
-    </div>
+      </div>
 
-    <div class="rounded-lg bg-muted p-4">
-      <p class="text-sm text-muted-foreground">
-        <Shield class="inline mr-2 size-4" />
-        <strong>Security:</strong> API keys are stored securely on the server and shared across
-        all users.
+      <p v-if="isLoadingHistory && historyItems.length === 0" class="text-xs text-muted-foreground">
+        Loading history...
       </p>
+      <p v-else-if="historyItems.length === 0" class="text-xs text-muted-foreground">
+        No saved history yet.
+      </p>
+      <div v-else class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+        <div
+          v-for="item in historyItems"
+          :key="item.id"
+          class="rounded-2xl bg-muted/40 p-3.5 space-y-2"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="rounded-full bg-primary/12 px-2.5 py-0.5 font-medium text-primary">
+                {{ item.mode }}
+              </span>
+              <span class="text-muted-foreground">{{ formatDate(item.created_at) }}</span>
+              <span v-if="item.usage" class="font-mono text-muted-foreground">
+                {{ item.usage.totalTokens.toLocaleString() }} tokens
+              </span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                class="size-7 rounded-full text-muted-foreground hover:text-foreground"
+                title="Copy output"
+                @click="copyText(item.output_text)"
+              >
+                <Copy class="size-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                class="size-7 rounded-full text-muted-foreground hover:text-danger"
+                title="Delete entry"
+                @click="removeHistoryItem(item.id)"
+              >
+                <Trash2 class="size-3.5" />
+              </Button>
+            </div>
+          </div>
+          <p class="preserve-case text-xs text-foreground line-clamp-2">{{ item.input_text }}</p>
+        </div>
+      </div>
     </div>
   </div>
 </template>

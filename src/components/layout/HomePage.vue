@@ -84,40 +84,18 @@ const initials = computed(() =>
       </a>
 
       <a
-        href="/document"
-        class="group flex flex-col justify-between rounded-3xl bg-card transition-colors hover:bg-card/80"
-      >
-        <div class="flex items-start justify-between gap-4 p-6">
-          <div class="space-y-1.5">
-            <h2 class="text-lg font-medium text-foreground">Quota & History</h2>
-            <p class="text-sm text-muted-foreground leading-relaxed">
-              Monitor 5-hour and weekly Antigravity limits, per-run tokens, and MongoDB history.
-            </p>
-          </div>
-          <div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary">
-            <Gauge class="size-6" />
-          </div>
-        </div>
-        <div class="flex items-center justify-between border-t px-6 py-3.5 text-sm font-medium text-primary">
-          <span>View Quota & History</span>
-          <ChevronRight class="size-4 transition-transform group-hover:translate-x-0.5" />
-        </div>
-      </a>
-
-      <a
-        v-if="user?.is_admin"
         href="/settings"
         class="group flex flex-col justify-between rounded-3xl bg-card transition-colors hover:bg-card/80 sm:col-span-2"
       >
         <div class="flex items-start justify-between gap-4 p-6">
           <div class="space-y-1.5">
-            <h2 class="text-lg font-medium text-foreground">Provider Settings</h2>
+            <h2 class="text-lg font-medium text-foreground">Settings, Quota & History</h2>
             <p class="text-sm text-muted-foreground leading-relaxed">
-              Antigravity ACP is active and uses your local personal subscription quota.
+              Monitor 5-hour and weekly Antigravity limits, ACP status, and saved MongoDB history.
             </p>
           </div>
           <div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary">
-            <Settings class="size-6" />
+            <Gauge class="size-6" />
           </div>
         </div>
         <div class="flex items-center justify-between border-t px-6 py-3.5 text-sm font-medium text-primary">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue"
+import { computed, nextTick, onMounted, ref, watch } from "vue"
 import { toast } from "vue-sonner"
 import { Check, Pen } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
@@ -69,6 +69,17 @@ const showDialog = ref(false)
 
 const { isLoading, outputText, diffResult, shortenResult, lastUsage, progress, process, cancel } =
   useDocumentProcessor()
+
+const logsContainer = ref<HTMLElement | null>(null)
+watch(
+  () => progress.value?.logs?.length,
+  async () => {
+    await nextTick()
+    if (logsContainer.value) {
+      logsContainer.value.scrollTop = logsContainer.value.scrollHeight
+    }
+  }
+)
 
 const PROGRESS_STEPS = [
   {
@@ -328,7 +339,7 @@ onMounted(() => {
   <Dialog :open="isLoading" @update:open="(open) => { if (!open) cancel() }">
     <DialogContent class="sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle class="flex items-center justify-between">
+        <DialogTitle class="flex items-center justify-between pr-8">
           <span class="flex items-center gap-2">
             <Spinner class="size-4 text-primary" />
             Processing Document
@@ -386,11 +397,15 @@ onMounted(() => {
           </div>
         </div>
 
-        <div v-if="progress?.logs?.length" class="rounded-md bg-muted/40 p-2.5 space-y-1 max-h-24 overflow-y-auto">
+        <div
+          v-if="progress?.logs?.length"
+          ref="logsContainer"
+          class="rounded-md bg-muted/40 p-2.5 space-y-1 max-h-28 overflow-y-auto overflow-x-hidden"
+        >
           <p
             v-for="(line, i) in progress.logs"
             :key="i"
-            class="text-xs font-mono text-muted-foreground"
+            class="text-xs font-mono text-muted-foreground whitespace-pre-wrap break-words"
           >
             &gt; {{ line }}
           </p>

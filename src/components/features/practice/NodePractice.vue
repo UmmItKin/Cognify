@@ -13,6 +13,8 @@ import {
   FileUp,
   Info,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   Play,
   RotateCcw,
   Sparkles,
@@ -74,6 +76,7 @@ Respond concisely in the same language the user writes in (e.g. Traditional Chin
 const fileInput = ref<HTMLInputElement | null>(null)
 const sources = ref<SourceDoc[]>([])
 const previewSourceId = ref<string | null>(null)
+const sourcesCollapsed = ref(false)
 
 const messages = ref<ChatMessage[]>([])
 const chatInput = ref("")
@@ -312,83 +315,116 @@ async function handleCheck() {
       @change="onFilesSelected"
     />
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <!-- Sources (NotebookLM left panel) -->
-      <aside class="lg:col-span-3 rounded-3xl bg-card p-4 flex flex-col gap-3 h-[calc(100vh-11rem)] min-h-[560px]">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-foreground">Sources</h2>
-          <Button size="sm" variant="outline" class="rounded-full h-8 px-3 text-xs" @click="triggerUpload">
-            <FileUp class="mr-1.5 size-3.5" />
-            Add .md
-          </Button>
-        </div>
-
-        <div v-if="sources.length > 0" class="flex items-center justify-between text-xs text-muted-foreground px-1">
-          <span>{{ selectedSources.length }} / {{ sources.length }} selected</span>
-          <button type="button" class="text-primary hover:underline cursor-pointer" @click="toggleAllSources">
-            {{ allSelected ? "Deselect all" : "Select all" }}
-          </button>
-        </div>
-
-        <div v-if="sources.length === 0" class="flex-1 flex flex-col items-center justify-center text-center p-4 gap-3">
-          <FileText class="size-8 text-muted-foreground/60" />
-          <p class="text-xs text-muted-foreground leading-relaxed">
-            Upload one or more <code>.md</code> files and check only the ones you want to study.
-          </p>
-          <Button size="sm" variant="outline" class="rounded-full px-4" @click="triggerUpload">
-            Upload .md
-          </Button>
-        </div>
-
-        <div v-else class="flex-1 overflow-y-auto space-y-1.5 pr-1">
-          <div
-            v-for="s in sources"
-            :key="s.id"
-            class="flex items-center gap-2 rounded-2xl px-2.5 py-2 transition-colors"
-            :class="s.selected ? 'bg-muted/60' : 'hover:bg-muted/30'"
-          >
-            <button
-              type="button"
-              class="flex size-4 shrink-0 items-center justify-center rounded border transition-colors cursor-pointer"
-              :class="s.selected ? 'bg-primary border-primary text-primary-foreground' : 'border-muted-foreground/50'"
-              :aria-label="`Toggle ${s.name}`"
-              @click="s.selected = !s.selected"
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+      <!-- Sources (collapsible) -->
+      <aside
+        class="rounded-3xl bg-card p-3.5 flex flex-col gap-3 h-[calc(100vh-8.5rem)] min-h-[560px]"
+        :class="sourcesCollapsed ? 'lg:col-span-1 items-center' : 'lg:col-span-2'"
+      >
+        <div class="flex items-center justify-between w-full gap-1">
+          <h2 v-if="!sourcesCollapsed" class="text-sm font-semibold text-foreground truncate">Sources</h2>
+          <div class="flex items-center gap-1" :class="sourcesCollapsed ? 'mx-auto flex-col' : ''">
+            <Button
+              v-if="!sourcesCollapsed"
+              size="sm"
+              variant="outline"
+              class="rounded-full h-7 px-2.5 text-xs"
+              @click="triggerUpload"
             >
-              <Check v-if="s.selected" class="size-3" />
-            </button>
-
-            <button
-              type="button"
-              class="min-w-0 flex-1 text-left text-xs truncate cursor-pointer hover:text-primary"
-              :title="s.name"
-              @click="previewSourceId = previewSourceId === s.id ? null : s.id"
+              <FileUp class="mr-1 size-3" />
+              Add
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              class="size-7 rounded-full"
+              :title="sourcesCollapsed ? 'Expand sources' : 'Collapse sources'"
+              @click="sourcesCollapsed = !sourcesCollapsed"
             >
-              {{ s.name }}
-            </button>
-
-            <button
-              type="button"
-              class="text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
-              title="Preview source"
-              @click="previewSourceId = previewSourceId === s.id ? null : s.id"
-            >
-              <Eye class="size-3.5" />
-            </button>
-
-            <button
-              type="button"
-              class="text-muted-foreground hover:text-danger cursor-pointer p-0.5"
-              title="Remove source"
-              @click="removeSource(s.id)"
-            >
-              <Trash2 class="size-3.5" />
-            </button>
+              <PanelLeftOpen v-if="sourcesCollapsed" class="size-4" />
+              <PanelLeftClose v-else class="size-4" />
+            </Button>
           </div>
         </div>
+
+        <template v-if="sourcesCollapsed">
+          <Button size="icon" variant="outline" class="size-8 rounded-full" title="Add .md" @click="triggerUpload">
+            <FileUp class="size-4" />
+          </Button>
+          <span class="text-xs font-mono text-muted-foreground">{{ selectedSources.length }}/{{ sources.length }}</span>
+        </template>
+
+        <template v-else>
+          <div v-if="sources.length > 0" class="flex items-center justify-between text-xs text-muted-foreground px-1">
+            <span>{{ selectedSources.length }} / {{ sources.length }}</span>
+            <button type="button" class="text-primary hover:underline cursor-pointer" @click="toggleAllSources">
+              {{ allSelected ? "None" : "All" }}
+            </button>
+          </div>
+
+          <div v-if="sources.length === 0" class="flex-1 flex flex-col items-center justify-center text-center p-2 gap-3">
+            <FileText class="size-7 text-muted-foreground/60" />
+            <p class="text-xs text-muted-foreground leading-relaxed">
+              Upload <code>.md</code> files and check what to study.
+            </p>
+            <Button size="sm" variant="outline" class="rounded-full px-4" @click="triggerUpload">
+              Upload .md
+            </Button>
+          </div>
+
+          <div v-else class="flex-1 overflow-y-auto space-y-1.5 pr-1">
+            <div
+              v-for="s in sources"
+              :key="s.id"
+              class="flex items-center gap-1.5 rounded-2xl px-2 py-2 transition-colors"
+              :class="s.selected ? 'bg-muted/60' : 'hover:bg-muted/30'"
+            >
+              <button
+                type="button"
+                class="flex size-4 shrink-0 items-center justify-center rounded border transition-colors cursor-pointer"
+                :class="s.selected ? 'bg-primary border-primary text-primary-foreground' : 'border-muted-foreground/50'"
+                :aria-label="`Toggle ${s.name}`"
+                @click="s.selected = !s.selected"
+              >
+                <Check v-if="s.selected" class="size-3" />
+              </button>
+
+              <button
+                type="button"
+                class="min-w-0 flex-1 text-left text-xs truncate cursor-pointer hover:text-primary"
+                :title="s.name"
+                @click="previewSourceId = previewSourceId === s.id ? null : s.id"
+              >
+                {{ s.name }}
+              </button>
+
+              <button
+                type="button"
+                class="text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
+                title="Preview source"
+                @click="previewSourceId = previewSourceId === s.id ? null : s.id"
+              >
+                <Eye class="size-3.5" />
+              </button>
+
+              <button
+                type="button"
+                class="text-muted-foreground hover:text-danger cursor-pointer p-0.5"
+                title="Remove source"
+                @click="removeSource(s.id)"
+              >
+                <Trash2 class="size-3.5" />
+              </button>
+            </div>
+          </div>
+        </template>
       </aside>
 
       <!-- Center: NotebookLM Chat or Source Preview -->
-      <section class="lg:col-span-4 rounded-3xl bg-card p-4 flex flex-col gap-3 h-[calc(100vh-11rem)] min-h-[560px] min-w-0">
+      <section
+        class="rounded-3xl bg-card p-4 flex flex-col gap-3 h-[calc(100vh-8.5rem)] min-h-[560px] min-w-0"
+        :class="sourcesCollapsed ? 'lg:col-span-5' : 'lg:col-span-4'"
+      >
         <div class="flex items-center justify-between border-b pb-2.5">
           <div class="flex items-center gap-2 min-w-0">
             <MessageSquare class="size-4 text-primary shrink-0" />
@@ -483,8 +519,11 @@ async function handleCheck() {
       </section>
 
       <!-- Right: VS Code Monaco + Check Code + Diff -->
-      <section class="lg:col-span-5 flex flex-col gap-4 min-w-0">
-        <div class="rounded-3xl bg-card overflow-hidden flex flex-col h-[calc(100vh-11rem)] min-h-[560px]">
+      <section
+        class="flex flex-col gap-4 min-w-0"
+        :class="sourcesCollapsed ? 'lg:col-span-6' : 'lg:col-span-6'"
+      >
+        <div class="rounded-3xl bg-card overflow-hidden flex flex-col h-[calc(100vh-8.5rem)] min-h-[560px]">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
             <Select :model-value="selectedLangId" @update:model-value="onSelectLanguage">
               <SelectTrigger class="w-auto gap-2 border-0 bg-muted/60 hover:bg-muted text-foreground h-8 px-3 rounded-full text-xs">

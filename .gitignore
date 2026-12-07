@@ -26,3 +26,5 @@ pnpm-debug.log*
 # SSL certificates
 deploy/certs/*.pem
 deploy/certs/*.key
+
+.codegraph/

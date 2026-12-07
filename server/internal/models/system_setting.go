@@ -13,10 +13,6 @@ type SystemSetting struct {
 }
 
 const (
-	SettingKeyGrokAPIKey        = "grok_api_key"
-	SettingKeyGrokModel         = "grok_model"
-	SettingKeyPerplexityAPIKey  = "perplexity_api_key"
-	SettingKeyPerplexityModel   = "perplexity_model"
 	SettingKeyActiveLLMProvider = "active_llm_provider"
 )
 
@@ -28,8 +24,6 @@ type LLMProvider struct {
 
 var LLMProviders = []LLMProvider{
 	{ID: "agy", Name: "Antigravity ACP", BaseURL: "local://agy-acp"},
-	{ID: "grok", Name: "Grok AI", BaseURL: "https://api.x.ai/v1"},
-	{ID: "perplexity", Name: "Perplexity", BaseURL: "https://api.perplexity.ai"},
 }
 
 type UpdateSettingRequest struct {

@@ -1,18 +1,9 @@
 import { API_BASE_URL as API_URL } from "./base"
 
-export type Provider = "agy" | "grok" | "perplexity"
-
-const PROVIDER_NAMES: Record<Provider, string> = {
-  agy: "Antigravity ACP",
-  grok: "Grok AI",
-  perplexity: "Perplexity",
-}
+export type Provider = "agy"
 
 export function getActiveConfig(): { provider: Provider; providerName: string } {
-  const stored = localStorage.getItem("api-priority")
-  const provider: Provider =
-    stored === "perplexity" ? "perplexity" : stored === "grok" ? "grok" : "agy"
-  return { provider, providerName: PROVIDER_NAMES[provider] }
+  return { provider: "agy", providerName: "Antigravity ACP" }
 }
 
 export function hasAuthToken(): boolean {

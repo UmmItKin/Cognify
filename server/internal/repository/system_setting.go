@@ -80,33 +80,5 @@ func (r *SystemSettingRepository) GetAll(ctx context.Context) ([]models.SystemSe
 }
 
 func (r *SystemSettingRepository) GetLLMConfig(ctx context.Context) (provider string, apiKey string, model string, baseURL string, err error) {
-	provider, err = r.GetValue(ctx, models.SettingKeyActiveLLMProvider)
-	if err != nil {
-		return "", "", "", "", err
-	}
-	if provider == "" {
-		provider = "agy"
-	}
-
-	switch provider {
-	case "agy":
-		model = "agy-acp"
-		baseURL = "local://agy-acp"
-	case "grok":
-		apiKey, _ = r.GetValue(ctx, models.SettingKeyGrokAPIKey)
-		model, _ = r.GetValue(ctx, models.SettingKeyGrokModel)
-		baseURL = "https://api.x.ai/v1"
-		if model == "" {
-			model = "grok-3-latest"
-		}
-	case "perplexity":
-		apiKey, _ = r.GetValue(ctx, models.SettingKeyPerplexityAPIKey)
-		model, _ = r.GetValue(ctx, models.SettingKeyPerplexityModel)
-		baseURL = "https://api.perplexity.ai"
-		if model == "" {
-			model = "sonar"
-		}
-	}
-
-	return provider, apiKey, model, baseURL, nil
+	return "agy", "", "agy-acp", "local://agy-acp", nil
 }

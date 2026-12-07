@@ -51,7 +51,7 @@ async function onSubmit() {
 
 <template>
   <div class="flex min-h-[75vh] flex-col items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-3xl border bg-card p-8 shadow-sm">
+    <div class="w-full max-w-md rounded-3xl bg-card p-8 shadow-sm">
       <div class="flex flex-col gap-6">
         <form autocomplete="on" method="post" @submit.prevent="onSubmit">
           <FieldGroup>

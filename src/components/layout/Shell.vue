@@ -148,7 +148,7 @@ const navPillClass = (active: boolean) =>
           />
           <div
             v-if="accountMenuOpen"
-            class="absolute right-0 top-full z-50 mt-2 w-72 rounded-3xl border bg-card p-5 shadow-xl space-y-4"
+            class="absolute right-0 top-full z-50 mt-2 w-72 rounded-3xl bg-card p-5 shadow-xl space-y-4"
           >
             <p class="text-center text-xs text-muted-foreground truncate">{{ user.email }}</p>
 

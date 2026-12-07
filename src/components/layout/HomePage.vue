@@ -43,7 +43,7 @@ const initials = computed(() =>
     <div class="grid gap-5 sm:grid-cols-2">
       <a
         href="/document"
-        class="group flex flex-col justify-between rounded-3xl border bg-card transition-colors hover:bg-muted/25"
+        class="group flex flex-col justify-between rounded-3xl bg-card transition-colors hover:bg-card/80"
       >
         <div class="flex items-start justify-between gap-4 p-6">
           <div class="space-y-1.5">
@@ -64,7 +64,7 @@ const initials = computed(() =>
 
       <a
         href="/document"
-        class="group flex flex-col justify-between rounded-3xl border bg-card transition-colors hover:bg-muted/25"
+        class="group flex flex-col justify-between rounded-3xl bg-card transition-colors hover:bg-card/80"
       >
         <div class="flex items-start justify-between gap-4 p-6">
           <div class="space-y-1.5">
@@ -86,7 +86,7 @@ const initials = computed(() =>
       <a
         v-if="user?.is_admin"
         href="/settings"
-        class="group flex flex-col justify-between rounded-3xl border bg-card transition-colors hover:bg-muted/25 sm:col-span-2"
+        class="group flex flex-col justify-between rounded-3xl bg-card transition-colors hover:bg-card/80 sm:col-span-2"
       >
         <div class="flex items-start justify-between gap-4 p-6">
           <div class="space-y-1.5">

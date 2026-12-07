@@ -259,7 +259,7 @@ function copyOutput() {
 
 <template>
   <div class="flex flex-col gap-5">
-    <div class="flex flex-wrap items-center justify-between gap-3 rounded-3xl border bg-card px-5 py-3.5">
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-card px-5 py-3.5">
       <div class="flex flex-wrap items-center gap-3">
         <Select :model-value="selectedMode" @update:model-value="onModeChange">
           <SelectTrigger class="w-auto gap-2 border bg-background hover:bg-muted/50 text-foreground h-9 px-4 rounded-full">
@@ -304,7 +304,7 @@ function copyOutput() {
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div class="flex flex-col rounded-3xl border bg-card overflow-hidden">
+      <div class="flex flex-col rounded-3xl bg-card overflow-hidden">
         <div class="flex items-center justify-between border-b px-4 py-2.5 text-xs text-muted-foreground">
           <span class="font-medium text-foreground">Input</span>
           <span class="font-mono">{{ inputWordCount }} words</span>
@@ -316,7 +316,7 @@ function copyOutput() {
         />
       </div>
 
-      <div class="flex flex-col rounded-3xl border bg-card overflow-hidden">
+      <div class="flex flex-col rounded-3xl bg-card overflow-hidden">
         <div class="flex items-center justify-between border-b px-4 py-2.5 text-xs text-muted-foreground">
           <span class="font-medium text-foreground">Output</span>
           <span class="font-mono">{{ outputWordCount }} words</span>
@@ -351,7 +351,7 @@ function copyOutput() {
     </div>
 
     <div class="grid gap-4 md:grid-cols-2">
-      <div class="rounded-3xl border bg-card p-5 space-y-2">
+      <div class="rounded-3xl bg-card p-5 space-y-2">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-semibold">Last Run Token Usage</h3>
           <span v-if="lastUsage" class="text-xs font-mono text-primary">
@@ -377,7 +377,7 @@ function copyOutput() {
         </p>
       </div>
 
-      <div class="rounded-3xl border bg-card p-5 space-y-3">
+      <div class="rounded-3xl bg-card p-5 space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-semibold">Antigravity Quota</h3>
           <Button variant="ghost" size="sm" class="h-7 px-2 text-xs" :disabled="isLoadingQuota" @click="loadQuota">
@@ -421,7 +421,7 @@ function copyOutput() {
       </div>
     </div>
 
-    <div class="rounded-3xl border bg-card p-5 space-y-3">
+    <div class="rounded-3xl bg-card p-5 space-y-3">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-semibold flex items-center gap-2">
           <History class="size-4 text-primary" />

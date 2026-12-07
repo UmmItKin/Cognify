@@ -304,7 +304,7 @@ function copyOutput() {
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div class="flex flex-col rounded-3xl bg-card overflow-hidden">
+      <div class="flex flex-col min-w-0 rounded-3xl bg-card overflow-hidden">
         <div class="flex items-center justify-between border-b px-4 py-2.5 text-xs text-muted-foreground">
           <span class="font-medium text-foreground">Input</span>
           <span class="font-mono">{{ inputWordCount }} words</span>
@@ -312,31 +312,31 @@ function copyOutput() {
         <textarea
           v-model="inputText"
           placeholder="Paste your text here..."
-          class="preserve-case w-full min-h-[340px] bg-card px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none resize-none"
+          class="preserve-case w-full h-[380px] bg-card px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none resize-none overflow-y-auto"
         />
       </div>
 
-      <div class="flex flex-col rounded-3xl bg-card overflow-hidden">
+      <div class="flex flex-col min-w-0 rounded-3xl bg-card overflow-hidden">
         <div class="flex items-center justify-between border-b px-4 py-2.5 text-xs text-muted-foreground">
           <span class="font-medium text-foreground">Output</span>
           <span class="font-mono">{{ outputWordCount }} words</span>
         </div>
-        <div class="relative flex-1 min-h-[340px] overflow-auto">
-          <div v-if="shortenResult" class="h-full p-4 overflow-auto">
+        <div class="relative h-[380px] overflow-y-auto overflow-x-hidden">
+          <div v-if="shortenResult" class="p-4">
             <ShortenView :result="shortenResult" />
           </div>
-          <div v-else-if="diffResult" class="h-full p-4 overflow-auto">
+          <div v-else-if="diffResult" class="p-4">
             <DiffView :result="diffResult" />
           </div>
-          <div v-else-if="outputText" class="h-full px-4 py-3 overflow-auto">
+          <div v-else-if="outputText" class="px-4 py-3">
             <MarkdownRenderer
               v-if="selectedMode === 'Brain Dump'"
               class="preserve-case"
               :content="outputText"
             />
-            <p v-else class="preserve-case text-sm whitespace-pre-wrap">{{ outputText }}</p>
+            <p v-else class="preserve-case text-sm whitespace-pre-wrap break-words">{{ outputText }}</p>
           </div>
-          <div v-else class="h-full px-4 py-3 text-sm text-muted-foreground">
+          <div v-else class="px-4 py-3 text-sm text-muted-foreground">
             Processed text will appear here
           </div>
 

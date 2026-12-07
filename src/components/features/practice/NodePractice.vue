@@ -1,28 +1,25 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue"
+import { onMounted, onUnmounted, ref } from "vue"
 import { VueMonacoEditor } from "@guolao/vue-monaco-editor"
 import { toast } from "vue-sonner"
-import { CheckCircle2, Code2, Play, RotateCcw, Sparkles, AlertTriangle, Info, XCircle } from "lucide-vue-next"
+import {
+  AlertTriangle,
+  CheckCircle2,
+  FileUp,
+  Info,
+  Play,
+  RotateCcw,
+  Sparkles,
+  XCircle,
+} from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
 import Spinner from "@/components/ui/Spinner.vue"
-import Select from "@/components/ui/Select.vue"
-import SelectContent from "@/components/ui/SelectContent.vue"
-import SelectItem from "@/components/ui/SelectItem.vue"
-import SelectTrigger from "@/components/ui/SelectTrigger.vue"
+import MarkdownRenderer from "@/components/ui/MarkdownRenderer.vue"
 import DiffView from "@/components/features/document/DiffView.vue"
 import { callLLMStream, hasAuthToken, type TokenUsage } from "@/lib/api/config"
 import { useTopLoader } from "@/composables/use-top-loader"
 import type { DocumentResult } from "@/composables/use-document-processor"
 import nodejsReviewPrompt from "@/prompts/nodejs-review.md?raw"
-
-interface Problem {
-  id: string
-  title: string
-  difficulty: "Easy" | "Medium" | "Hard"
-  description: string
-  requirements: string[]
-  starterCode: string
-}
 
 interface ReviewIssue {
   severity: "error" | "warning" | "tip"
@@ -35,120 +32,10 @@ interface ReviewResult extends DocumentResult {
   issues: ReviewIssue[]
 }
 
-const PROBLEMS: Problem[] = [
-  {
-    id: "http-json-router",
-    title: "1. HTTP JSON Router",
-    difficulty: "Easy",
-    description:
-      "Build a native Node.js HTTP server using `node:http` that handles `GET /health` and `POST /echo`.",
-    requirements: [
-      "`GET /health` returns 200 `{ ok: true }` with `application/json` header.",
-      "`POST /echo` parses JSON body safely, returning 400 on invalid JSON and 200 with the parsed JSON.",
-      "Any other route returns 404 `{ error: 'Not found' }`.",
-    ],
-    starterCode: `import http from "node:http";
-
-const server = http.createServer(async (req, res) => {
-  res.setHeader("Content-Type", "application/json");
-
-  if (req.method === "GET" && req.url === "/health") {
-    res.writeHead(200);
-    res.end(JSON.stringify({ ok: true }));
-    return;
-  }
-
-  // TODO: handle POST /echo and 404
-});
-
-server.listen(3000);
-`,
-  },
-  {
-    id: "rate-limiter",
-    title: "2. Rate Limiter Middleware",
-    difficulty: "Medium",
-    description:
-      "Implement an Express-style `(req, res, next)` rate limiter middleware allowing `maxRequests` per `windowMs` per client IP.",
-    requirements: [
-      "Track requests per IP using a `Map` without unbounded memory growth.",
-      "Return HTTP 429 `{ error: 'Too many requests' }` with `Retry-After` header when exceeded.",
-      "Call `next()` when under the limit.",
-    ],
-    starterCode: `export function createRateLimiter({ windowMs = 60_000, maxRequests = 10 } = {}) {
-  const hits = new Map();
-
-  return function rateLimiter(req, res, next) {
-    const ip = req.ip || req.socket?.remoteAddress || "unknown";
-    // TODO: implement window check, cleanup, 429 response, and next()
-    next();
-  };
-}
-`,
-  },
-  {
-    id: "async-retry",
-    title: "3. Async Fetch with Retry & Timeout",
-    difficulty: "Medium",
-    description:
-      "Write `fetchJsonWithRetry(url, retries = 3, timeoutMs = 3000)` using native `fetch` and `AbortSignal.timeout`.",
-    requirements: [
-      "Abort individual attempts that exceed `timeoutMs`.",
-      "Retry on network errors or 5xx responses, but NOT on 4xx client errors.",
-      "Throw a clear error after exhausting all retries.",
-    ],
-    starterCode: `export async function fetchJsonWithRetry(url, retries = 3, timeoutMs = 3000) {
-  for (let attempt = 1; attempt <= retries; attempt++) {
-    try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-      if (!res.ok) throw new Error(\`HTTP \${res.status}\`);
-      return await res.json();
-    } catch (err) {
-      if (attempt === retries) throw err;
-    }
-  }
-}
-`,
-  },
-  {
-    id: "stream-lines",
-    title: "4. Stream Log Parser",
-    difficulty: "Hard",
-    description:
-      "Count `ERROR` lines in a large log file using `node:fs` streams and `node:readline` without loading the entire file into memory.",
-    requirements: [
-      "Use `createReadStream` + `readline.createInterface` with `crlfDelay: Infinity`.",
-      "Handle stream errors cleanly and return `{ totalLines, errorLines }`.",
-    ],
-    starterCode: `import fs from "node:fs";
-import readline from "node:readline";
-
-export async function countErrors(filePath) {
-  let totalLines = 0;
-  let errorLines = 0;
-
-  // TODO: stream file line by line
-  return { totalLines, errorLines };
-}
-`,
-  },
-  {
-    id: "custom",
-    title: "5. Custom Server-Side Problem",
-    difficulty: "Medium",
-    description: "Write your own Node.js server-side problem statement and solution.",
-    requirements: [],
-    starterCode: `// Write your Node.js server-side code here
-import http from "node:http";
-
-`,
-  },
-]
-
-const selectedId = ref(PROBLEMS[0].id)
-const currentProblem = computed(() => PROBLEMS.find((p) => p.id === selectedId.value) ?? PROBLEMS[0])
-const customPrompt = ref("Write a clean Node.js module and check it for bugs, edge cases, and best practices.")
-const code = ref(PROBLEMS[0].starterCode)
+const fileInput = ref<HTMLInputElement | null>(null)
+const fileName = ref("")
+const problemMarkdown = ref("")
+const code = ref("")
 
 const isChecking = ref(false)
 const stageMessage = ref("")
@@ -172,17 +59,24 @@ onUnmounted(() => {
   observer?.disconnect()
 })
 
-function onSelectProblem(id: unknown) {
-  const next = PROBLEMS.find((p) => p.id === String(id))
-  if (!next) return
-  selectedId.value = next.id
-  code.value = next.starterCode
-  review.value = null
-  lastUsage.value = null
+function triggerUpload() {
+  fileInput.value?.click()
 }
 
-function resetCode() {
-  code.value = currentProblem.value.starterCode
+async function onFileSelected(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  problemMarkdown.value = await file.text()
+  fileName.value = file.name
+  review.value = null
+  lastUsage.value = null
+  input.value = ""
+  toast.success(`Loaded ${file.name}`)
+}
+
+function clearCode() {
+  code.value = ""
   review.value = null
 }
 
@@ -193,6 +87,10 @@ function applyFix() {
 }
 
 async function handleCheck() {
+  if (!problemMarkdown.value.trim()) {
+    toast.warning("Please upload a .md problem file first")
+    return
+  }
   if (!code.value.trim()) {
     toast.warning("Write some Node.js code first")
     return
@@ -207,16 +105,11 @@ async function handleCheck() {
   review.value = null
   topLoader.start()
 
-  const problemText =
-    selectedId.value === "custom"
-      ? customPrompt.value
-      : `${currentProblem.value.title}\n${currentProblem.value.description}\nRequirements:\n- ${currentProblem.value.requirements.join("\n- ")}`
-
-  const userPayload = `PROBLEM:\n${problemText}\n\nUSER CODE (Node.js):\n${code.value}`
+  const userPayload = `PROBLEM (.md):\n${problemMarkdown.value}\n\nUSER CODE (Node.js):\n${code.value}`
 
   try {
     const data = await callLLMStream(nodejsReviewPrompt, userPayload, {
-      mode: `Node.js: ${currentProblem.value.title}`,
+      mode: fileName.value ? `Node.js: ${fileName.value}` : "Node.js Review",
       inputText: code.value,
       temperature: 0.3,
       onProgress: (ev) => {
@@ -246,32 +139,29 @@ async function handleCheck() {
 
 <template>
   <div class="flex flex-col gap-5">
+    <input
+      ref="fileInput"
+      type="file"
+      accept=".md,.markdown,text/markdown"
+      class="hidden"
+      @change="onFileSelected"
+    />
+
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-card px-5 py-3.5">
       <div class="flex flex-wrap items-center gap-3">
-        <Select :model-value="selectedId" @update:model-value="onSelectProblem">
-          <SelectTrigger class="w-auto gap-2 border-0 bg-muted/60 hover:bg-muted text-foreground h-9 px-4 rounded-full">
-            <Code2 class="size-4 text-primary" />
-            <span class="font-medium">{{ currentProblem.title }}</span>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="p in PROBLEMS" :key="p.id" :value="p.id">
-              <div class="flex items-center justify-between gap-4">
-                <span>{{ p.title }}</span>
-                <span class="text-xs text-muted-foreground">{{ p.difficulty }}</span>
-              </div>
-            </SelectItem>
-          </SelectContent>
-        </Select>
-
+        <Button variant="outline" class="rounded-full px-4" @click="triggerUpload">
+          <FileUp class="mr-2 size-4 text-primary" />
+          {{ fileName || "Upload .md" }}
+        </Button>
         <span class="rounded-full bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground">
           Node.js
         </span>
       </div>
 
       <div class="flex items-center gap-2">
-        <Button variant="outline" class="rounded-full px-4" :disabled="isChecking" @click="resetCode">
+        <Button variant="outline" class="rounded-full px-4" :disabled="isChecking" @click="clearCode">
           <RotateCcw class="mr-1.5 size-3.5" />
-          Reset
+          Clear
         </Button>
         <Button class="rounded-full px-5" :disabled="isChecking" @click="handleCheck">
           <Spinner v-if="isChecking" class="mr-2 size-4" />
@@ -283,31 +173,27 @@ async function handleCheck() {
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div class="lg:col-span-5 flex flex-col gap-4 min-w-0">
-        <div class="rounded-3xl bg-card p-5 space-y-3">
+        <div class="rounded-3xl bg-card p-5 space-y-3 max-h-[540px] overflow-y-auto">
           <div class="flex items-center justify-between">
-            <h2 class="text-base font-semibold text-foreground">{{ currentProblem.title }}</h2>
-            <span class="rounded-full bg-muted/60 px-2.5 py-0.5 text-xs text-muted-foreground">
-              {{ currentProblem.difficulty }}
-            </span>
+            <h2 class="text-base font-semibold text-foreground">
+              {{ fileName || "Problem Specification" }}
+            </h2>
           </div>
 
-          <textarea
-            v-if="selectedId === 'custom'"
-            v-model="customPrompt"
-            rows="3"
-            class="w-full rounded-2xl bg-muted/50 px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
+          <MarkdownRenderer
+            v-if="problemMarkdown"
+            class="preserve-case"
+            :content="problemMarkdown"
           />
-          <template v-else>
-            <p class="text-sm text-muted-foreground leading-relaxed">
-              {{ currentProblem.description }}
+          <div v-else class="py-10 text-center space-y-3">
+            <p class="text-sm text-muted-foreground">
+              Upload a <code>.md</code> file containing your Node.js server-side exercise or spec.
             </p>
-            <ul class="space-y-1.5 text-xs text-foreground/90">
-              <li v-for="(req, i) in currentProblem.requirements" :key="i" class="flex items-start gap-2">
-                <span class="text-primary font-mono">{{ i + 1 }}.</span>
-                <span class="preserve-case">{{ req }}</span>
-              </li>
-            </ul>
-          </template>
+            <Button variant="outline" class="rounded-full px-5" @click="triggerUpload">
+              <FileUp class="mr-2 size-4" />
+              Choose .md file
+            </Button>
+          </div>
         </div>
 
         <div v-if="review" class="rounded-3xl bg-card p-5 space-y-4">

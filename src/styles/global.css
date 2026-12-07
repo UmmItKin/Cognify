@@ -1,6 +1,5 @@
-@import "@fontsource-variable/dm-sans";
-@import "@fontsource-variable/source-sans-3";
-@import "@fontsource-variable/source-sans-3/wght-italic.css";
+@import "@fontsource-variable/google-sans-flex";
+@import "@fontsource-variable/roboto";
 @import "@fontsource-variable/jetbrains-mono";
 @import "./tokens.css";
 

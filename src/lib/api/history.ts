@@ -1,49 +1,34 @@
-import { API_BASE_URL as API_URL } from "./base"
 import type { TokenUsage } from "./config"
 
 export interface HistoryEntry {
   id: string
-  user_id: string
   mode: string
   input_text: string
   output_text: string
-  provider: string
   usage?: TokenUsage
   created_at: string
 }
 
-function authHeaders(): HeadersInit {
-  const token = localStorage.getItem("auth-token")
-  return token ? { Authorization: `Bearer ${token}` } : {}
+interface WailsHistoryApp {
+  ListHistory(limit: number): Promise<HistoryEntry[]>
+  DeleteHistory(id: string): Promise<void>
+  ClearHistory(): Promise<void>
+}
+
+function wailsApp(): WailsHistoryApp {
+  const app = (window as unknown as { go?: { main?: { App?: WailsHistoryApp } } }).go?.main?.App
+  if (!app) throw new Error("Desktop backend is not ready")
+  return app
 }
 
 export async function getHistory(limit = 30): Promise<HistoryEntry[]> {
-  const response = await fetch(`${API_URL}/api/v1/history?limit=${limit}`, {
-    headers: authHeaders(),
-  })
-  if (!response.ok) {
-    throw new Error(await response.text())
-  }
-  const data = await response.json()
-  return data.history ?? []
+  return (await wailsApp().ListHistory(limit)) ?? []
 }
 
 export async function deleteHistoryEntry(id: string): Promise<void> {
-  const response = await fetch(`${API_URL}/api/v1/history/${id}`, {
-    method: "DELETE",
-    headers: authHeaders(),
-  })
-  if (!response.ok) {
-    throw new Error(await response.text())
-  }
+  await wailsApp().DeleteHistory(id)
 }
 
 export async function clearHistory(): Promise<void> {
-  const response = await fetch(`${API_URL}/api/v1/history`, {
-    method: "DELETE",
-    headers: authHeaders(),
-  })
-  if (!response.ok) {
-    throw new Error(await response.text())
-  }
+  await wailsApp().ClearHistory()
 }

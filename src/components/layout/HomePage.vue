@@ -1,42 +1,19 @@
 <script setup lang="ts">
-import { computed } from "vue"
-import { ChevronRight, Code2, FileText, Gauge, Settings, UserRound } from "lucide-vue-next"
-import { useAuth } from "@/composables/use-auth"
+import { ChevronRight, Code2, FileText, Gauge } from "lucide-vue-next"
+import { useRouter } from "@/composables/use-router"
 
-const { user, isAuthenticated } = useAuth()
-
-const displayName = computed(() => user.value?.display_name || user.value?.email || "")
-const initials = computed(() =>
-  displayName.value
-    .split(/[\s@]/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((s) => s[0]?.toUpperCase())
-    .join("")
-)
+const { navigate } = useRouter()
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-4xl flex-col gap-8 py-4">
+  <div class="mx-auto flex w-full max-w-4xl flex-col gap-8 py-6">
     <div class="flex flex-col items-center gap-3 text-center">
-      <div
-        v-if="isAuthenticated && user"
-        class="flex size-20 items-center justify-center rounded-full bg-primary text-2xl font-semibold text-primary-foreground"
-      >
-        {{ initials }}
-      </div>
-      <div
-        v-else
-        class="flex size-20 items-center justify-center rounded-full bg-primary/12 text-primary"
-      >
-        <UserRound class="size-9" />
-      </div>
-
+      <img src="/favicon.svg" alt="Cognify" class="size-16 rounded-2xl" />
       <h1 class="text-2xl sm:text-3xl font-normal tracking-tight text-foreground">
-        {{ isAuthenticated && user ? `Welcome, ${user.display_name || user.email}` : "Welcome to Cognify" }}
+        Cognify Desktop
       </h1>
       <p class="text-sm text-muted-foreground max-w-lg">
-        Manage your documents, Antigravity ACP quota, and saved MongoDB processing history.
+        Local study & coding workspace powered by Antigravity ACP and SQLite.
       </p>
     </div>
 
@@ -44,6 +21,7 @@ const initials = computed(() =>
       <a
         href="/document"
         class="group flex flex-col justify-between rounded-3xl bg-card transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md"
+        @click.prevent="navigate('/document')"
       >
         <div class="flex items-start justify-between gap-4 p-6">
           <div class="space-y-1.5">
@@ -64,13 +42,14 @@ const initials = computed(() =>
 
       <a
         href="/practice"
-        class="group flex flex-col justify-between rounded-3xl bg-card transition-colors hover:bg-card/80"
+        class="group flex flex-col justify-between rounded-3xl bg-card transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md"
+        @click.prevent="navigate('/practice')"
       >
         <div class="flex items-start justify-between gap-4 p-6">
           <div class="space-y-1.5">
             <h2 class="text-lg font-medium text-foreground">Code Practice</h2>
             <p class="text-sm text-muted-foreground leading-relaxed">
-              Upload any .md problem, write code in VS Code (Java, Node.js, etc.), and check with ACP.
+              NotebookLM multi-source study chat, VS Code Monaco editor, Init, Guide, and Diff.
             </p>
           </div>
           <div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary">
@@ -85,13 +64,14 @@ const initials = computed(() =>
 
       <a
         href="/settings"
-        class="group flex flex-col justify-between rounded-3xl bg-card transition-colors hover:bg-card/80 sm:col-span-2"
+        class="group flex flex-col justify-between rounded-3xl bg-card transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md sm:col-span-2"
+        @click.prevent="navigate('/settings')"
       >
         <div class="flex items-start justify-between gap-4 p-6">
           <div class="space-y-1.5">
             <h2 class="text-lg font-medium text-foreground">Settings, Quota & History</h2>
             <p class="text-sm text-muted-foreground leading-relaxed">
-              Monitor 5-hour and weekly Antigravity limits, ACP status, and saved MongoDB history.
+              Monitor 5-hour and weekly Antigravity limits, ACP status, and saved SQLite history.
             </p>
           </div>
           <div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary">

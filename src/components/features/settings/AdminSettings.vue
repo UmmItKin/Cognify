@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue"
+import { onMounted, ref } from "vue"
 import { toast } from "vue-sonner"
 import { Copy, Gauge, History, RefreshCw, Settings, Trash2 } from "lucide-vue-next"
 import Button from "@/components/ui/Button.vue"
 import Spinner from "@/components/ui/Spinner.vue"
-import { isAuthenticated, getStoredUser } from "@/lib/api/auth"
+import { useRouter } from "@/composables/use-router"
 import { getAgyUsage, type AgyUsageResponse } from "@/lib/api/config"
 import {
   clearHistory,
@@ -13,7 +13,7 @@ import {
   type HistoryEntry,
 } from "@/lib/api/history"
 
-const currentUser = computed(() => getStoredUser())
+const { navigate } = useRouter()
 
 const quota = ref<AgyUsageResponse | null>(null)
 const isLoadingQuota = ref(false)
@@ -90,14 +90,10 @@ function isPracticeMode(mode: string) {
 
 function openHistoryItem(item: HistoryEntry) {
   sessionStorage.setItem("cognify-restore-history", JSON.stringify(item))
-  window.location.href = isPracticeMode(item.mode) ? "/practice" : "/document"
+  navigate(isPracticeMode(item.mode) ? "/practice" : "/document")
 }
 
 onMounted(() => {
-  if (!isAuthenticated()) {
-    window.location.href = "/login"
-    return
-  }
   void loadQuota()
   void loadHistory()
 })
@@ -111,7 +107,7 @@ onMounted(() => {
         Settings
       </h1>
       <p class="text-sm text-muted-foreground mt-1">
-        Antigravity ACP status, subscription quota, and saved MongoDB history.
+        Antigravity ACP status, subscription quota, and saved SQLite history.
       </p>
     </div>
 
@@ -123,8 +119,7 @@ onMounted(() => {
         </span>
       </div>
       <p class="text-sm text-muted-foreground">
-        Running locally via <code class="font-mono text-xs">agy acp</code> using
-        {{ currentUser?.email || "your" }} subscription quota.
+        Running locally via <code class="font-mono text-xs">agy acp</code> using your personal subscription quota.
       </p>
     </div>
 

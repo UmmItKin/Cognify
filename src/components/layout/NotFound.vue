@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { Home } from "lucide-vue-next"
+import { useRouter } from "@/composables/use-router"
+
+const { navigate } = useRouter()
 </script>
 
 <template>
@@ -12,7 +15,8 @@ import { Home } from "lucide-vue-next"
       </p>
       <a
         href="/"
-        class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+        class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-full hover:bg-primary/90 transition-colors"
+        @click.prevent="navigate('/')"
       >
         <Home class="size-5" />
         Back to Home

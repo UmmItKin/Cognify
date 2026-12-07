@@ -1,5 +1,3 @@
-import { API_BASE_URL as API_URL } from "./base"
-
 export interface PracticeSourcePayload {
   id: string
   name: string
@@ -20,31 +18,21 @@ export interface PracticeWorkspacePayload {
   guide_count: number
 }
 
-function authHeaders(): HeadersInit {
-  const token = localStorage.getItem("auth-token")
-  return token ? { Authorization: `Bearer ${token}` } : {}
+interface WailsPracticeApp {
+  GetWorkspace(): Promise<PracticeWorkspacePayload>
+  SaveWorkspace(payload: PracticeWorkspacePayload): Promise<void>
+}
+
+function wailsApp(): WailsPracticeApp {
+  const app = (window as unknown as { go?: { main?: { App?: WailsPracticeApp } } }).go?.main?.App
+  if (!app) throw new Error("Desktop backend is not ready")
+  return app
 }
 
 export async function getPracticeWorkspace(): Promise<PracticeWorkspacePayload> {
-  const response = await fetch(`${API_URL}/api/v1/practice/workspace`, {
-    headers: authHeaders(),
-  })
-  if (!response.ok) {
-    throw new Error(await response.text())
-  }
-  return response.json()
+  return wailsApp().GetWorkspace()
 }
 
 export async function savePracticeWorkspace(payload: PracticeWorkspacePayload): Promise<void> {
-  const response = await fetch(`${API_URL}/api/v1/practice/workspace`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      ...authHeaders(),
-    },
-    body: JSON.stringify(payload),
-  })
-  if (!response.ok) {
-    throw new Error(await response.text())
-  }
+  await wailsApp().SaveWorkspace(payload)
 }

@@ -1,39 +1,20 @@
-.PHONY: all dev dev-bg down logs logs-api logs-db clean frontend backend db acp local
+.PHONY: all build dev check clean
 
-all: acp
+all: build
+	./bin/cognify
 
-dev:
-	docker compose --profile dev up --build
+build:
+	bun run build
+	go build -tags webkit2_41 -o bin/cognify .
 
-dev-bg:
-	docker compose --profile dev up --build -d
+dev: all
 
-down:
-	docker compose --profile dev down --remove-orphans
-
-logs:
-	docker compose --profile dev logs -f
-
-logs-api:
-	docker compose --profile dev logs -f api
-
-logs-db:
-	docker compose --profile dev logs -f mongo
+check:
+	go vet -tags webkit2_41 ./...
+	bunx tsc --noEmit
+	bunx vue-tsc --noEmit
+	bun scripts/check-uno.mjs
+	bun scripts/check-contrast.mjs
 
 clean:
-	docker compose --profile dev down -v
-
-frontend:
-	bun run dev
-
-backend:
-	cd server && go run ./cmd/api
-
-db:
-	docker compose --profile dev up -d --remove-orphans mongo
-
-acp: db
-	@until docker exec cognify-db mongosh --quiet --eval "db.adminCommand('ping').ok" >/dev/null 2>&1; do sleep 0.5; done
-	@bash -c 'trap "kill 0" EXIT INT TERM; (cd server && PORT=8081 go run ./cmd/api) & bun run dev & wait'
-
-local: acp
+	rm -rf dist bin

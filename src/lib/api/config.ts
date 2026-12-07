@@ -1,6 +1,3 @@
-import { createParser } from "eventsource-parser"
-import { API_BASE_URL as API_URL } from "./base"
-
 export type Provider = "agy"
 
 export function getActiveConfig(): { provider: Provider; providerName: string } {
@@ -8,7 +5,7 @@ export function getActiveConfig(): { provider: Provider; providerName: string } 
 }
 
 export function hasAuthToken(): boolean {
-  return localStorage.getItem("auth-token") !== null
+  return true
 }
 
 export interface LLMProgress {
@@ -45,18 +42,31 @@ export interface AgyUsageResponse {
   groups: QuotaGroup[]
 }
 
+interface WailsApp {
+  RunPrompt(
+    systemPrompt: string,
+    userContent: string,
+    mode: string,
+    inputText: string
+  ): Promise<{ content: string; usage?: TokenUsage }>
+  CancelPrompt(): Promise<void>
+  GetQuota(): Promise<AgyUsageResponse>
+}
+
+interface WailsRuntime {
+  EventsOn(eventName: string, callback: (data: unknown) => void): () => void
+}
+
+function wailsApp(): WailsApp {
+  const app = (window as unknown as { go?: { main?: { App?: WailsApp } } }).go?.main?.App
+  if (!app) {
+    throw new Error("Desktop backend is not ready")
+  }
+  return app
+}
+
 export async function getAgyUsage(): Promise<AgyUsageResponse> {
-  const token = localStorage.getItem("auth-token")
-  if (!token) {
-    throw new Error("Please login to view quota")
-  }
-  const response = await fetch(`${API_URL}/api/v1/llm/usage`, {
-    headers: { Authorization: `Bearer ${token}` },
-  })
-  if (!response.ok) {
-    throw new Error(await response.text())
-  }
-  return response.json()
+  return wailsApp().GetQuota()
 }
 
 export async function callLLMStream(
@@ -70,85 +80,34 @@ export async function callLLMStream(
     onProgress?: (ev: LLMProgress) => void
   }
 ): Promise<{ choices?: { message?: { content?: string } }[]; usage?: TokenUsage }> {
-  const token = localStorage.getItem("auth-token")
-  if (!token) {
-    throw new Error("Please login to use AI features")
-  }
+  const app = wailsApp()
+  const rt = (window as unknown as { runtime?: WailsRuntime }).runtime
 
-  const response = await fetch(`${API_URL}/api/v1/llm/chat/stream`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    signal: options?.signal,
-    body: JSON.stringify({
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userContent },
-      ],
-      mode: options?.mode,
-      input_text: options?.inputText,
-      temperature: options?.temperature ?? 0.7,
-    }),
+  const unsubscribe = rt?.EventsOn("acp:progress", (ev) => {
+    options?.onProgress?.(ev as LLMProgress)
   })
 
-  if (!response.ok || !response.body) {
-    throw new Error(await response.text())
+  const onAbort = () => {
+    void app.CancelPrompt()
   }
+  options?.signal?.addEventListener("abort", onAbort, { once: true })
 
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let finalData: { choices?: { message?: { content?: string } }[]; usage?: TokenUsage } | null = null
-
-  const parser = createParser({
-    onEvent(ev) {
-      if (!ev.data) return
-      const parsed = JSON.parse(ev.data)
-      if (ev.event === "progress") {
-        options?.onProgress?.(parsed as LLMProgress)
-      } else if (ev.event === "error") {
-        throw new Error(parsed.error || "AI service error")
-      } else if (ev.event === "done") {
-        finalData = parsed
-      }
-    },
-  })
-
-  while (true) {
-    const { value, done } = await reader.read()
-    if (done) break
-    parser.feed(decoder.decode(value, { stream: true }))
+  try {
+    const res = await app.RunPrompt(
+      systemPrompt,
+      userContent,
+      options?.mode ?? "",
+      options?.inputText ?? userContent
+    )
+    if (options?.signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError")
+    }
+    return {
+      choices: [{ message: { content: res.content } }],
+      usage: res.usage,
+    }
+  } finally {
+    unsubscribe?.()
+    options?.signal?.removeEventListener("abort", onAbort)
   }
-
-  if (!finalData) {
-    throw new Error("Stream ended without a response")
-  }
-  return finalData
-}
-
-export async function callLLM(
-  systemPrompt: string,
-  userContent: string,
-  options?: { temperature?: number }
-): Promise<Response> {
-  const token = localStorage.getItem("auth-token")
-  if (!token) {
-    throw new Error("Please login to use AI features")
-  }
-
-  return fetch(`${API_URL}/api/v1/llm/chat`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userContent },
-      ],
-      temperature: options?.temperature ?? 0.7,
-    }),
-  })
 }

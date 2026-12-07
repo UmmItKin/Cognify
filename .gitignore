@@ -28,3 +28,4 @@ deploy/certs/*.pem
 deploy/certs/*.key
 
 .codegraph/
+bin/

@@ -3,23 +3,18 @@
   "type": "module",
   "version": "2.2.0",
   "scripts": {
-    "dev": "astro dev --host",
-    "build": "astro build",
-    "preview": "astro preview",
-    "astro": "astro",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "release": "bumpp"
   },
   "dependencies": {
-    "@astrojs/node": "^9.5.3",
-    "@astrojs/vue": "5.1.4",
     "@fontsource-variable/google-sans-flex": "^5.3.5",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@fontsource-variable/roboto": "^5.3.1",
     "@guolao/vue-monaco-editor": "^1.6.0",
-    "astro": "^5.17.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "eventsource-parser": "^4.1.3",
     "lucide-vue-next": "^1.0.0",
     "markdown-it": "^15.0.1",
     "reka-ui": "^2.10.4",
@@ -28,12 +23,12 @@
     "vue-sonner": "^2.0.9"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.6",
     "@types/markdown-it": "^14.2.0",
-    "@unocss/astro": "^66.10.0",
+    "@vitejs/plugin-vue": "^6.1.1",
     "bumpp": "^10.4.1",
     "typescript": "^5.9.3",
     "unocss": "^66.10.0",
+    "vite": "^8.4.1",
     "vue-tsc": "^3.3.11"
   }
 }

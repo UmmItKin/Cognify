@@ -103,6 +103,11 @@ function onBeforeMount(monaco: typeof import("monaco-editor")) {
   })
 }
 
+function onMount(_editor: unknown, monaco: typeof import("monaco-editor")) {
+  onBeforeMount(monaco)
+  monaco.editor.setTheme(isDark.value ? "tokyo-night" : "vs")
+}
+
 function onSelectLanguage(value: unknown) {
   selectedLangId.value = String(value)
 }
@@ -308,7 +313,8 @@ async function handleCheck() {
             v-model:value="code"
             :language="currentLang.id"
             :theme="isDark ? 'tokyo-night' : 'vs'"
-            :before-mount="onBeforeMount"
+            @before-mount="onBeforeMount"
+            @mount="onMount"
             :options="{
               minimap: { enabled: false },
               fontSize: 14,

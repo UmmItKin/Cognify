@@ -44,19 +44,19 @@ async function onSubmit() {
 </script>
 
 <template>
-  <div class="bg-background flex min-h-[80vh] flex-col items-center justify-center gap-6 p-6 md:p-10">
-    <div class="w-full max-w-sm">
+  <div class="flex min-h-[75vh] flex-col items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl border bg-card p-8 shadow-sm">
       <div class="flex flex-col gap-6">
         <form autocomplete="on" method="post" @submit.prevent="onSubmit">
           <FieldGroup>
             <div class="flex flex-col items-center gap-2 text-center">
-              <div class="flex size-8 items-center justify-center rounded-md">
-                <GalleryVerticalEnd class="size-6" />
+              <div class="flex size-10 items-center justify-center rounded-full bg-primary/12 text-primary">
+                <GalleryVerticalEnd class="size-5" />
               </div>
-              <h1 class="text-xl font-bold">Welcome to Cognify!</h1>
+              <h1 class="text-2xl font-normal tracking-tight">Sign in</h1>
               <FieldDescription>
-                Don't have an account?
-                <a href="/signup">Sign up</a>
+                Use your Cognify account ·
+                <a href="/signup" class="text-primary font-medium hover:underline">Create account</a>
               </FieldDescription>
             </div>
 
@@ -89,21 +89,13 @@ async function onSubmit() {
             </Field>
 
             <Field>
-              <Button type="submit" :disabled="isLoading" class="w-full">
+              <Button type="submit" :disabled="isLoading" class="w-full rounded-full">
                 <Loader2 v-if="isLoading" class="mr-2 h-4 w-4 animate-spin" />
-                Login
+                Sign in
               </Button>
             </Field>
-
-            <FieldSeparator>Or</FieldSeparator>
-            <SocialButtons />
           </FieldGroup>
         </form>
-
-        <FieldDescription class="px-6 text-center">
-          By clicking continue, you agree to our <a href="#">Terms of Service</a>
-          and <a href="#">Privacy Policy</a>.
-        </FieldDescription>
       </div>
     </div>
   </div>

@@ -1,57 +1,109 @@
 <script setup lang="ts">
-import Button from "@/components/ui/Button.vue"
-import { FileText, Gauge, History } from "lucide-vue-next"
+import { computed } from "vue"
+import { ChevronRight, FileText, Gauge, Settings, UserRound } from "lucide-vue-next"
+import { useAuth } from "@/composables/use-auth"
 
-const features = [
-  {
-    icon: FileText,
-    title: "Document Modes",
-    description:
-      "Humanize, fix grammar, shorten, academic polish, or organize brain dumps with diff tracking.",
-  },
-  {
-    icon: Gauge,
-    title: "Live ACP Progress & Quota",
-    description:
-      "Watch Antigravity ACP stages stream in real time alongside per-run tokens and 5-hour/weekly quota.",
-  },
-  {
-    icon: History,
-    title: "MongoDB History",
-    description:
-      "Every processed document and its token usage is saved locally so you can restore past runs anytime.",
-  },
-]
+const { user, isAuthenticated } = useAuth()
+
+const displayName = computed(() => user.value?.display_name || user.value?.email || "")
+const initials = computed(() =>
+  displayName.value
+    .split(/[\s@]/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => s[0]?.toUpperCase())
+    .join("")
+)
 </script>
 
 <template>
-  <div class="flex flex-col items-center py-10 sm:py-16 gap-12">
-    <div class="text-center space-y-5 max-w-2xl">
-      <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight text-foreground">
-        Cognify
-      </h1>
-      <p class="text-lg text-muted-foreground">
-        Local AI writing workspace powered by Antigravity ACP and MongoDB.
-      </p>
-      <div class="flex items-center justify-center gap-3 pt-2">
-        <Button as-child size="lg">
-          <a href="/document">Open Document Tools</a>
-        </Button>
+  <div class="mx-auto flex w-full max-w-4xl flex-col gap-8 py-4">
+    <div class="flex flex-col items-center gap-3 text-center">
+      <div
+        v-if="isAuthenticated && user"
+        class="flex size-20 items-center justify-center rounded-full bg-primary text-2xl font-semibold text-primary-foreground"
+      >
+        {{ initials }}
       </div>
+      <div
+        v-else
+        class="flex size-20 items-center justify-center rounded-full bg-primary/12 text-primary"
+      >
+        <UserRound class="size-9" />
+      </div>
+
+      <h1 class="text-2xl sm:text-3xl font-normal tracking-tight text-foreground">
+        {{ isAuthenticated && user ? `Welcome, ${user.display_name || user.email}` : "Welcome to Cognify" }}
+      </h1>
+      <p class="text-sm text-muted-foreground max-w-lg">
+        Manage your documents, Antigravity ACP quota, and saved MongoDB processing history.
+      </p>
     </div>
 
-    <div class="grid w-full gap-4 sm:grid-cols-3">
-      <div
-        v-for="f in features"
-        :key="f.title"
-        class="rounded-xl border bg-card p-6 space-y-2.5"
+    <div class="grid gap-5 sm:grid-cols-2">
+      <a
+        href="/document"
+        class="group flex flex-col justify-between rounded-3xl border bg-card transition-colors hover:bg-muted/25"
       >
-        <div class="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <component :is="f.icon" class="size-4" />
+        <div class="flex items-start justify-between gap-4 p-6">
+          <div class="space-y-1.5">
+            <h2 class="text-lg font-medium text-foreground">Document Tools</h2>
+            <p class="text-sm text-muted-foreground leading-relaxed">
+              Humanize, fix grammar, shorten, or organize brain dumps with diff tracking.
+            </p>
+          </div>
+          <div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary">
+            <FileText class="size-6" />
+          </div>
         </div>
-        <h2 class="text-base font-semibold text-foreground">{{ f.title }}</h2>
-        <p class="text-sm text-muted-foreground leading-relaxed">{{ f.description }}</p>
-      </div>
+        <div class="flex items-center justify-between border-t px-6 py-3.5 text-sm font-medium text-primary">
+          <span>Open Document Tools</span>
+          <ChevronRight class="size-4 transition-transform group-hover:translate-x-0.5" />
+        </div>
+      </a>
+
+      <a
+        href="/document"
+        class="group flex flex-col justify-between rounded-3xl border bg-card transition-colors hover:bg-muted/25"
+      >
+        <div class="flex items-start justify-between gap-4 p-6">
+          <div class="space-y-1.5">
+            <h2 class="text-lg font-medium text-foreground">Quota & History</h2>
+            <p class="text-sm text-muted-foreground leading-relaxed">
+              Monitor 5-hour and weekly Antigravity limits, per-run tokens, and MongoDB history.
+            </p>
+          </div>
+          <div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary">
+            <Gauge class="size-6" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between border-t px-6 py-3.5 text-sm font-medium text-primary">
+          <span>View Quota & History</span>
+          <ChevronRight class="size-4 transition-transform group-hover:translate-x-0.5" />
+        </div>
+      </a>
+
+      <a
+        v-if="user?.is_admin"
+        href="/settings"
+        class="group flex flex-col justify-between rounded-3xl border bg-card transition-colors hover:bg-muted/25 sm:col-span-2"
+      >
+        <div class="flex items-start justify-between gap-4 p-6">
+          <div class="space-y-1.5">
+            <h2 class="text-lg font-medium text-foreground">Provider Settings</h2>
+            <p class="text-sm text-muted-foreground leading-relaxed">
+              Antigravity ACP is active and uses your local personal subscription quota.
+            </p>
+          </div>
+          <div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary">
+            <Settings class="size-6" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between border-t px-6 py-3.5 text-sm font-medium text-primary">
+          <span>Open Settings</span>
+          <ChevronRight class="size-4 transition-transform group-hover:translate-x-0.5" />
+        </div>
+      </a>
     </div>
   </div>
 </template>

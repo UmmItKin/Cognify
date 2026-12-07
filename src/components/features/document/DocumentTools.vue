@@ -258,62 +258,77 @@ function copyOutput() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 h-full">
-    <div class="flex items-center gap-3 flex-wrap">
-      <Select :model-value="selectedMode" @update:model-value="onModeChange">
-        <SelectTrigger
-          class="w-auto gap-2 border bg-primary/10 hover:bg-primary/20 text-primary h-9 px-3 rounded-full"
-        >
-          <Pen class="size-3.5" />
-          <span>{{ currentModeLabel }}</span>
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem v-for="mode in MODES" :key="mode.id" :value="mode.id">
-            <div class="flex flex-col">
-              <span>{{ mode.label }}</span>
-              <span class="text-xs text-muted-foreground">{{ mode.description }}</span>
-            </div>
-          </SelectItem>
-        </SelectContent>
-      </Select>
+  <div class="flex flex-col gap-5">
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <Select :model-value="selectedMode" @update:model-value="onModeChange">
+          <SelectTrigger class="w-auto gap-2 border bg-background hover:bg-muted/50 text-foreground h-9 px-3 rounded-lg">
+            <Pen class="size-3.5 text-primary" />
+            <span class="font-medium">{{ currentModeLabel }}</span>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem v-for="mode in MODES" :key="mode.id" :value="mode.id">
+              <div class="flex flex-col">
+                <span>{{ mode.label }}</span>
+                <span class="text-xs text-muted-foreground">{{ mode.description }}</span>
+              </div>
+            </SelectItem>
+          </SelectContent>
+        </Select>
 
-      <div v-if="selectedMode === 'Reduction'" class="flex items-center gap-2">
-        <label for="target-words" class="text-sm text-muted-foreground">Target:</label>
-        <input
-          id="target-words"
-          :value="targetWords"
-          type="text"
-          inputmode="numeric"
-          :placeholder="suggestedTarget > 0 ? `~${suggestedTarget}` : 'words'"
-          class="w-24 h-9 px-3 rounded-full border bg-background text-sm text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          @input="onTargetInput"
-        />
-        <span class="text-sm text-muted-foreground">words</span>
+        <div v-if="selectedMode === 'Reduction'" class="flex items-center gap-2">
+          <label for="target-words" class="text-sm text-muted-foreground">Target:</label>
+          <input
+            id="target-words"
+            :value="targetWords"
+            type="text"
+            inputmode="numeric"
+            :placeholder="suggestedTarget > 0 ? `~${suggestedTarget}` : 'words'"
+            class="w-24 h-9 px-3 rounded-lg border bg-background text-sm text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            @input="onTargetInput"
+          />
+          <span class="text-sm text-muted-foreground">words</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <Button v-if="outputText" variant="outline" @click="copyOutput">Copy</Button>
+        <Button :disabled="isLoading" @click="handleButtonClick">
+          <template v-if="isLoading">
+            <Spinner class="mr-2 size-4" />
+            Processing...
+          </template>
+          <template v-else>Process Text</template>
+        </Button>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0">
-      <div class="flex flex-col gap-2 min-h-[200px]">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="flex flex-col rounded-xl border bg-card overflow-hidden">
+        <div class="flex items-center justify-between border-b px-4 py-2.5 text-xs text-muted-foreground">
+          <span class="font-medium text-foreground">Input</span>
+          <span class="font-mono">{{ inputWordCount }} words</span>
+        </div>
         <textarea
           v-model="inputText"
           placeholder="Paste your text here..."
-          class="preserve-case flex-1 w-full min-h-[180px] rounded-lg border bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
+          class="preserve-case w-full min-h-[340px] bg-card px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none resize-none"
         />
-        <span class="text-sm text-muted-foreground">{{ inputWordCount }} words</span>
       </div>
 
-      <div class="flex flex-col gap-2 min-h-[300px]">
-        <div class="relative flex-1 min-h-[280px] overflow-auto">
-          <div v-if="shortenResult" class="h-full rounded-lg border bg-muted p-4 overflow-auto">
+      <div class="flex flex-col rounded-xl border bg-card overflow-hidden">
+        <div class="flex items-center justify-between border-b px-4 py-2.5 text-xs text-muted-foreground">
+          <span class="font-medium text-foreground">Output</span>
+          <span class="font-mono">{{ outputWordCount }} words</span>
+        </div>
+        <div class="relative flex-1 min-h-[340px] overflow-auto">
+          <div v-if="shortenResult" class="h-full p-4 overflow-auto">
             <ShortenView :result="shortenResult" />
           </div>
-          <div v-else-if="diffResult" class="h-full rounded-lg border bg-muted p-4 overflow-auto">
+          <div v-else-if="diffResult" class="h-full p-4 overflow-auto">
             <DiffView :result="diffResult" />
           </div>
-          <div
-            v-else-if="outputText"
-            class="h-full rounded-lg border bg-muted px-4 py-3 overflow-auto"
-          >
+          <div v-else-if="outputText" class="h-full px-4 py-3 overflow-auto">
             <MarkdownRenderer
               v-if="selectedMode === 'Brain Dump'"
               class="preserve-case"
@@ -321,34 +336,20 @@ function copyOutput() {
             />
             <p v-else class="preserve-case text-sm whitespace-pre-wrap">{{ outputText }}</p>
           </div>
-          <div
-            v-else
-            class="h-full rounded-lg border bg-muted px-4 py-3 text-sm text-muted-foreground"
-          >
+          <div v-else class="h-full px-4 py-3 text-sm text-muted-foreground">
             Processed text will appear here
           </div>
 
           <div
             v-if="isLoading"
-            class="absolute inset-0 flex items-center justify-center bg-muted/80 rounded-lg"
+            class="absolute inset-0 flex items-center justify-center bg-card/80"
           >
-            <Spinner class="size-16 text-primary" />
+            <Spinner class="size-10 text-primary" />
           </div>
         </div>
-        <span class="text-sm text-muted-foreground">{{ outputWordCount }} words</span>
       </div>
     </div>
 
-    <div class="flex justify-center gap-3">
-      <Button size="lg" :disabled="isLoading" @click="handleButtonClick">
-        <template v-if="isLoading">
-          <Spinner class="mr-2" />
-          Processing...
-        </template>
-        <template v-else>Process Text</template>
-      </Button>
-      <Button v-if="outputText" size="lg" variant="outline" @click="copyOutput">Copy</Button>
-    </div>
     <div class="grid gap-4 md:grid-cols-2">
       <div class="rounded-lg border bg-card p-4 space-y-2">
         <div class="flex items-center justify-between">

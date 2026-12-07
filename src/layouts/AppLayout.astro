@@ -25,7 +25,7 @@ const currentPath = Astro.url.pathname;
 			(() => {
 				const apply = () => {
 					const t = localStorage.getItem("theme");
-					const dark = t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches);
+					const dark = t !== "light";
 					document.documentElement.classList.toggle("dark", dark);
 				};
 				apply();

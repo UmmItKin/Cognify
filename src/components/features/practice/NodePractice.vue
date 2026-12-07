@@ -338,7 +338,7 @@ async function handleInitCode() {
     contextParts.push(`ACTIVE QUESTION / CONTEXT:\n${lastAssistant}`)
   }
 
-  const initSystem = `You are a programming tutor. Generate ONLY minimal starter skeleton code (imports, function/class signatures, and TODO comments) in ${currentLang.value.label} for the active exercise. Do NOT write the solution implementation. Output ONLY raw code with no markdown fences.`
+  const initSystem = `You are a programming tutor. Generate ONLY minimal starter skeleton code (imports, config constants, function/class signatures, and TODO comments) in ${currentLang.value.label} for the active exercise. For values or expressions the student must fill in (like DB/collection names, queries, or arguments), use explicit Chinese prompt placeholders such as '<這裡要打什麼？>' or '/* <這裡填什麼?> */' instead of hardcoding answers. Output ONLY raw code with no markdown fences.`
 
   try {
     const data = await callLLMStream(initSystem, contextParts.join("\n\n"), {
@@ -369,15 +369,73 @@ async function handleGuide() {
     toast.warning("Select a .md source or ask a question first")
     return
   }
+  if (!hasAuthToken()) {
+    toast.error("Please sign in to chat")
+    return
+  }
+  if (isChatting.value) return
+
   const nextStep = guideCount.value + 1
   guideCount.value = nextStep
-  const currentSnippet = code.value.trim()
-    ? `\n\n我目前的程式碼：\n\`\`\`\n${code.value}\n\`\`\``
-    : "\n\n（我還沒開始寫程式碼）"
+  const promptText = `[Guide Hint #${nextStep}] 請根據上一段內容、題目與我目前的程式碼，給我第 ${nextStep} 步的雙欄提示（左側說明思路，右側程式碼加上填空式提示）。`
+  messages.value.push({ role: "user", content: promptText })
+  isChatting.value = true
+  topLoader.start()
 
-  await sendChat(
-    `[Guide Hint #${nextStep}] 請根據上一段內容、題目與我目前的進度，給我第 ${nextStep} 步的具體提示（只給下一步思路或關鍵語法線索，不要直接給完整答案）。${currentSnippet}`
-  )
+  const historyText = messages.value
+    .slice(-6)
+    .map((m) => `${m.role === "user" ? "User" : "Tutor"}: ${m.content}`)
+    .join("\n\n")
+
+  const guideSystem = `You are a programming tutor guiding a student step by step in ${currentLang.value.label}.
+Respond ONLY with valid JSON (no markdown fences) in this exact shape:
+{
+  "hint": "<Traditional Chinese Markdown explanation for the left Study Chat: explain step #${nextStep} thinking & key syntax clues WITHOUT giving away the complete answer>",
+  "code": "<Full updated ${currentLang.value.label} code for the right editor: preserve everything the student already wrote, and for the next step(s) insert fill-in-the-blank prompt placeholders like '<這裡要打什麼？>', '<改這裡什麼?>', or /* <這一步要呼叫哪個方法?> */ so the student knows exactly where and what to type>"
+}`
+
+  const payload = [
+    selectedSources.value.length > 0 ? `SELECTED SOURCES:\n${buildSelectedContext()}` : "",
+    `CONVERSATION:\n${historyText}`,
+    `CURRENT EDITOR CODE:\n${code.value || "(empty)"}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n")
+
+  try {
+    const data = await callLLMStream(guideSystem, payload, {
+      mode: `${currentLang.value.label} Guide #${nextStep}`,
+      inputText: promptText,
+      temperature: 0.3,
+      onProgress: (ev) => {
+        const map: Record<string, number> = { starting: 20, session: 45, thinking: 70, generating: 90 }
+        if (map[ev.stage]) topLoader.set(map[ev.stage])
+      },
+    })
+    lastUsage.value = data.usage ?? null
+    const raw = (data.choices?.[0]?.message?.content ?? "").trim()
+    const clean = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim()
+    try {
+      const parsed = JSON.parse(clean) as { hint?: string; code?: string }
+      messages.value.push({
+        role: "assistant",
+        content: parsed.hint?.trim() || raw || "No response.",
+      })
+      if (parsed.code?.trim()) {
+        code.value = parsed.code.replace(/^```[a-z]*\s*/i, "").replace(/```$/i, "").trim()
+      }
+      toast.success(`Guide #${nextStep} updated`)
+    } catch {
+      messages.value.push({ role: "assistant", content: raw || "No response." })
+    }
+  } catch (err) {
+    toast.error("Guide failed", {
+      description: err instanceof Error ? err.message : "Failed to reach ACP",
+    })
+  } finally {
+    isChatting.value = false
+    topLoader.done()
+  }
 }
 
 function applyFix() {

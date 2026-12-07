@@ -1,3 +1,4 @@
+import { createParser } from "eventsource-parser"
 import { API_BASE_URL as API_URL } from "./base"
 
 export type Provider = "agy"
@@ -98,37 +99,26 @@ export async function callLLMStream(
 
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
-  let buffer = ""
-  let eventName = ""
   let finalData: { choices?: { message?: { content?: string } }[]; usage?: TokenUsage } | null = null
+
+  const parser = createParser({
+    onEvent(ev) {
+      if (!ev.data) return
+      const parsed = JSON.parse(ev.data)
+      if (ev.event === "progress") {
+        options?.onProgress?.(parsed as LLMProgress)
+      } else if (ev.event === "error") {
+        throw new Error(parsed.error || "AI service error")
+      } else if (ev.event === "done") {
+        finalData = parsed
+      }
+    },
+  })
 
   while (true) {
     const { value, done } = await reader.read()
     if (done) break
-
-    buffer += decoder.decode(value, { stream: true })
-    const lines = buffer.split("\n")
-    buffer = lines.pop() ?? ""
-
-    for (const rawLine of lines) {
-      const line = rawLine.trimEnd()
-      if (line.startsWith("event:")) {
-        eventName = line.slice(6).trim()
-      } else if (line.startsWith("data:")) {
-        const jsonStr = line.slice(5).trim()
-        if (!jsonStr) continue
-        const parsed = JSON.parse(jsonStr)
-        if (eventName === "progress") {
-          options?.onProgress?.(parsed as LLMProgress)
-        } else if (eventName === "error") {
-          throw new Error(parsed.error || "AI service error")
-        } else if (eventName === "done") {
-          finalData = parsed
-        }
-      } else if (line === "") {
-        eventName = ""
-      }
-    }
+    parser.feed(decoder.decode(value, { stream: true }))
   }
 
   if (!finalData) {

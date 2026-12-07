@@ -77,6 +77,32 @@ onUnmounted(() => {
   observer?.disconnect()
 })
 
+function onBeforeMount(monaco: typeof import("monaco-editor")) {
+  monaco.editor.defineTheme("tokyo-night", {
+    base: "vs-dark",
+    inherit: true,
+    rules: [
+      { token: "comment", foreground: "565f89", fontStyle: "italic" },
+      { token: "keyword", foreground: "bb9af7" },
+      { token: "string", foreground: "9ece6a" },
+      { token: "number", foreground: "ff9e64" },
+      { token: "type", foreground: "2ac3de" },
+      { token: "function", foreground: "7aa2f7" },
+      { token: "variable", foreground: "c0caf5" },
+      { token: "operator", foreground: "89ddff" },
+    ],
+    colors: {
+      "editor.background": "#1a1b26",
+      "editor.foreground": "#c0caf5",
+      "editorLineNumber.foreground": "#3b4261",
+      "editorLineNumber.activeForeground": "#737aa2",
+      "editor.selectionBackground": "#283457",
+      "editor.lineHighlightBackground": "#292e42",
+      "editorCursor.foreground": "#c0caf5",
+    },
+  })
+}
+
 function onSelectLanguage(value: unknown) {
   selectedLangId.value = String(value)
 }
@@ -281,7 +307,8 @@ async function handleCheck() {
           <VueMonacoEditor
             v-model:value="code"
             :language="currentLang.id"
-            :theme="isDark ? 'vs-dark' : 'vs'"
+            :theme="isDark ? 'tokyo-night' : 'vs'"
+            :before-mount="onBeforeMount"
             :options="{
               minimap: { enabled: false },
               fontSize: 14,

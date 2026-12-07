@@ -2,129 +2,104 @@ package repository
 
 import (
 	"context"
-	"database/sql"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/UmmItKin/cognify/server/internal/models"
 )
 
-// SystemSettingRepository handles system settings database operations
+// SystemSettingRepository handles system settings in MongoDB.
 type SystemSettingRepository struct {
-	db *sql.DB
+	col *mongo.Collection
 }
 
-// NewSystemSettingRepository creates a new system setting repository
-func NewSystemSettingRepository(db *sql.DB) *SystemSettingRepository {
-	return &SystemSettingRepository{db: db}
+// NewSystemSettingRepository creates a new system setting repository.
+func NewSystemSettingRepository(db *mongo.Database) *SystemSettingRepository {
+	return &SystemSettingRepository{col: db.Collection("system_settings")}
 }
 
-// Get retrieves a setting by key
+// Get retrieves a setting by key.
 func (r *SystemSettingRepository) Get(ctx context.Context, key string) (*models.SystemSetting, error) {
-	query := `
-		SELECT id, key, value, description, updated_by, created_at, updated_at
-		FROM system_settings
-		WHERE key = $1`
-
 	var setting models.SystemSetting
-	err := r.db.QueryRowContext(ctx, query, key).Scan(
-		&setting.ID,
-		&setting.Key,
-		&setting.Value,
-		&setting.Description,
-		&setting.UpdatedBy,
-		&setting.CreatedAt,
-		&setting.UpdatedAt,
-	)
-	if err == sql.ErrNoRows {
-		return nil, nil // Not found is not an error
+	err := r.col.FindOne(ctx, bson.M{"key": key}).Decode(&setting)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-
 	return &setting, nil
 }
 
-// GetValue retrieves just the value by key (convenience method)
+// GetValue retrieves just the value by key.
 func (r *SystemSettingRepository) GetValue(ctx context.Context, key string) (string, error) {
-	var value string
-	err := r.db.QueryRowContext(ctx, "SELECT value FROM system_settings WHERE key = $1", key).Scan(&value)
-	if err == sql.ErrNoRows {
-		return "", nil
-	}
-	if err != nil {
+	setting, err := r.Get(ctx, key)
+	if err != nil || setting == nil {
 		return "", err
 	}
-	return value, nil
+	return setting.Value, nil
 }
 
-// Set creates or updates a setting
+// Set creates or updates a setting.
 func (r *SystemSettingRepository) Set(ctx context.Context, key, value, description string, updatedBy *string) error {
-	query := `
-		INSERT INTO system_settings (key, value, description, updated_by)
-		VALUES ($1, $2, $3, $4)
-		ON CONFLICT (key) DO UPDATE SET
-			value = EXCLUDED.value,
-			description = EXCLUDED.description,
-			updated_by = EXCLUDED.updated_by,
-			updated_at = NOW()`
-
-	_, err := r.db.ExecContext(ctx, query, key, value, description, updatedBy)
+	now := time.Now().UTC()
+	update := bson.M{
+		"$set": bson.M{
+			"value":       value,
+			"description": description,
+			"updated_by":  updatedBy,
+			"updated_at":  now,
+		},
+		"$setOnInsert": bson.M{
+			"_id":        uuid.NewString(),
+			"key":        key,
+			"created_at": now,
+		},
+	}
+	_, err := r.col.UpdateOne(ctx, bson.M{"key": key}, update, options.UpdateOne().SetUpsert(true))
 	return err
 }
 
-// Delete removes a setting
+// Delete removes a setting by key.
 func (r *SystemSettingRepository) Delete(ctx context.Context, key string) error {
-	_, err := r.db.ExecContext(ctx, "DELETE FROM system_settings WHERE key = $1", key)
+	_, err := r.col.DeleteOne(ctx, bson.M{"key": key})
 	return err
 }
 
-// GetAll retrieves all settings (for admin)
+// GetAll retrieves all settings sorted by key.
 func (r *SystemSettingRepository) GetAll(ctx context.Context) ([]models.SystemSetting, error) {
-	query := `
-		SELECT id, key, value, description, updated_by, created_at, updated_at
-		FROM system_settings
-		ORDER BY key`
-
-	rows, err := r.db.QueryContext(ctx, query)
+	cursor, err := r.col.Find(ctx, bson.M{}, options.Find().SetSort(bson.D{{Key: "key", Value: 1}}))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer cursor.Close(ctx)
 
 	var settings []models.SystemSetting
-	for rows.Next() {
-		var setting models.SystemSetting
-		err := rows.Scan(
-			&setting.ID,
-			&setting.Key,
-			&setting.Value,
-			&setting.Description,
-			&setting.UpdatedBy,
-			&setting.CreatedAt,
-			&setting.UpdatedAt,
-		)
-		if err != nil {
-			return nil, err
-		}
-		settings = append(settings, setting)
+	if err := cursor.All(ctx, &settings); err != nil {
+		return nil, err
 	}
-
 	return settings, nil
 }
 
-// GetLLMConfig retrieves the LLM configuration for the active provider
+// GetLLMConfig retrieves the LLM configuration for the active provider.
 func (r *SystemSettingRepository) GetLLMConfig(ctx context.Context) (provider string, apiKey string, model string, baseURL string, err error) {
-	// Get active provider
 	provider, err = r.GetValue(ctx, models.SettingKeyActiveLLMProvider)
 	if err != nil {
 		return "", "", "", "", err
 	}
 	if provider == "" {
-		provider = "grok" // Default
+		provider = "agy" // Default to local agy acp
 	}
 
-	// Get API key and model based on provider
 	switch provider {
+	case "agy":
+		model = "agy-acp"
+		baseURL = "local://agy-acp"
 	case "grok":
 		apiKey, _ = r.GetValue(ctx, models.SettingKeyGrokAPIKey)
 		model, _ = r.GetValue(ctx, models.SettingKeyGrokModel)

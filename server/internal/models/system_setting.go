@@ -4,13 +4,13 @@ import "time"
 
 // SystemSetting represents a system-wide setting
 type SystemSetting struct {
-	ID          string    `json:"id"`
-	Key         string    `json:"key"`
-	Value       string    `json:"value,omitempty"` // Omit for sensitive data in lists
-	Description string    `json:"description"`
-	UpdatedBy   *string   `json:"updated_by,omitempty"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID          string    `json:"id" bson:"_id"`
+	Key         string    `json:"key" bson:"key"`
+	Value       string    `json:"value,omitempty" bson:"value"` // Omit for sensitive data in lists
+	Description string    `json:"description" bson:"description"`
+	UpdatedBy   *string   `json:"updated_by,omitempty" bson:"updated_by,omitempty"`
+	CreatedAt   time.Time `json:"created_at" bson:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at" bson:"updated_at"`
 }
 
 // Known setting keys
@@ -22,7 +22,7 @@ const (
 	SettingKeyGeminiAPIKey         = "gemini_api_key"
 	SettingKeyGeminiFlashcardModel = "gemini_flashcard_model"
 	SettingKeyGeminiExamModel      = "gemini_exam_model"
-	SettingKeyActiveLLMProvider    = "active_llm_provider" // grok, perplexity
+	SettingKeyActiveLLMProvider    = "active_llm_provider" // agy, grok, perplexity
 )
 
 // LLMProvider represents a provider configuration
@@ -34,6 +34,7 @@ type LLMProvider struct {
 
 // LLMProviders list
 var LLMProviders = []LLMProvider{
+	{ID: "agy", Name: "Antigravity ACP", BaseURL: "local://agy-acp"},
 	{ID: "grok", Name: "Grok AI", BaseURL: "https://api.x.ai/v1"},
 	{ID: "perplexity", Name: "Perplexity", BaseURL: "https://api.perplexity.ai"},
 }

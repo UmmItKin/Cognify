@@ -2,108 +2,94 @@ package database
 
 import (
 	"context"
-	"database/sql"
-	"embed"
 	"fmt"
-	"io/fs"
-	"sort"
-	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/jackc/pgx/v5/stdlib"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-//go:embed migrations/*.sql
-var migrationsFS embed.FS
-
-// DB holds the database connection pool
+// DB holds the MongoDB client and target database handle.
 type DB struct {
-	Pool  *pgxpool.Pool
-	stdDB *sql.DB // Standard database/sql connection
+	Client   *mongo.Client
+	Database *mongo.Database
 }
 
-// New creates a new database connection pool
-func New(databaseURL string) (*DB, error) {
-	config, err := pgxpool.ParseConfig(databaseURL)
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse database URL: %w", err)
-	}
-
-	// Configure connection pool
-	config.MaxConns = 25
-	config.MinConns = 5
-	config.MaxConnLifetime = time.Hour
-	config.MaxConnIdleTime = 30 * time.Minute
-	config.HealthCheckPeriod = time.Minute
-
-	// Create pool with timeout
+// New connects to MongoDB and verifies connectivity with a ping.
+func New(uri, dbName string) (*DB, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	pool, err := pgxpool.NewWithConfig(ctx, config)
+	client, err := mongo.Connect(options.Client().ApplyURI(uri))
 	if err != nil {
-		return nil, fmt.Errorf("failed to create connection pool: %w", err)
+		return nil, fmt.Errorf("failed to connect to mongodb: %w", err)
 	}
 
-	// Test connection
-	if err := pool.Ping(ctx); err != nil {
-		pool.Close()
-		return nil, fmt.Errorf("failed to ping database: %w", err)
+	if err := client.Ping(ctx, nil); err != nil {
+		_ = client.Disconnect(ctx)
+		return nil, fmt.Errorf("failed to ping mongodb: %w", err)
 	}
 
-	// Create standard database/sql connection from pgx pool
-	stdDB := stdlib.OpenDBFromPool(pool)
-
-	return &DB{Pool: pool, stdDB: stdDB}, nil
+	return &DB{
+		Client:   client,
+		Database: client.Database(dbName),
+	}, nil
 }
 
-// Close closes the database connection pool
+// Close disconnects the MongoDB client.
 func (db *DB) Close() {
-	if db.stdDB != nil {
-		db.stdDB.Close()
-	}
-	if db.Pool != nil {
-		db.Pool.Close()
+	if db.Client != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = db.Client.Disconnect(ctx)
 	}
 }
 
-// StdDB returns the standard database/sql connection
-func (db *DB) StdDB() *sql.DB {
-	return db.stdDB
-}
-
-// Health checks if the database is healthy
+// Health checks if MongoDB is reachable.
 func (db *DB) Health(ctx context.Context) error {
-	return db.Pool.Ping(ctx)
+	return db.Client.Ping(ctx, nil)
 }
 
-// Migrate runs database migrations
-func (db *DB) Migrate(ctx context.Context) error {
-	files, err := fs.ReadDir(migrationsFS, "migrations")
-	if err != nil {
-		return fmt.Errorf("failed to read migrations directory: %w", err)
+// EnsureIndexes creates required unique and lookup indexes idempotently.
+func (db *DB) EnsureIndexes(ctx context.Context) error {
+	if _, err := db.Database.Collection("users").Indexes().CreateMany(ctx, []mongo.IndexModel{
+		{
+			Keys:    bson.D{{Key: "email", Value: 1}},
+			Options: options.Index().SetUnique(true),
+		},
+		{
+			Keys: bson.D{{Key: "created_at", Value: -1}},
+		},
+	}); err != nil {
+		return fmt.Errorf("failed to create users indexes: %w", err)
 	}
 
-	var upMigrations []string
-	for _, file := range files {
-		if !file.IsDir() && strings.HasSuffix(file.Name(), ".up.sql") {
-			upMigrations = append(upMigrations, file.Name())
-		}
+	if _, err := db.Database.Collection("invite_codes").Indexes().CreateMany(ctx, []mongo.IndexModel{
+		{
+			Keys:    bson.D{{Key: "code_hash", Value: 1}},
+			Options: options.Index().SetUnique(true),
+		},
+		{
+			Keys: bson.D{{Key: "is_active", Value: 1}},
+		},
+	}); err != nil {
+		return fmt.Errorf("failed to create invite_codes indexes: %w", err)
 	}
 
-	sort.Strings(upMigrations)
-
-	for _, fileName := range upMigrations {
-		content, err := fs.ReadFile(migrationsFS, "migrations/"+fileName)
-		if err != nil {
-			return fmt.Errorf("failed to read migration file %s: %w", fileName, err)
-		}
-
-		_, err = db.Pool.Exec(ctx, string(content))
-		if err != nil {
-			return fmt.Errorf("failed to run migration %s: %w", fileName, err)
-		}
+	if _, err := db.Database.Collection("invite_code_usage").Indexes().CreateMany(ctx, []mongo.IndexModel{
+		{Keys: bson.D{{Key: "user_id", Value: 1}}},
+		{Keys: bson.D{{Key: "invite_code_id", Value: 1}}},
+	}); err != nil {
+		return fmt.Errorf("failed to create invite_code_usage indexes: %w", err)
 	}
+
+	if _, err := db.Database.Collection("system_settings").Indexes().CreateOne(ctx, mongo.IndexModel{
+		Keys:    bson.D{{Key: "key", Value: 1}},
+		Options: options.Index().SetUnique(true),
+	}); err != nil {
+		return fmt.Errorf("failed to create system_settings indexes: %w", err)
+	}
+
 	return nil
 }

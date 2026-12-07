@@ -58,15 +58,6 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		})
 	}
 
-	// Start transaction
-	tx, err := h.userRepo.BeginTx(ctx)
-	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "Database error",
-		})
-	}
-	defer tx.Rollback(ctx)
-
 	// Create user
 	user := &models.User{
 		Email:        req.Email,
@@ -74,7 +65,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		DisplayName:  req.DisplayName,
 	}
 
-	if err := h.userRepo.CreateWithTx(ctx, tx, user); err != nil {
+	if err := h.userRepo.Create(ctx, user); err != nil {
 		if errors.Is(err, repository.ErrUserAlreadyExists) {
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
 				"error": "User with this email already exists",
@@ -85,9 +76,10 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate and use invite code within the same transaction
-	_, err = h.inviteCodeRepo.ValidateAndUse(ctx, tx, req.InviteCode, user.ID)
+	// Validate and use invite code; roll back the user if the code is invalid
+	_, err = h.inviteCodeRepo.ValidateAndUse(ctx, req.InviteCode, user.ID)
 	if err != nil {
+		_ = h.userRepo.Delete(ctx, user.ID)
 		switch {
 		case errors.Is(err, repository.ErrInviteCodeInvalid):
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -106,13 +98,6 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 				"error": "Failed to validate invite code",
 			})
 		}
-	}
-
-	// Commit transaction
-	if err := tx.Commit(ctx); err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "Failed to complete registration",
-		})
 	}
 
 	// Generate JWT token

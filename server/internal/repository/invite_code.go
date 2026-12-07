@@ -3,12 +3,12 @@ package repository
 import (
 	"context"
 	"errors"
-	"fmt"
+	"time"
 
-	"github.com/jackc/pgx/v5"
-
-	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/google/uuid"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/UmmItKin/cognify/server/internal/models"
@@ -22,17 +22,20 @@ var (
 	ErrInviteCodeExists    = errors.New("invite code already exists")
 )
 
-// InviteCodeRepository handles invite code database operations
+// InviteCodeRepository handles invite code operations in MongoDB.
 type InviteCodeRepository struct {
-	pool *pgxpool.Pool
+	codes *mongo.Collection
+	usage *mongo.Collection
 }
 
-// NewInviteCodeRepository creates a new InviteCodeRepository
-func NewInviteCodeRepository(pool *pgxpool.Pool) *InviteCodeRepository {
-	return &InviteCodeRepository{pool: pool}
+// NewInviteCodeRepository creates a new InviteCodeRepository.
+func NewInviteCodeRepository(db *mongo.Database) *InviteCodeRepository {
+	return &InviteCodeRepository{
+		codes: db.Collection("invite_codes"),
+		usage: db.Collection("invite_code_usage"),
+	}
 }
 
-// hashCode hashes an invite code using bcrypt
 func hashCode(code string) (string, error) {
 	hash, err := bcrypt.GenerateFromPassword([]byte(code), bcrypt.DefaultCost)
 	if err != nil {
@@ -41,13 +44,10 @@ func hashCode(code string) (string, error) {
 	return string(hash), nil
 }
 
-// verifyCode checks if a code matches a hash
 func verifyCode(code, hash string) bool {
-	err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(code))
-	return err == nil
+	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(code)) == nil
 }
 
-// generateCodeHint creates a hint from the code (e.g., "WELCOME" -> "WEL***")
 func generateCodeHint(code string) string {
 	if len(code) <= 3 {
 		return code + "***"
@@ -55,293 +55,196 @@ func generateCodeHint(code string) string {
 	return code[:3] + "***"
 }
 
-// Create creates a new invite code
-func (r *InviteCodeRepository) Create(ctx context.Context, code string, description string, maxUses int, createdBy *string) (*models.InviteCode, error) {
-	// Hash the code
+// Create creates a new invite code.
+func (r *InviteCodeRepository) Create(ctx context.Context, code, description string, maxUses int, createdBy *string) (*models.InviteCode, error) {
 	codeHash, err := hashCode(code)
 	if err != nil {
 		return nil, err
 	}
 
-	// Generate code hint for identification
-	codeHint := generateCodeHint(code)
-
+	now := time.Now().UTC()
 	inviteCode := &models.InviteCode{
-		CodeHint:    codeHint,
+		ID:          uuid.NewString(),
+		CodeHash:    codeHash,
+		CodeHint:    generateCodeHint(code),
 		Description: description,
 		MaxUses:     maxUses,
 		CurrentUses: 0,
 		IsActive:    true,
 		CreatedBy:   createdBy,
+		CreatedAt:   now,
+		UpdatedAt:   now,
 	}
 
-	query := `
-		INSERT INTO invite_codes (code_hash, code_hint, description, max_uses, current_uses, is_active, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
-		RETURNING id, created_at, updated_at`
-
-	err = r.pool.QueryRow(ctx, query,
-		codeHash, codeHint, description, maxUses, 0, true, createdBy,
-	).Scan(&inviteCode.ID, &inviteCode.CreatedAt, &inviteCode.UpdatedAt)
-
-	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+	if _, err := r.codes.InsertOne(ctx, inviteCode); err != nil {
+		if mongo.IsDuplicateKeyError(err) {
 			return nil, ErrInviteCodeExists
 		}
 		return nil, err
 	}
-
-	inviteCode.CodeHash = codeHash
 	return inviteCode, nil
 }
 
-// ValidateAndUse validates an invite code and records its usage
-// Uses a provided transaction to ensure atomicity with user creation
-func (r *InviteCodeRepository) ValidateAndUse(ctx context.Context, tx pgx.Tx, code string, userID string) (string, error) {
-	// Get all active invite codes
-	query := `
-		SELECT id, code_hash, max_uses, current_uses, is_active
-		FROM invite_codes
-		WHERE is_active = true`
-
-	rows, err := tx.Query(ctx, query)
+// ValidateAndUse validates an invite code, increments its usage atomically,
+// and records the usage entry.
+func (r *InviteCodeRepository) ValidateAndUse(ctx context.Context, code, userID string) (string, error) {
+	cursor, err := r.codes.Find(ctx, bson.M{"is_active": true})
 	if err != nil {
 		return "", err
 	}
+	defer cursor.Close(ctx)
 
-	var matchedID string
-	var matchedMaxUses, matchedCurrentUses int
-
-	// Scan all codes to find match (slow, due to bcrypt)
-	// TODO: Optimize by storing fast hash for lookup
-	for rows.Next() {
-		var id, codeHash string
-		var maxUses, currentUses int
-		var isActive bool
-
-		if err := rows.Scan(&id, &codeHash, &maxUses, &currentUses, &isActive); err != nil {
-			// Log scan error but continue checking other codes
-			// This could indicate a schema mismatch
+	var matched *models.InviteCode
+	for cursor.Next(ctx) {
+		var candidate models.InviteCode
+		if err := cursor.Decode(&candidate); err != nil {
 			continue
 		}
-
-		if verifyCode(code, codeHash) {
-			matchedID = id
-			matchedMaxUses = maxUses
-			matchedCurrentUses = currentUses
+		if verifyCode(code, candidate.CodeHash) {
+			matched = &candidate
 			break
 		}
 	}
-
-	// Must close before the writes below: the rows hold the transaction's
-	// connection, and pgx fails any other query on it with "conn busy".
-	rows.Close()
-	if err := rows.Err(); err != nil {
+	if err := cursor.Err(); err != nil {
 		return "", err
 	}
-
-	if matchedID == "" {
+	if matched == nil {
 		return "", ErrInviteCodeInvalid
 	}
-
-	// Check usage limits
-	if matchedMaxUses > 0 && matchedCurrentUses >= matchedMaxUses {
+	if matched.MaxUses > 0 && matched.CurrentUses >= matched.MaxUses {
 		return "", ErrInviteCodeExhausted
 	}
 
-	// Increment usage count
-	_, err = tx.Exec(ctx, `
-		UPDATE invite_codes 
-		SET current_uses = current_uses + 1, updated_at = NOW()
-		WHERE id = $1`, matchedID)
+	filter := bson.M{
+		"_id":       matched.ID,
+		"is_active": true,
+		"$or": bson.A{
+			bson.M{"max_uses": 0},
+			bson.M{"$expr": bson.M{"$lt": bson.A{"$current_uses", "$max_uses"}}},
+		},
+	}
+	update := bson.M{
+		"$inc": bson.M{"current_uses": 1},
+		"$set": bson.M{"updated_at": time.Now().UTC()},
+	}
+	res, err := r.codes.UpdateOne(ctx, filter, update)
+	if err != nil {
+		return "", err
+	}
+	if res.MatchedCount == 0 {
+		return "", ErrInviteCodeExhausted
+	}
+
+	_, err = r.usage.InsertOne(ctx, models.InviteCodeUsage{
+		ID:           uuid.NewString(),
+		InviteCodeID: matched.ID,
+		UserID:       userID,
+		UsedAt:       time.Now().UTC(),
+	})
 	if err != nil {
 		return "", err
 	}
 
-	// Record usage
-	_, err = tx.Exec(ctx, `
-		INSERT INTO invite_code_usage (invite_code_id, user_id)
-		VALUES ($1, $2)`, matchedID, userID)
-	if err != nil {
-		return "", err
-	}
-
-	return matchedID, nil
+	return matched.ID, nil
 }
 
-// GetAll returns all invite codes
+// GetAll returns paginated invite codes sorted newest-first.
 func (r *InviteCodeRepository) GetAll(ctx context.Context, limit, offset int) ([]models.InviteCode, int, error) {
-	var total int
-	err := r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM invite_codes").Scan(&total)
+	total64, err := r.codes.CountDocuments(ctx, bson.M{})
 	if err != nil {
 		return nil, 0, err
 	}
 
-	query := `
-		SELECT id, code_hint, description, max_uses, current_uses, is_active, created_by, created_at, updated_at
-		FROM invite_codes
-		ORDER BY created_at DESC
-		LIMIT $1 OFFSET $2`
+	opts := options.Find().
+		SetSort(bson.D{{Key: "created_at", Value: -1}}).
+		SetLimit(int64(limit)).
+		SetSkip(int64(offset))
 
-	rows, err := r.pool.Query(ctx, query, limit, offset)
+	cursor, err := r.codes.Find(ctx, bson.M{}, opts)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
+	defer cursor.Close(ctx)
 
 	var codes []models.InviteCode
-	for rows.Next() {
-		var code models.InviteCode
-		var codeHint *string
-		err := rows.Scan(
-			&code.ID,
-			&codeHint,
-			&code.Description,
-			&code.MaxUses,
-			&code.CurrentUses,
-			&code.IsActive,
-			&code.CreatedBy,
-			&code.CreatedAt,
-			&code.UpdatedAt,
-		)
-		if err != nil {
-			return nil, 0, err
-		}
-		if codeHint != nil {
-			code.CodeHint = *codeHint
-		}
-		codes = append(codes, code)
+	if err := cursor.All(ctx, &codes); err != nil {
+		return nil, 0, err
 	}
 
-	return codes, total, nil
+	return codes, int(total64), nil
 }
 
-// GetByID returns a specific invite code
+// GetByID returns a specific invite code.
 func (r *InviteCodeRepository) GetByID(ctx context.Context, id string) (*models.InviteCode, error) {
-	query := `
-		SELECT id, code_hint, description, max_uses, current_uses, is_active, created_by, created_at, updated_at
-		FROM invite_codes
-		WHERE id = $1`
-
 	var code models.InviteCode
-	var codeHint *string
-	err := r.pool.QueryRow(ctx, query, id).Scan(
-		&code.ID,
-		&codeHint,
-		&code.Description,
-		&code.MaxUses,
-		&code.CurrentUses,
-		&code.IsActive,
-		&code.CreatedBy,
-		&code.CreatedAt,
-		&code.UpdatedAt,
-	)
+	err := r.codes.FindOne(ctx, bson.M{"_id": id}).Decode(&code)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, mongo.ErrNoDocuments) {
 			return nil, ErrInviteCodeNotFound
 		}
 		return nil, err
 	}
-	if codeHint != nil {
-		code.CodeHint = *codeHint
-	}
-
 	return &code, nil
 }
 
-// Update updates an invite code
+// Update updates an invite code.
 func (r *InviteCodeRepository) Update(ctx context.Context, id string, req *models.UpdateInviteCodeRequest) error {
-	updates := []string{}
-	args := []interface{}{}
-	argIndex := 1
+	set := bson.M{}
 
 	if req.Code != nil {
 		codeHash, err := hashCode(*req.Code)
 		if err != nil {
 			return err
 		}
-		updates = append(updates, fmt.Sprintf("code_hash = $%d", argIndex))
-		args = append(args, codeHash)
-		argIndex++
+		set["code_hash"] = codeHash
+		set["code_hint"] = generateCodeHint(*req.Code)
 	}
-
 	if req.Description != nil {
-		updates = append(updates, fmt.Sprintf("description = $%d", argIndex))
-		args = append(args, *req.Description)
-		argIndex++
+		set["description"] = *req.Description
 	}
-
 	if req.MaxUses != nil {
-		updates = append(updates, fmt.Sprintf("max_uses = $%d", argIndex))
-		args = append(args, *req.MaxUses)
-		argIndex++
+		set["max_uses"] = *req.MaxUses
 	}
-
 	if req.IsActive != nil {
-		updates = append(updates, fmt.Sprintf("is_active = $%d", argIndex))
-		args = append(args, *req.IsActive)
-		argIndex++
+		set["is_active"] = *req.IsActive
 	}
 
-	if len(updates) == 0 {
+	if len(set) == 0 {
 		return nil
 	}
+	set["updated_at"] = time.Now().UTC()
 
-	updates = append(updates, "updated_at = NOW()")
-	args = append(args, id)
-
-	query := "UPDATE invite_codes SET "
-	for i, u := range updates {
-		if i > 0 {
-			query += ", "
-		}
-		query += u
-	}
-	query += fmt.Sprintf(" WHERE id = $%d", argIndex)
-
-	cmdTag, err := r.pool.Exec(ctx, query, args...)
+	res, err := r.codes.UpdateOne(ctx, bson.M{"_id": id}, bson.M{"$set": set})
 	if err != nil {
 		return err
 	}
-
-	if cmdTag.RowsAffected() == 0 {
+	if res.MatchedCount == 0 {
 		return ErrInviteCodeNotFound
 	}
-
 	return nil
 }
 
-// Delete deletes an invite code
+// Delete deletes an invite code.
 func (r *InviteCodeRepository) Delete(ctx context.Context, id string) error {
-	cmdTag, err := r.pool.Exec(ctx, "DELETE FROM invite_codes WHERE id = $1", id)
+	res, err := r.codes.DeleteOne(ctx, bson.M{"_id": id})
 	if err != nil {
 		return err
 	}
-
-	if cmdTag.RowsAffected() == 0 {
+	if res.DeletedCount == 0 {
 		return ErrInviteCodeNotFound
 	}
-
 	return nil
 }
 
-// CreateDefaultIfNone creates a default invite code if none exists
+// CreateDefaultIfNone creates a default invite code if none exists.
 func (r *InviteCodeRepository) CreateDefaultIfNone(ctx context.Context) error {
-	var count int
-	err := r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM invite_codes").Scan(&count)
+	count, err := r.codes.CountDocuments(ctx, bson.M{})
 	if err != nil {
 		return err
 	}
-
 	if count == 0 {
-		defaultCode := "WELCOME2025"
-		_, err = r.Create(ctx, defaultCode, "Default invite code", 0, nil)
-		if err != nil {
-			return err
-		}
-		// Note: Default invite code created (check database for details)
+		_, err = r.Create(ctx, "WELCOME2025", "Default invite code", 0, nil)
+		return err
 	}
-
 	return nil
 }

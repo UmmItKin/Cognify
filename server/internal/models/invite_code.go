@@ -4,24 +4,24 @@ import "time"
 
 // InviteCode represents an invite code in the database
 type InviteCode struct {
-	ID          string    `json:"id"`
-	CodeHash    string    `json:"-"` // Never expose hash
-	CodeHint    string    `json:"code_hint"` // First 3 chars + *** for identification
-	Description string    `json:"description"`
-	MaxUses     int       `json:"max_uses"`     // 0 = unlimited
-	CurrentUses int       `json:"current_uses"`
-	IsActive    bool      `json:"is_active"`
-	CreatedBy   *string   `json:"created_by,omitempty"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID          string    `json:"id" bson:"_id"`
+	CodeHash    string    `json:"-" bson:"code_hash"` // Never expose hash
+	CodeHint    string    `json:"code_hint" bson:"code_hint"` // First 3 chars + *** for identification
+	Description string    `json:"description" bson:"description"`
+	MaxUses     int       `json:"max_uses" bson:"max_uses"` // 0 = unlimited
+	CurrentUses int       `json:"current_uses" bson:"current_uses"`
+	IsActive    bool      `json:"is_active" bson:"is_active"`
+	CreatedBy   *string   `json:"created_by,omitempty" bson:"created_by,omitempty"`
+	CreatedAt   time.Time `json:"created_at" bson:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at" bson:"updated_at"`
 }
 
 // InviteCodeUsage tracks which user used which invite code
 type InviteCodeUsage struct {
-	ID           string    `json:"id"`
-	InviteCodeID string    `json:"invite_code_id"`
-	UserID       string    `json:"user_id"`
-	UsedAt       time.Time `json:"used_at"`
+	ID           string    `json:"id" bson:"_id"`
+	InviteCodeID string    `json:"invite_code_id" bson:"invite_code_id"`
+	UserID       string    `json:"user_id" bson:"user_id"`
+	UsedAt       time.Time `json:"used_at" bson:"used_at"`
 }
 
 // CreateInviteCodeRequest represents request to create an invite code

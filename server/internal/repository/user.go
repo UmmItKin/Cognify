@@ -5,9 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/google/uuid"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 
 	"github.com/UmmItKin/cognify/server/internal/models"
 )
@@ -17,191 +17,104 @@ var (
 	ErrUserAlreadyExists = errors.New("user with this email already exists")
 )
 
-// UserRepository handles user database operations
+// UserRepository handles user database operations in MongoDB.
 type UserRepository struct {
-	pool *pgxpool.Pool
+	col *mongo.Collection
 }
 
-// NewUserRepository creates a new UserRepository
-func NewUserRepository(pool *pgxpool.Pool) *UserRepository {
-	return &UserRepository{pool: pool}
+// NewUserRepository creates a new UserRepository.
+func NewUserRepository(db *mongo.Database) *UserRepository {
+	return &UserRepository{col: db.Collection("users")}
 }
 
-// BeginTx starts a transaction
-func (r *UserRepository) BeginTx(ctx context.Context) (pgx.Tx, error) {
-	return r.pool.Begin(ctx)
-}
-
-// CreateWithTx creates a new user within a transaction
-func (r *UserRepository) CreateWithTx(ctx context.Context, tx pgx.Tx, user *models.User) error {
-	query := `
-		INSERT INTO users (email, password_hash, display_name)
-		VALUES ($1, $2, $3)
-		RETURNING id, created_at, updated_at
-	`
-
-	err := tx.QueryRow(ctx, query,
-		user.Email,
-		user.PasswordHash,
-		user.DisplayName,
-	).Scan(&user.ID, &user.CreatedAt, &user.UpdatedAt)
-
-	if err != nil {
-		// Check for unique constraint violation
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			return ErrUserAlreadyExists
-		}
-		return err
-	}
-
-	return nil
-}
-
-// Create creates a new user
+// Create inserts a new user document.
 func (r *UserRepository) Create(ctx context.Context, user *models.User) error {
-	query := `
-		INSERT INTO users (email, password_hash, display_name)
-		VALUES ($1, $2, $3)
-		RETURNING id, created_at, updated_at
-	`
+	now := time.Now().UTC()
+	if user.ID == "" {
+		user.ID = uuid.NewString()
+	}
+	user.CreatedAt = now
+	user.UpdatedAt = now
 
-	err := r.pool.QueryRow(ctx, query,
-		user.Email,
-		user.PasswordHash,
-		user.DisplayName,
-	).Scan(&user.ID, &user.CreatedAt, &user.UpdatedAt)
-
-	if err != nil {
-		// Check for unique constraint violation
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+	if _, err := r.col.InsertOne(ctx, user); err != nil {
+		if mongo.IsDuplicateKeyError(err) {
 			return ErrUserAlreadyExists
 		}
 		return err
 	}
-
 	return nil
 }
 
-// ByID retrieves a user by ID
+// ByID retrieves a user by ID.
 func (r *UserRepository) ByID(ctx context.Context, id string) (*models.User, error) {
-	query := `
-		SELECT id, email, password_hash, display_name, COALESCE(is_admin, false), COALESCE(is_super_admin, false), created_at, updated_at
-		FROM users
-		WHERE id = $1
-	`
-
-	user := &models.User{}
-	err := r.pool.QueryRow(ctx, query, id).Scan(
-		&user.ID,
-		&user.Email,
-		&user.PasswordHash,
-		&user.DisplayName,
-		&user.IsAdmin,
-		&user.IsSuperAdmin,
-		&user.CreatedAt,
-		&user.UpdatedAt,
-	)
-
+	var user models.User
+	err := r.col.FindOne(ctx, bson.M{"_id": id}).Decode(&user)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, mongo.ErrNoDocuments) {
 			return nil, ErrUserNotFound
 		}
 		return nil, err
 	}
-
-	return user, nil
+	return &user, nil
 }
 
-// ByEmail retrieves a user by email
+// ByEmail retrieves a user by email.
 func (r *UserRepository) ByEmail(ctx context.Context, email string) (*models.User, error) {
-	query := `
-		SELECT id, email, password_hash, display_name, COALESCE(is_admin, false), COALESCE(is_super_admin, false), created_at, updated_at
-		FROM users
-		WHERE email = $1
-	`
-
-	user := &models.User{}
-	err := r.pool.QueryRow(ctx, query, email).Scan(
-		&user.ID,
-		&user.Email,
-		&user.PasswordHash,
-		&user.DisplayName,
-		&user.IsAdmin,
-		&user.IsSuperAdmin,
-		&user.CreatedAt,
-		&user.UpdatedAt,
-	)
-
+	var user models.User
+	err := r.col.FindOne(ctx, bson.M{"email": email}).Decode(&user)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, mongo.ErrNoDocuments) {
 			return nil, ErrUserNotFound
 		}
 		return nil, err
 	}
-
-	return user, nil
+	return &user, nil
 }
 
-// Update updates a user's profile
+// Update updates a user's display name.
 func (r *UserRepository) Update(ctx context.Context, user *models.User) error {
-	query := `
-		UPDATE users
-		SET display_name = $1, updated_at = $2
-		WHERE id = $3
-		RETURNING updated_at
-	`
-
-	err := r.pool.QueryRow(ctx, query,
-		user.DisplayName,
-		time.Now(),
-		user.ID,
-	).Scan(&user.UpdatedAt)
-
+	now := time.Now().UTC()
+	res, err := r.col.UpdateOne(ctx, bson.M{"_id": user.ID}, bson.M{
+		"$set": bson.M{
+			"display_name": user.DisplayName,
+			"updated_at":   now,
+		},
+	})
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrUserNotFound
-		}
 		return err
 	}
-
+	if res.MatchedCount == 0 {
+		return ErrUserNotFound
+	}
+	user.UpdatedAt = now
 	return nil
 }
 
-// UpdatePassword updates a user's password
+// UpdatePassword updates a user's password hash.
 func (r *UserRepository) UpdatePassword(ctx context.Context, userID, passwordHash string) error {
-	query := `
-		UPDATE users
-		SET password_hash = $1, updated_at = $2
-		WHERE id = $3
-	`
-
-	result, err := r.pool.Exec(ctx, query, passwordHash, time.Now(), userID)
+	res, err := r.col.UpdateOne(ctx, bson.M{"_id": userID}, bson.M{
+		"$set": bson.M{
+			"password_hash": passwordHash,
+			"updated_at":    time.Now().UTC(),
+		},
+	})
 	if err != nil {
 		return err
 	}
-
-	if result.RowsAffected() == 0 {
+	if res.MatchedCount == 0 {
 		return ErrUserNotFound
 	}
-
 	return nil
 }
 
-// Delete deletes a user
+// Delete deletes a user by ID.
 func (r *UserRepository) Delete(ctx context.Context, id string) error {
-	query := `DELETE FROM users WHERE id = $1`
-
-	result, err := r.pool.Exec(ctx, query, id)
+	res, err := r.col.DeleteOne(ctx, bson.M{"_id": id})
 	if err != nil {
 		return err
 	}
-
-	if result.RowsAffected() == 0 {
+	if res.DeletedCount == 0 {
 		return ErrUserNotFound
 	}
-
 	return nil
 }
-

@@ -11,14 +11,16 @@ var Validate = validator.New()
 
 // User represents a user in the database
 type User struct {
-	ID           string    `json:"id"`
-	Email        string    `json:"email" validate:"required,email"`
-	PasswordHash string    `json:"-"` // Never expose in JSON
-	DisplayName  string    `json:"display_name" validate:"max=100"`
-	IsAdmin      bool      `json:"is_admin"`
-	IsSuperAdmin bool      `json:"is_super_admin"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	ID           string     `json:"id" bson:"_id"`
+	Email        string     `json:"email" bson:"email" validate:"required,email"`
+	PasswordHash string     `json:"-" bson:"password_hash"` // Never expose in JSON
+	DisplayName  string     `json:"display_name" bson:"display_name" validate:"max=100"`
+	IsAdmin      bool       `json:"is_admin" bson:"is_admin"`
+	IsSuperAdmin bool       `json:"is_super_admin" bson:"is_super_admin"`
+	PromotedBy   *string    `json:"promoted_by,omitempty" bson:"promoted_by,omitempty"`
+	PromotedAt   *time.Time `json:"promoted_at,omitempty" bson:"promoted_at,omitempty"`
+	CreatedAt    time.Time  `json:"created_at" bson:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at" bson:"updated_at"`
 }
 
 // UserSetting represents a user's API settings

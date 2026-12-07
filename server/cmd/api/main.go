@@ -13,6 +13,7 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 
+	"github.com/UmmItKin/cognify/server/internal/acp"
 	"github.com/UmmItKin/cognify/server/internal/config"
 	"github.com/UmmItKin/cognify/server/internal/database"
 	"github.com/UmmItKin/cognify/server/internal/handlers"
@@ -28,28 +29,25 @@ func main() {
 	}
 
 	// Connect to database
-	db, err := database.New(cfg.DatabaseURL)
+	db, err := database.New(cfg.MongoURI, cfg.MongoDBName)
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
 	defer db.Close()
 
-	log.Println("✅ Connected to PostgreSQL")
+	log.Println("✅ Connected to MongoDB")
 
-	// Run migrations
-	if err := db.Migrate(context.Background()); err != nil {
-		log.Fatalf("Failed to run migrations: %v", err)
+	// Ensure indexes
+	if err := db.EnsureIndexes(context.Background()); err != nil {
+		log.Fatalf("Failed to create indexes: %v", err)
 	}
-	log.Println("✅ Database migrations completed")
+	log.Println("✅ MongoDB indexes ensured")
 
 	// Initialize repositories
-	userRepo := repository.NewUserRepository(db.Pool)
-	flashcardRepo := repository.NewFlashcardRepository(db.Pool)
-	examPaperRepo := repository.NewExamPaperRepository(db.Pool)
-	examStatsRepo := repository.NewExamStatsRepository(db.Pool)
-	adminRepo := repository.NewAdminRepository(db.Pool)
-	inviteCodeRepo := repository.NewInviteCodeRepository(db.Pool)
-	settingsRepo := repository.NewSystemSettingRepository(db.StdDB())
+	userRepo := repository.NewUserRepository(db.Database)
+	adminRepo := repository.NewAdminRepository(db.Database)
+	inviteCodeRepo := repository.NewInviteCodeRepository(db.Database)
+	settingsRepo := repository.NewSystemSettingRepository(db.Database)
 
 	// Create default invite code if none exists
 	if err := inviteCodeRepo.CreateDefaultIfNone(context.Background()); err != nil {
@@ -62,13 +60,14 @@ func main() {
 		Expiry: cfg.JWTExpiry,
 	}
 
+	// Initialize ACP client (for local agy acp provider)
+	acpClient := acp.NewClient()
+	defer acpClient.Close()
+
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(userRepo, inviteCodeRepo, jwtConfig)
-	flashcardHandler := handlers.NewFlashcardHandler(flashcardRepo)
-	examPaperHandler := handlers.NewExamPaperHandler(examPaperRepo)
-	examStatsHandler := handlers.NewExamStatsHandler(examStatsRepo)
 	adminHandler := handlers.NewAdminHandler(adminRepo, inviteCodeRepo)
-	settingsHandler := handlers.NewSettingsHandler(settingsRepo)
+	settingsHandler := handlers.NewSettingsHandler(settingsRepo, acpClient)
 
 	// Create Fiber app
 	app := fiber.New(fiber.Config{
@@ -143,13 +142,6 @@ func main() {
 					"login":    "POST /api/v1/auth/login",
 					"me":       "GET /api/v1/auth/me (requires auth)",
 				},
-				"flashcards": fiber.Map{
-					"create": "POST /api/v1/flashcards (requires auth)",
-					"list":   "GET /api/v1/flashcards (requires auth)",
-					"get":    "GET /api/v1/flashcards/:id (requires auth)",
-					"update": "PUT /api/v1/flashcards/:id (requires auth)",
-					"delete": "DELETE /api/v1/flashcards/:id (requires auth)",
-				},
 			},
 		})
 	})
@@ -163,32 +155,6 @@ func main() {
 	auth.Get("/me", middleware.Protected(jwtConfig), authHandler.Me)
 	auth.Put("/me", middleware.Protected(jwtConfig), authHandler.UpdateProfile)
 	auth.Put("/password", middleware.Protected(jwtConfig), authHandler.ChangePassword)
-
-	// Flashcard routes (all protected)
-	flashcards := v1.Group("/flashcards", middleware.Protected(jwtConfig))
-	flashcards.Post("/", flashcardHandler.CreateSet)
-	flashcards.Get("/", flashcardHandler.ListSets)
-	flashcards.Get("/:id", flashcardHandler.GetSet)
-	flashcards.Put("/:id", flashcardHandler.UpdateSet)
-	flashcards.Delete("/:id", flashcardHandler.DeleteSet)
-	flashcards.Post("/:id/cards", flashcardHandler.AddCard)
-	flashcards.Put("/:id/cards/:cardId", flashcardHandler.UpdateCard)
-	flashcards.Delete("/:id/cards/:cardId", flashcardHandler.DeleteCard)
-
-	// Exam Paper routes (all protected)
-	examPapers := v1.Group("/exam-papers", middleware.Protected(jwtConfig))
-	examPapers.Post("/", examPaperHandler.CreatePaper)
-	examPapers.Get("/", examPaperHandler.ListPapers)
-	examPapers.Get("/:id", examPaperHandler.GetPaper)
-	examPapers.Delete("/:id", examPaperHandler.DeletePaper)
-
-	// Exam Stats routes (all protected)
-	examStats := v1.Group("/exam-stats", middleware.Protected(jwtConfig))
-	examStats.Post("/", examStatsHandler.CreateExamStats)
-	examStats.Get("/:statsId", examStatsHandler.GetExamStats)
-	examStats.Get("/paper/:paperId", examStatsHandler.GetExamStatsByPaper)
-	examStats.Get("/user/all", examStatsHandler.GetUserExamStats)
-	examStats.Get("/:statsId/wrong-questions", examStatsHandler.GetWrongQuestions)
 
 	// Admin routes (protected + admin only)
 	admin := v1.Group("/admin", middleware.Protected(jwtConfig), middleware.AdminOnly())

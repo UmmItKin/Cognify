@@ -2,21 +2,26 @@ package repository
 
 import (
 	"context"
+	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"github.com/UmmItKin/cognify/server/internal/models"
 )
 
-// AdminStats represents dashboard statistics
+// AdminStats represents dashboard statistics.
 type AdminStats struct {
-	TotalUsers       int `json:"total_users"`
-	TotalFlashcards  int `json:"total_flashcard_sets"`
-	TotalCards       int `json:"total_cards"`
-	UsersToday       int `json:"users_today"`
-	UsersThisWeek    int `json:"users_this_week"`
-	UsersThisMonth   int `json:"users_this_month"`
+	TotalUsers      int `json:"total_users"`
+	TotalFlashcards int `json:"total_flashcard_sets"`
+	TotalCards      int `json:"total_cards"`
+	UsersToday      int `json:"users_today"`
+	UsersThisWeek   int `json:"users_this_week"`
+	UsersThisMonth  int `json:"users_this_month"`
 }
 
-// UserSummary represents a user in the admin list
+// UserSummary represents a user in the admin list.
 type UserSummary struct {
 	ID            string  `json:"id"`
 	Email         string  `json:"email"`
@@ -29,183 +34,146 @@ type UserSummary struct {
 	TotalCards    int     `json:"total_cards"`
 }
 
-// AdminRepository handles admin-related database operations
+// AdminRepository handles admin-related MongoDB operations.
 type AdminRepository struct {
-	pool *pgxpool.Pool
+	users *mongo.Collection
+	usage *mongo.Collection
 }
 
-// NewAdminRepository creates a new admin repository
-func NewAdminRepository(pool *pgxpool.Pool) *AdminRepository {
-	return &AdminRepository{pool: pool}
+// NewAdminRepository creates a new AdminRepository.
+func NewAdminRepository(db *mongo.Database) *AdminRepository {
+	return &AdminRepository{
+		users: db.Collection("users"),
+		usage: db.Collection("invite_code_usage"),
+	}
 }
 
-// Stats retrieves dashboard statistics
+// Stats retrieves dashboard statistics.
 func (r *AdminRepository) Stats(ctx context.Context) (*AdminStats, error) {
 	stats := &AdminStats{}
 
-	// Total users
-	err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM users`).Scan(&stats.TotalUsers)
+	total, err := r.users.CountDocuments(ctx, bson.M{})
 	if err != nil {
 		return nil, err
 	}
+	stats.TotalUsers = int(total)
 
-	// Total flashcard sets
-	err = r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM flashcard_sets`).Scan(&stats.TotalFlashcards)
-	if err != nil {
-		return nil, err
-	}
+	now := time.Now().UTC()
+	startOfDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 
-	// Total cards
-	err = r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM flashcards`).Scan(&stats.TotalCards)
-	if err != nil {
-		return nil, err
+	weekday := int(now.Weekday())
+	if weekday == 0 {
+		weekday = 7 // Monday-based week
 	}
+	startOfWeek := startOfDay.AddDate(0, 0, -(weekday - 1))
+	startOfMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
 
-	// Users registered today
-	err = r.pool.QueryRow(ctx, `
-		SELECT COUNT(*) FROM users 
-		WHERE created_at >= CURRENT_DATE
-	`).Scan(&stats.UsersToday)
+	todayCount, err := r.users.CountDocuments(ctx, bson.M{"created_at": bson.M{"$gte": startOfDay}})
 	if err != nil {
 		return nil, err
 	}
+	stats.UsersToday = int(todayCount)
 
-	// Users registered this week
-	err = r.pool.QueryRow(ctx, `
-		SELECT COUNT(*) FROM users 
-		WHERE created_at >= DATE_TRUNC('week', CURRENT_DATE)
-	`).Scan(&stats.UsersThisWeek)
+	weekCount, err := r.users.CountDocuments(ctx, bson.M{"created_at": bson.M{"$gte": startOfWeek}})
 	if err != nil {
 		return nil, err
 	}
+	stats.UsersThisWeek = int(weekCount)
 
-	// Users registered this month
-	err = r.pool.QueryRow(ctx, `
-		SELECT COUNT(*) FROM users 
-		WHERE created_at >= DATE_TRUNC('month', CURRENT_DATE)
-	`).Scan(&stats.UsersThisMonth)
+	monthCount, err := r.users.CountDocuments(ctx, bson.M{"created_at": bson.M{"$gte": startOfMonth}})
 	if err != nil {
 		return nil, err
 	}
+	stats.UsersThisMonth = int(monthCount)
 
 	return stats, nil
 }
 
-// Users retrieves all users with their stats
+// Users retrieves paginated users sorted newest-first.
 func (r *AdminRepository) Users(ctx context.Context, limit, offset int) ([]UserSummary, int, error) {
-	// Get total count
-	var total int
-	err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM users`).Scan(&total)
+	total, err := r.users.CountDocuments(ctx, bson.M{})
 	if err != nil {
 		return nil, 0, err
 	}
 
-	// Get users with flashcard counts
-	rows, err := r.pool.Query(ctx, `
-		SELECT 
-			u.id,
-			u.email,
-			COALESCE(u.display_name, '') as display_name,
-			u.is_admin,
-			COALESCE(u.is_super_admin, false) as is_super_admin,
-			u.promoted_by,
-			u.created_at,
-			COUNT(DISTINCT fs.id) as flashcard_sets,
-			COALESCE(SUM(fs.total_cards), 0) as total_cards
-		FROM users u
-		LEFT JOIN flashcard_sets fs ON fs.user_id = u.id
-		GROUP BY u.id
-		ORDER BY u.created_at DESC
-		LIMIT $1 OFFSET $2
-	`, limit, offset)
+	opts := options.Find().
+		SetSort(bson.D{{Key: "created_at", Value: -1}}).
+		SetLimit(int64(limit)).
+		SetSkip(int64(offset))
+
+	cursor, err := r.users.Find(ctx, bson.M{}, opts)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
+	defer cursor.Close(ctx)
 
 	var users []UserSummary
-	for rows.Next() {
-		var user UserSummary
-		var createdAt interface{}
-		err := rows.Scan(
-			&user.ID,
-			&user.Email,
-			&user.DisplayName,
-			&user.IsAdmin,
-			&user.IsSuperAdmin,
-			&user.PromotedBy,
-			&createdAt,
-			&user.FlashcardSets,
-			&user.TotalCards,
-		)
-		if err != nil {
+	for cursor.Next(ctx) {
+		var u models.User
+		if err := cursor.Decode(&u); err != nil {
 			return nil, 0, err
 		}
-		// Format created_at
-		if t, ok := createdAt.(interface{ String() string }); ok {
-			user.CreatedAt = t.String()
-		}
-		users = append(users, user)
+		users = append(users, UserSummary{
+			ID:           u.ID,
+			Email:        u.Email,
+			DisplayName:  u.DisplayName,
+			IsAdmin:      u.IsAdmin,
+			IsSuperAdmin: u.IsSuperAdmin,
+			PromotedBy:   u.PromotedBy,
+			CreatedAt:    u.CreatedAt.Format(time.RFC3339),
+		})
+	}
+	if err := cursor.Err(); err != nil {
+		return nil, 0, err
 	}
 
-	return users, total, nil
+	return users, int(total), nil
 }
 
-// DeleteUser deletes a user and all their related data
+// DeleteUser deletes a user and their invite code usage records.
 func (r *AdminRepository) DeleteUser(ctx context.Context, userID string) error {
-	// Use transaction to ensure all deletes succeed or none
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
+	if _, err := r.usage.DeleteMany(ctx, bson.M{"user_id": userID}); err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
-
-	// Delete flashcards first (foreign key constraint)
-	_, err = tx.Exec(ctx, `
-		DELETE FROM flashcards 
-		WHERE set_id IN (SELECT id FROM flashcard_sets WHERE user_id = $1)
-	`, userID)
-	if err != nil {
-		return err
-	}
-
-	// Delete flashcard sets
-	_, err = tx.Exec(ctx, `DELETE FROM flashcard_sets WHERE user_id = $1`, userID)
-	if err != nil {
-		return err
-	}
-
-	// Delete user
-	_, err = tx.Exec(ctx, `DELETE FROM users WHERE id = $1`, userID)
-	if err != nil {
-		return err
-	}
-
-	return tx.Commit(ctx)
+	_, err := r.users.DeleteOne(ctx, bson.M{"_id": userID})
+	return err
 }
 
-// UpdateUserAdmin updates a user's admin status and tracks who promoted them
+// UpdateUserAdmin updates a user's admin status and tracks who promoted them.
 func (r *AdminRepository) UpdateUserAdmin(ctx context.Context, userID string, isAdmin bool, promotedBy string) error {
+	now := time.Now().UTC()
+	var update bson.M
 	if isAdmin {
-		// When granting admin, set promoted_by and promoted_at
-		_, err := r.pool.Exec(ctx, `
-			UPDATE users SET is_admin = $1, promoted_by = $2, promoted_at = NOW(), updated_at = NOW() WHERE id = $3
-		`, isAdmin, promotedBy, userID)
-		return err
+		update = bson.M{
+			"$set": bson.M{
+				"is_admin":    true,
+				"promoted_by": promotedBy,
+				"promoted_at": now,
+				"updated_at":  now,
+			},
+		}
 	} else {
-		// When revoking admin, clear promoted_by and promoted_at
-		_, err := r.pool.Exec(ctx, `
-			UPDATE users SET is_admin = $1, promoted_by = NULL, promoted_at = NULL, updated_at = NOW() WHERE id = $2
-		`, isAdmin, userID)
-		return err
+		update = bson.M{
+			"$set": bson.M{
+				"is_admin":   false,
+				"updated_at": now,
+			},
+			"$unset": bson.M{
+				"promoted_by": "",
+				"promoted_at": "",
+			},
+		}
 	}
+	_, err := r.users.UpdateOne(ctx, bson.M{"_id": userID}, update)
+	return err
 }
 
-// UserPermissions retrieves a user's admin, super_admin status and who promoted them
+// UserPermissions retrieves a user's admin, super_admin status and promoter.
 func (r *AdminRepository) UserPermissions(ctx context.Context, userID string) (isAdmin bool, isSuperAdmin bool, promotedBy *string, err error) {
-	err = r.pool.QueryRow(ctx, `
-		SELECT COALESCE(is_admin, false), COALESCE(is_super_admin, false), promoted_by
-		FROM users WHERE id = $1
-	`, userID).Scan(&isAdmin, &isSuperAdmin, &promotedBy)
-	return
+	var u models.User
+	err = r.users.FindOne(ctx, bson.M{"_id": userID}).Decode(&u)
+	if err != nil {
+		return false, false, nil, err
+	}
+	return u.IsAdmin, u.IsSuperAdmin, u.PromotedBy, nil
 }

@@ -9,12 +9,13 @@ import (
 
 // Config holds all configuration for the server
 type Config struct {
-	Port          string
-	Env           string
-	DatabaseURL   string
-	JWTSecret     string
-	JWTExpiry     time.Duration
-	CORSOrigins   string
+	Port        string
+	Env         string
+	MongoURI    string
+	MongoDBName string
+	JWTSecret   string
+	JWTExpiry   time.Duration
+	CORSOrigins string
 }
 
 // Load reads configuration from environment variables
@@ -33,12 +34,13 @@ func Load() (*Config, error) {
 	}
 
 	return &Config{
-		Port:          getEnv("PORT", "8080"),
-		Env:           getEnv("ENV", "development"),
-		DatabaseURL:   getEnv("DATABASE_URL", "postgres://cognify:cognify_secret@localhost:5432/cognify?sslmode=disable"),
-		JWTSecret:     getEnv("JWT_SECRET", "dev-secret-change-in-production"),
-		JWTExpiry:     expiry,
-		CORSOrigins:   getEnv("CORS_ORIGINS", "*"),
+		Port:        getEnv("PORT", "8080"),
+		Env:         getEnv("ENV", "development"),
+		MongoURI:    getEnv("MONGODB_URI", "mongodb://localhost:27017"),
+		MongoDBName: getEnv("MONGODB_DB", "cognify"),
+		JWTSecret:   getEnv("JWT_SECRET", "dev-secret-change-in-production"),
+		JWTExpiry:   expiry,
+		CORSOrigins: getEnv("CORS_ORIGINS", "*"),
 	}, nil
 }
 

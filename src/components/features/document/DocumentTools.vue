@@ -259,8 +259,9 @@ onMounted(() => {
         </div>
         <textarea
           v-model="inputText"
+          wrap="soft"
           placeholder="Paste your text here..."
-          class="preserve-case w-full h-[380px] bg-card px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none resize-none overflow-y-auto"
+          class="preserve-case box-border w-full h-[380px] bg-card px-4 py-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none resize-none whitespace-pre-wrap break-words overflow-x-hidden overflow-y-auto"
         />
       </div>
 

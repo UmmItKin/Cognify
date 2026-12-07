@@ -49,11 +49,6 @@ func main() {
 	inviteCodeRepo := repository.NewInviteCodeRepository(db.Database)
 	settingsRepo := repository.NewSystemSettingRepository(db.Database)
 
-	// Create default invite code if none exists
-	if err := inviteCodeRepo.CreateDefaultIfNone(context.Background()); err != nil {
-		log.Printf("Warning: Failed to create default invite code: %v", err)
-	}
-
 	// Initialize JWT config
 	jwtConfig := &middleware.JWTConfig{
 		Secret: cfg.JWTSecret,

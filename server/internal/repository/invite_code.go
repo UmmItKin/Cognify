@@ -235,16 +235,3 @@ func (r *InviteCodeRepository) Delete(ctx context.Context, id string) error {
 	}
 	return nil
 }
-
-// CreateDefaultIfNone creates a default invite code if none exists.
-func (r *InviteCodeRepository) CreateDefaultIfNone(ctx context.Context) error {
-	count, err := r.codes.CountDocuments(ctx, bson.M{})
-	if err != nil {
-		return err
-	}
-	if count == 0 {
-		_, err = r.Create(ctx, "WELCOME2025", "Default invite code", 0, nil)
-		return err
-	}
-	return nil
-}

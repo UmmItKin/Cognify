@@ -8,75 +8,45 @@
  */
 
 :root {
-  /* ---- Canvas and ink -------------------------------------------------
-   * Elevation runs lighter, not darker: paper -> paper-2 -> paper-3.
-   * Every neutral carries the 265 anchor's chroma. Flat grey (chroma 0) is
-   * banned; it is what made the outgoing stock palette read as a default.
-   */
-  --color-paper: oklch(22% 0.010 265);
-  --color-paper-2: oklch(27% 0.012 265);
-  --color-paper-3: oklch(31% 0.014 265);
+  --color-paper: oklch(97.5% 0.006 85);
+  --color-paper-2: oklch(99.5% 0.002 90);
+  --color-paper-3: oklch(94.5% 0.008 85);
 
-  --color-rule: oklch(37% 0.012 265);
-  --color-rule-2: oklch(46% 0.014 265);
+  --color-rule: oklch(88% 0.008 85);
+  --color-rule-2: oklch(78% 0.010 85);
 
-  /* Placeholder lightness compensates for the brighter elevated surfaces. */
-  --color-neutral: oklch(68% 0.010 265);
-  --color-muted: oklch(76% 0.010 264);
-  --color-ink-2: oklch(88% 0.008 264);
-  --color-ink: oklch(95% 0.006 262);
+  --color-neutral: oklch(48% 0.010 265);
+  --color-muted: oklch(46% 0.012 265);
+  --color-ink-2: oklch(28% 0.014 265);
+  --color-ink: oklch(20% 0.015 265);
 
-  /* ---- Accent ---------------------------------------------------------
-   * Iris at hue 275 — 10 degrees off the canvas anchor, so it reads as the
-   * same colour family rather than an applied highlight. It also carries
-   * what used to be 30 hardcoded blue "info" uses and 12 purple "admin"
-   * uses, which is what collapsed the app from 9 loose hues to 4.
-   *
-   * Budget is <= 3% of any viewport. Reach for outline or ghost before
-   * adding another filled accent surface.
-   */
-  --color-accent: oklch(74% 0.115 275);
-  --color-accent-ink: oklch(19% 0.022 275);
-  --color-accent-soft: oklch(74% 0.115 275 / 0.12);
+  --color-accent: oklch(49% 0.16 265);
+  --color-accent-ink: oklch(98% 0.004 265);
+  --color-accent-soft: oklch(49% 0.16 265 / 0.10);
 
-  --color-focus: oklch(74% 0.115 275);
-  --color-glow: oklch(74% 0.115 275 / 0.28);
-  --color-paper-emit: oklch(74% 0.115 275 / 0.025);
-  /* Hover state of the inner emission. Capped at 6%: past that the card
-     reads accent-tinted rather than lit from within. */
-  --color-paper-emit-hover: oklch(74% 0.115 275 / 0.06);
-  --rule-blueprint: oklch(95% 0.006 262 / 0.012);
+  --color-focus: oklch(49% 0.16 265);
+  --color-glow: oklch(49% 0.16 265 / 0.20);
+  --color-paper-emit: oklch(49% 0.16 265 / 0.025);
+  --color-paper-emit-hover: oklch(49% 0.16 265 / 0.06);
+  --rule-blueprint: oklch(20% 0.015 265 / 0.04);
 
-  /* ---- Semantic ------------------------------------------------------
-   * These carry meaning, not decoration, so they are the only chromatic
-   * surfaces besides the accent. Hue-spaced far enough to stay separable,
-   * and all four sit at a lightness that clears 4.5:1 on the canvas.
-   *
-   *   success 155  ·  warning 85  ·  danger 25  ·  accent 275
-   *
-   * `-soft` is the tinted background variant (what bg-green-500/20 used to
-   * do by hand); `-ink` is text drawn on top of a filled surface.
-   */
-  --color-success: oklch(76% 0.115 155);
-  --color-success-ink: oklch(18% 0.025 155);
-  --color-success-soft: oklch(76% 0.115 155 / 0.14);
+  --color-success: oklch(45% 0.14 155);
+  --color-success-ink: oklch(98% 0.004 155);
+  --color-success-soft: oklch(45% 0.14 155 / 0.12);
 
-  --color-warning: oklch(83% 0.115 85);
-  --color-warning-ink: oklch(16% 0.03 85);
-  --color-warning-soft: oklch(83% 0.115 85 / 0.14);
+  --color-warning: oklch(50% 0.13 75);
+  --color-warning-ink: oklch(98% 0.004 75);
+  --color-warning-soft: oklch(50% 0.13 75 / 0.12);
 
-  --color-danger: oklch(71% 0.155 25);
-  --color-danger-ink: oklch(16% 0.03 25);
-  --color-danger-soft: oklch(71% 0.155 25 / 0.14);
+  --color-danger: oklch(50% 0.18 25);
+  --color-danger-ink: oklch(98% 0.004 25);
+  --color-danger-soft: oklch(50% 0.18 25 / 0.12);
 
-  /* Categorical ramp for score charts. Charts are the documented exception
-     to the one-accent rule — categories must be separable. Reuses the
-     semantic hues plus two fillers, at constant lightness. */
   --color-cat-1: var(--color-accent);
   --color-cat-2: var(--color-success);
   --color-cat-3: var(--color-warning);
   --color-cat-4: var(--color-danger);
-  --color-cat-5: oklch(72% 0.13 205);
+  --color-cat-5: oklch(48% 0.13 205);
 
   /* ---- Type -----------------------------------------------------------
    * DM Sans carries headings; Source Sans 3 carries reading and controls.

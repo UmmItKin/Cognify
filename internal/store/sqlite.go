@@ -80,6 +80,7 @@ func Open() (*SQLiteStore, error) {
 
 	CREATE TABLE IF NOT EXISTS workspace (
 		id TEXT PRIMARY KEY,
+		title TEXT NOT NULL DEFAULT 'Untitled Notebook',
 		sources_json TEXT NOT NULL,
 		messages_json TEXT NOT NULL,
 		selected_lang TEXT NOT NULL,
@@ -91,6 +92,7 @@ func Open() (*SQLiteStore, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("init schema: %w", err)
 	}
+	_, _ = db.Exec(`ALTER TABLE workspace ADD COLUMN title TEXT NOT NULL DEFAULT 'Untitled Notebook'`)
 	return &SQLiteStore{db: db}, nil
 }
 
@@ -161,9 +163,81 @@ func (s *SQLiteStore) ClearHistory() error {
 	return err
 }
 
-func (s *SQLiteStore) GetWorkspace() (*PracticeWorkspace, error) {
+type NotebookSummary struct {
+	ID           string `json:"id"`
+	Title        string `json:"title"`
+	SourceCount  int    `json:"source_count"`
+	MessageCount int    `json:"message_count"`
+	UpdatedAt    string `json:"updated_at"`
+}
+
+func (s *SQLiteStore) ListNotebooks() ([]NotebookSummary, error) {
+	rows, err := s.db.Query(
+		`SELECT id, title, sources_json, messages_json, updated_at FROM workspace ORDER BY updated_at DESC`,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []NotebookSummary
+	for rows.Next() {
+		var id, title, sourcesJSON, messagesJSON, updatedAt string
+		if err := rows.Scan(&id, &title, &sourcesJSON, &messagesJSON, &updatedAt); err != nil {
+			return nil, err
+		}
+		var srcs []PracticeSource
+		var msgs []PracticeMessage
+		_ = json.Unmarshal([]byte(sourcesJSON), &srcs)
+		_ = json.Unmarshal([]byte(messagesJSON), &msgs)
+		if id == "default" && (title == "" || title == "Untitled Notebook") {
+			title = "Default Notebook"
+		}
+		list = append(list, NotebookSummary{
+			ID:           id,
+			Title:        title,
+			SourceCount:  len(srcs),
+			MessageCount: len(msgs),
+			UpdatedAt:    updatedAt,
+		})
+	}
+	return list, rows.Err()
+}
+
+func (s *SQLiteStore) CreateNotebook(title string) (string, error) {
+	if title == "" {
+		title = "Untitled Notebook"
+	}
+	id := uuid.NewString()
+	now := time.Now().UTC().Format(time.RFC3339)
+	_, err := s.db.Exec(
+		`INSERT INTO workspace (id, title, sources_json, messages_json, selected_lang, code, guide_count, updated_at)
+		 VALUES (?, ?, '[]', '[]', 'javascript', '', 0, ?)`,
+		id, title, now,
+	)
+	return id, err
+}
+
+func (s *SQLiteStore) RenameNotebook(id, title string) error {
+	if id == "" || title == "" {
+		return nil
+	}
+	_, err := s.db.Exec(`UPDATE workspace SET title = ?, updated_at = ? WHERE id = ?`, title, time.Now().UTC().Format(time.RFC3339), id)
+	return err
+}
+
+func (s *SQLiteStore) DeleteNotebook(id string) error {
+	_, err := s.db.Exec(`DELETE FROM workspace WHERE id = ?`, id)
+	return err
+}
+
+func (s *SQLiteStore) GetWorkspace(id string) (*PracticeWorkspace, error) {
+	if id == "" {
+		id = "default"
+	}
 	row := s.db.QueryRow(
-		`SELECT sources_json, messages_json, selected_lang, code, guide_count FROM workspace WHERE id = 'default'`,
+		`SELECT sources_json, messages_json, selected_lang, code, guide_count FROM workspace WHERE id = ?`,
+		id,
 	)
 	var sourcesJSON, messagesJSON string
 	ws := &PracticeWorkspace{
@@ -183,7 +257,10 @@ func (s *SQLiteStore) GetWorkspace() (*PracticeWorkspace, error) {
 	return ws, nil
 }
 
-func (s *SQLiteStore) SaveWorkspace(ws PracticeWorkspace) error {
+func (s *SQLiteStore) SaveWorkspace(id string, ws PracticeWorkspace) error {
+	if id == "" {
+		id = "default"
+	}
 	if ws.Sources == nil {
 		ws.Sources = []PracticeSource{}
 	}
@@ -197,8 +274,8 @@ func (s *SQLiteStore) SaveWorkspace(ws PracticeWorkspace) error {
 	messagesBytes, _ := json.Marshal(ws.Messages)
 
 	_, err := s.db.Exec(
-		`INSERT INTO workspace (id, sources_json, messages_json, selected_lang, code, guide_count, updated_at)
-		 VALUES ('default', ?, ?, ?, ?, ?, ?)
+		`INSERT INTO workspace (id, title, sources_json, messages_json, selected_lang, code, guide_count, updated_at)
+		 VALUES (?, 'Untitled Notebook', ?, ?, ?, ?, ?, ?)
 		 ON CONFLICT(id) DO UPDATE SET
 		   sources_json = excluded.sources_json,
 		   messages_json = excluded.messages_json,
@@ -206,6 +283,7 @@ func (s *SQLiteStore) SaveWorkspace(ws PracticeWorkspace) error {
 		   code = excluded.code,
 		   guide_count = excluded.guide_count,
 		   updated_at = excluded.updated_at`,
+		id,
 		string(sourcesBytes),
 		string(messagesBytes),
 		ws.SelectedLang,

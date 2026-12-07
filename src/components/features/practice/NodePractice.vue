@@ -4,7 +4,9 @@ import { VueMonacoDiffEditor, VueMonacoEditor } from "@guolao/vue-monaco-editor"
 import { toast } from "vue-sonner"
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowUp,
+  BookOpen,
   Check,
   CheckCircle2,
   Code2,
@@ -16,7 +18,9 @@ import {
   MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
+  Pencil,
   Play,
+  Plus,
   RotateCcw,
   Sparkles,
   Trash2,
@@ -32,7 +36,15 @@ import SelectItem from "@/components/ui/SelectItem.vue"
 import SelectTrigger from "@/components/ui/SelectTrigger.vue"
 import MarkdownRenderer from "@/components/ui/MarkdownRenderer.vue"
 import { callLLMStream, hasAuthToken, type TokenUsage } from "@/lib/api/config"
-import { getPracticeWorkspace, savePracticeWorkspace } from "@/lib/api/practice"
+import {
+  createNotebook,
+  deleteNotebook,
+  getPracticeWorkspace,
+  listNotebooks,
+  renameNotebook,
+  savePracticeWorkspace,
+  type NotebookSummary,
+} from "@/lib/api/practice"
 import { useTopLoader } from "@/composables/use-top-loader"
 import type { DocumentResult } from "@/composables/use-document-processor"
 import nodejsReviewPrompt from "@/prompts/nodejs-review.md?raw"
@@ -79,6 +91,18 @@ Format for fast reading — NO long paragraphs or walls of text:
 - For concept questions (Part 1 exam style): ask crisp, scenario-based short sub-questions (e.g. RESTful CRUD mapping, MVC, MongoDB vs Mongoose, Docker vs VM).
 Respond in the same language the user writes in (e.g. Traditional Chinese or English).`
 
+const activeNotebookId = ref<string | null>(null)
+const notebooks = ref<NotebookSummary[]>([])
+const loadingNotebooks = ref(true)
+const newNotebookTitle = ref("")
+const creatingNotebook = ref(false)
+const editingNotebookId = ref<string | null>(null)
+const editingTitle = ref("")
+
+const activeNotebookTitle = computed(
+  () => notebooks.value.find((n) => n.id === activeNotebookId.value)?.title ?? "Notebook"
+)
+
 const fileInput = ref<HTMLInputElement | null>(null)
 const sources = ref<SourceDoc[]>([])
 const previewSourceId = ref<string | null>(null)
@@ -112,24 +136,134 @@ const selectedSources = computed(() => sources.value.filter((s) => s.selected))
 const allSelected = computed(() => sources.value.length > 0 && selectedSources.value.length === sources.value.length)
 const previewSource = computed(() => sources.value.find((s) => s.id === previewSourceId.value) ?? null)
 
+async function persistNow() {
+  if (!activeNotebookId.value || !workspaceReady.value || !hasAuthToken()) return
+  await savePracticeWorkspace(activeNotebookId.value, {
+    sources: sources.value,
+    messages: messages.value,
+    selected_lang: selectedLangId.value,
+    code: code.value,
+    guide_count: guideCount.value,
+  })
+  syncState.value = "saved"
+}
+
 function scheduleSave() {
-  if (!workspaceReady.value || !hasAuthToken()) return
+  if (!activeNotebookId.value || !workspaceReady.value || !hasAuthToken()) return
   syncState.value = "saving"
   if (saveTimer) clearTimeout(saveTimer)
   saveTimer = setTimeout(async () => {
     try {
-      await savePracticeWorkspace({
-        sources: sources.value,
-        messages: messages.value,
-        selected_lang: selectedLangId.value,
-        code: code.value,
-        guide_count: guideCount.value,
-      })
-      syncState.value = "saved"
+      await persistNow()
     } catch {
       syncState.value = "idle"
     }
   }, 1200)
+}
+
+async function refreshNotebooks() {
+  loadingNotebooks.value = true
+  try {
+    notebooks.value = await listNotebooks()
+  } catch {
+    notebooks.value = []
+  } finally {
+    loadingNotebooks.value = false
+  }
+}
+
+async function openNotebook(id: string) {
+  workspaceReady.value = false
+  if (saveTimer) {
+    clearTimeout(saveTimer)
+    saveTimer = null
+  }
+  review.value = null
+  previewSourceId.value = null
+  sources.value = []
+  messages.value = []
+  selectedLangId.value = LANGUAGES[0].id
+  code.value = ""
+  guideCount.value = 0
+
+  try {
+    const ws = await getPracticeWorkspace(id)
+    if (ws.sources?.length) sources.value = ws.sources
+    if (ws.messages?.length) messages.value = ws.messages
+    if (ws.selected_lang && LANGUAGES.some((l) => l.id === ws.selected_lang)) {
+      selectedLangId.value = ws.selected_lang
+    }
+    if (ws.code) code.value = ws.code
+    if (ws.guide_count) guideCount.value = ws.guide_count
+    activeNotebookId.value = id
+    syncState.value = "saved"
+  } catch (err) {
+    toast.error("Failed to open notebook", {
+      description: err instanceof Error ? err.message : "Could not load workspace",
+    })
+  } finally {
+    workspaceReady.value = true
+  }
+}
+
+async function backToNotebooks() {
+  if (saveTimer) {
+    clearTimeout(saveTimer)
+    saveTimer = null
+    try {
+      await persistNow()
+    } catch {
+      // ignore flush error
+    }
+  }
+  activeNotebookId.value = null
+  workspaceReady.value = false
+  await refreshNotebooks()
+}
+
+async function handleCreateNotebook() {
+  if (creatingNotebook.value) return
+  creatingNotebook.value = true
+  try {
+    const title = newNotebookTitle.value.trim() || "Untitled Notebook"
+    const id = await createNotebook(title)
+    newNotebookTitle.value = ""
+    await refreshNotebooks()
+    await openNotebook(id)
+  } catch (err) {
+    toast.error("Failed to create notebook", {
+      description: err instanceof Error ? err.message : "Could not create notebook",
+    })
+  } finally {
+    creatingNotebook.value = false
+  }
+}
+
+function startRename(nb: NotebookSummary) {
+  editingNotebookId.value = nb.id
+  editingTitle.value = nb.title
+}
+
+async function commitRename(id: string) {
+  const title = editingTitle.value.trim()
+  editingNotebookId.value = null
+  if (!title) return
+  try {
+    await renameNotebook(id, title)
+    await refreshNotebooks()
+  } catch {
+    toast.error("Failed to rename notebook")
+  }
+}
+
+async function handleDeleteNotebook(id: string) {
+  try {
+    await deleteNotebook(id)
+    await refreshNotebooks()
+    toast.success("Notebook deleted")
+  } catch {
+    toast.error("Failed to delete notebook")
+  }
 }
 
 watch(sources, scheduleSave, { deep: true })
@@ -143,25 +277,13 @@ onMounted(async () => {
   observer = new MutationObserver(syncTheme)
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
 
-  if (hasAuthToken()) {
-    try {
-      const ws = await getPracticeWorkspace()
-      if (ws.sources?.length) sources.value = ws.sources
-      if (ws.messages?.length) messages.value = ws.messages
-      if (ws.selected_lang && LANGUAGES.some((l) => l.id === ws.selected_lang)) {
-        selectedLangId.value = ws.selected_lang
-      }
-      if (ws.code) code.value = ws.code
-      if (ws.guide_count) guideCount.value = ws.guide_count
-      syncState.value = "saved"
-    } catch {
-      // ignore initial workspace fetch errors
-    }
-  }
+  await refreshNotebooks()
 
   const raw = sessionStorage.getItem("cognify-restore-history")
   if (raw) {
     sessionStorage.removeItem("cognify-restore-history")
+    const targetId = notebooks.value[0]?.id ?? "default"
+    await openNotebook(targetId)
     try {
       const item = JSON.parse(raw) as { mode?: string; input_text?: string; output_text?: string }
       if (item.mode === "Notebook Chat") {
@@ -183,8 +305,6 @@ onMounted(async () => {
       // ignore malformed restore payload
     }
   }
-
-  workspaceReady.value = true
 })
 
 onUnmounted(() => {
@@ -511,7 +631,100 @@ async function handleCheck() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <!-- NotebookLM-style lobby -->
+  <div v-if="!activeNotebookId" class="mx-auto w-full max-w-5xl space-y-6 py-4">
+    <div class="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-card px-6 py-5">
+      <div>
+        <h1 class="text-xl font-semibold text-foreground">Notebooks</h1>
+        <p class="text-sm text-muted-foreground mt-0.5">
+          Select a study notebook or create a new one — each keeps its own sources, chat, and code.
+        </p>
+      </div>
+      <form class="flex items-center gap-2" @submit.prevent="handleCreateNotebook">
+        <input
+          v-model="newNotebookTitle"
+          type="text"
+          placeholder="New notebook title..."
+          class="h-9 w-52 rounded-full bg-muted/60 px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+        />
+        <Button type="submit" class="rounded-full h-9 px-4" :disabled="creatingNotebook">
+          <Spinner v-if="creatingNotebook" class="mr-1.5 size-3.5" />
+          <Plus v-else class="mr-1.5 size-4" />
+          New Notebook
+        </Button>
+      </form>
+    </div>
+
+    <div v-if="loadingNotebooks" class="flex items-center justify-center py-16">
+      <Spinner class="size-7 text-primary" />
+    </div>
+
+    <div
+      v-else-if="notebooks.length === 0"
+      class="flex flex-col items-center justify-center rounded-3xl bg-card py-16 text-center gap-3"
+    >
+      <BookOpen class="size-10 text-muted-foreground" />
+      <p class="text-sm text-muted-foreground">No notebooks yet. Create one above to start studying.</p>
+    </div>
+
+    <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div
+        v-for="nb in notebooks"
+        :key="nb.id"
+        class="group rounded-3xl bg-card p-5 flex flex-col justify-between gap-4 cursor-pointer transition-colors hover:bg-muted/40 border border-transparent hover:border-border"
+        @click="openNotebook(nb.id)"
+      >
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <div class="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary">
+              <BookOpen class="size-4" />
+            </div>
+            <input
+              v-if="editingNotebookId === nb.id"
+              v-model="editingTitle"
+              type="text"
+              class="h-7 w-full rounded-lg bg-muted px-2 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+              @click.stop
+              @keyup.enter="commitRename(nb.id)"
+              @blur="commitRename(nb.id)"
+            />
+            <h2 v-else class="text-base font-semibold text-foreground truncate">
+              {{ nb.title }}
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <Button
+              size="icon"
+              variant="ghost"
+              class="size-7 rounded-full"
+              title="Rename notebook"
+              @click.stop="startRename(nb)"
+            >
+              <Pencil class="size-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              class="size-7 rounded-full text-danger hover:text-danger"
+              title="Delete notebook"
+              @click.stop="handleDeleteNotebook(nb.id)"
+            >
+              <Trash2 class="size-3.5" />
+            </Button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-muted-foreground">
+          <span>{{ nb.source_count }} sources · {{ nb.message_count }} chats</span>
+          <span>{{ new Date(nb.updated_at).toLocaleDateString() }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Notebook Workspace -->
+  <div v-else class="flex flex-col gap-4">
     <input
       ref="fileInput"
       type="file"
@@ -527,6 +740,19 @@ async function handleCheck() {
         class="rounded-3xl bg-card p-3.5 flex flex-col gap-3 h-[calc(100vh/var(--app-zoom,1)-10.5rem)] min-h-[420px]"
         :class="sourcesCollapsed ? 'lg:col-span-1 items-center' : 'lg:col-span-2'"
       >
+        <div v-if="!sourcesCollapsed" class="flex items-center gap-1.5 pb-1.5 border-b">
+          <Button
+            size="icon"
+            variant="ghost"
+            class="size-6 rounded-full shrink-0"
+            title="All notebooks"
+            @click="backToNotebooks"
+          >
+            <ArrowLeft class="size-3.5" />
+          </Button>
+          <span class="text-xs font-medium text-muted-foreground truncate">{{ activeNotebookTitle }}</span>
+        </div>
+
         <div class="flex items-center justify-between w-full gap-1">
           <h2 v-if="!sourcesCollapsed" class="text-sm font-semibold text-foreground truncate">Sources</h2>
           <div class="flex items-center gap-1" :class="sourcesCollapsed ? 'mx-auto flex-col' : ''">
@@ -554,6 +780,9 @@ async function handleCheck() {
         </div>
 
         <template v-if="sourcesCollapsed">
+          <Button size="icon" variant="ghost" class="size-8 rounded-full" title="All notebooks" @click="backToNotebooks">
+            <ArrowLeft class="size-4" />
+          </Button>
           <Button size="icon" variant="outline" class="size-8 rounded-full" title="Add .md" @click="triggerUpload">
             <FileUp class="size-4" />
           </Button>

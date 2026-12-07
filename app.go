@@ -107,12 +107,28 @@ func (a *App) ClearHistory() error {
 	return a.store.ClearHistory()
 }
 
-func (a *App) GetWorkspace() (*store.PracticeWorkspace, error) {
-	return a.store.GetWorkspace()
+func (a *App) ListNotebooks() ([]store.NotebookSummary, error) {
+	return a.store.ListNotebooks()
 }
 
-func (a *App) SaveWorkspace(ws store.PracticeWorkspace) error {
-	return a.store.SaveWorkspace(ws)
+func (a *App) CreateNotebook(title string) (string, error) {
+	return a.store.CreateNotebook(title)
+}
+
+func (a *App) RenameNotebook(id, title string) error {
+	return a.store.RenameNotebook(id, title)
+}
+
+func (a *App) DeleteNotebook(id string) error {
+	return a.store.DeleteNotebook(id)
+}
+
+func (a *App) GetWorkspace(id string) (*store.PracticeWorkspace, error) {
+	return a.store.GetWorkspace(id)
+}
+
+func (a *App) SaveWorkspace(id string, ws store.PracticeWorkspace) error {
+	return a.store.SaveWorkspace(id, ws)
 }
 
 type LocalSkill struct {

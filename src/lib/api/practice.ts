@@ -18,9 +18,21 @@ export interface PracticeWorkspacePayload {
   guide_count: number
 }
 
+export interface NotebookSummary {
+  id: string
+  title: string
+  source_count: number
+  message_count: number
+  updated_at: string
+}
+
 interface WailsPracticeApp {
-  GetWorkspace(): Promise<PracticeWorkspacePayload>
-  SaveWorkspace(payload: PracticeWorkspacePayload): Promise<void>
+  ListNotebooks(): Promise<NotebookSummary[]>
+  CreateNotebook(title: string): Promise<string>
+  RenameNotebook(id: string, title: string): Promise<void>
+  DeleteNotebook(id: string): Promise<void>
+  GetWorkspace(id: string): Promise<PracticeWorkspacePayload>
+  SaveWorkspace(id: string, payload: PracticeWorkspacePayload): Promise<void>
 }
 
 function wailsApp(): WailsPracticeApp {
@@ -29,10 +41,29 @@ function wailsApp(): WailsPracticeApp {
   return app
 }
 
-export async function getPracticeWorkspace(): Promise<PracticeWorkspacePayload> {
-  return wailsApp().GetWorkspace()
+export async function listNotebooks(): Promise<NotebookSummary[]> {
+  return (await wailsApp().ListNotebooks()) ?? []
 }
 
-export async function savePracticeWorkspace(payload: PracticeWorkspacePayload): Promise<void> {
-  await wailsApp().SaveWorkspace(payload)
+export async function createNotebook(title: string): Promise<string> {
+  return wailsApp().CreateNotebook(title)
+}
+
+export async function renameNotebook(id: string, title: string): Promise<void> {
+  await wailsApp().RenameNotebook(id, title)
+}
+
+export async function deleteNotebook(id: string): Promise<void> {
+  await wailsApp().DeleteNotebook(id)
+}
+
+export async function getPracticeWorkspace(id: string): Promise<PracticeWorkspacePayload> {
+  return wailsApp().GetWorkspace(id)
+}
+
+export async function savePracticeWorkspace(
+  id: string,
+  payload: PracticeWorkspacePayload
+): Promise<void> {
+  await wailsApp().SaveWorkspace(id, payload)
 }

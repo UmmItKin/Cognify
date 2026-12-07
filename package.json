@@ -15,6 +15,7 @@
     "@fontsource-variable/google-sans-flex": "^5.3.5",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@fontsource-variable/roboto": "^5.3.1",
+    "@guolao/vue-monaco-editor": "^1.6.0",
     "astro": "^5.17.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

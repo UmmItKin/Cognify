@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { ChevronRight, FileText, Gauge, Settings, UserRound } from "lucide-vue-next"
+import { ChevronRight, Code2, FileText, Gauge, Settings, UserRound } from "lucide-vue-next"
 import { useAuth } from "@/composables/use-auth"
 
 const { user, isAuthenticated } = useAuth()
@@ -58,6 +58,27 @@ const initials = computed(() =>
         </div>
         <div class="flex items-center justify-between border-t px-6 py-3.5 text-sm font-medium text-primary">
           <span>Open Document Tools</span>
+          <ChevronRight class="size-4 transition-transform group-hover:translate-x-0.5" />
+        </div>
+      </a>
+
+      <a
+        href="/practice"
+        class="group flex flex-col justify-between rounded-3xl bg-card transition-colors hover:bg-card/80"
+      >
+        <div class="flex items-start justify-between gap-4 p-6">
+          <div class="space-y-1.5">
+            <h2 class="text-lg font-medium text-foreground">Node.js Practice</h2>
+            <p class="text-sm text-muted-foreground leading-relaxed">
+              Write server-side Node.js in VS Code, check with ACP, and inspect diffs.
+            </p>
+          </div>
+          <div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary">
+            <Code2 class="size-6" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between border-t px-6 py-3.5 text-sm font-medium text-primary">
+          <span>Open Node.js Practice</span>
           <ChevronRight class="size-4 transition-transform group-hover:translate-x-0.5" />
         </div>
       </a>

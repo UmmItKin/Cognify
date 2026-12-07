@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -387,6 +389,133 @@ func (h *SettingsHandler) ProxyLLM(c *fiber.Ctx) error {
 	// Return response with original status code
 	c.Set("Content-Type", "application/json")
 	return c.Status(resp.StatusCode).Send(respBody)
+}
+
+func writeSSEEvent(w *bufio.Writer, event string, payload any) {
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return
+	}
+	_, _ = w.WriteString("event: " + event + "\ndata: ")
+	_, _ = w.Write(data)
+	_, _ = w.WriteString("\n\n")
+	_ = w.Flush()
+}
+
+// ProxyLLMStream streams real-time progress events via SSE and finishes with
+// a "done" event carrying the OpenAI-compatible completion payload.
+func (h *SettingsHandler) ProxyLLMStream(c *fiber.Ctx) error {
+	ctx := context.Background()
+
+	provider, apiKey, model, baseURL, err := h.settingsRepo.GetLLMConfig(c.Context())
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to get LLM configuration",
+		})
+	}
+
+	var req models.LLMRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Invalid request body",
+		})
+	}
+
+	if provider != "agy" && apiKey == "" {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"error":    "LLM API key not configured",
+			"provider": provider,
+		})
+	}
+
+	c.Set("Content-Type", "text/event-stream")
+	c.Set("Cache-Control", "no-cache")
+	c.Set("Connection", "keep-alive")
+
+	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+		if provider == "agy" {
+			if h.acpClient == nil {
+				writeSSEEvent(w, "error", fiber.Map{"error": "Antigravity ACP client not initialized"})
+				return
+			}
+			var sysParts, userParts []string
+			for _, m := range req.Messages {
+				if m.Role == "system" {
+					sysParts = append(sysParts, m.Content)
+				} else {
+					userParts = append(userParts, m.Content)
+				}
+			}
+			reply, err := h.acpClient.PromptStream(ctx, strings.Join(sysParts, "\n\n"), strings.Join(userParts, "\n\n"), func(ev acp.ProgressEvent) {
+				writeSSEEvent(w, "progress", ev)
+			})
+			if err != nil {
+				writeSSEEvent(w, "error", fiber.Map{"error": err.Error()})
+				return
+			}
+			writeSSEEvent(w, "done", fiber.Map{
+				"choices": []fiber.Map{
+					{
+						"message": fiber.Map{
+							"role":    "assistant",
+							"content": reply,
+						},
+					},
+				},
+			})
+			return
+		}
+
+		writeSSEEvent(w, "progress", acp.ProgressEvent{
+			Stage:   "generating",
+			Message: "Calling " + provider + "...",
+		})
+
+		requestBody := map[string]interface{}{
+			"model":    model,
+			"messages": req.Messages,
+		}
+		if req.Temperature > 0 {
+			requestBody["temperature"] = req.Temperature
+		}
+		if req.MaxTokens > 0 {
+			requestBody["max_tokens"] = req.MaxTokens
+		}
+		bodyBytes, err := json.Marshal(requestBody)
+		if err != nil {
+			writeSSEEvent(w, "error", fiber.Map{"error": "Failed to marshal request"})
+			return
+		}
+		llmReq, err := http.NewRequestWithContext(ctx, "POST", baseURL+"/chat/completions", bytes.NewBuffer(bodyBytes))
+		if err != nil {
+			writeSSEEvent(w, "error", fiber.Map{"error": "Failed to create request"})
+			return
+		}
+		llmReq.Header.Set("Content-Type", "application/json")
+		llmReq.Header.Set("Authorization", "Bearer "+apiKey)
+
+		resp, err := (&http.Client{}).Do(llmReq)
+		if err != nil {
+			writeSSEEvent(w, "error", fiber.Map{"error": "Failed to connect to LLM provider"})
+			return
+		}
+		defer resp.Body.Close()
+
+		respBody, err := io.ReadAll(resp.Body)
+		if err != nil {
+			writeSSEEvent(w, "error", fiber.Map{"error": "Failed to read LLM response"})
+			return
+		}
+		if resp.StatusCode >= 400 {
+			writeSSEEvent(w, "error", fiber.Map{"error": string(respBody)})
+			return
+		}
+
+		var parsed json.RawMessage = respBody
+		writeSSEEvent(w, "done", parsed)
+	})
+
+	return nil
 }
 
 // GetGeminiKey returns the Gemini settings (for authenticated users)

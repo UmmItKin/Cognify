@@ -56,23 +56,47 @@ func NewClient() *Client {
 	return &Client{}
 }
 
+// ProgressEvent reports real-time ACP execution stages.
+type ProgressEvent struct {
+	Stage   string `json:"stage"`
+	Message string `json:"message"`
+	Chars   int    `json:"chars,omitempty"`
+}
+
 // Prompt runs a single-turn prompt in a fresh ACP session and returns the
 // concatenated assistant text response.
 func (c *Client) Prompt(ctx context.Context, systemPrompt, userContent string) (string, error) {
+	return c.PromptStream(ctx, systemPrompt, userContent, nil)
+}
+
+// PromptStream runs a single-turn prompt and invokes onProgress for each stage.
+func (c *Client) PromptStream(ctx context.Context, systemPrompt, userContent string, onProgress func(ProgressEvent)) (string, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
+	emit := func(ev ProgressEvent) {
+		if onProgress != nil {
+			onProgress(ev)
+		}
+	}
+
+	if !c.initialized || c.cmd == nil {
+		emit(ProgressEvent{Stage: "starting", Message: "Starting Antigravity ACP..."})
+	}
 	if err := c.ensureStartedLocked(ctx); err != nil {
 		return "", err
 	}
 
+	emit(ProgressEvent{Stage: "session", Message: "Creating ACP session..."})
 	sessID, err := c.newSessionLocked(ctx)
 	if err != nil {
 		// Retry once if the persistent subprocess died between requests.
 		c.resetLocked()
+		emit(ProgressEvent{Stage: "starting", Message: "Restarting Antigravity ACP..."})
 		if startErr := c.ensureStartedLocked(ctx); startErr != nil {
 			return "", startErr
 		}
+		emit(ProgressEvent{Stage: "session", Message: "Creating ACP session..."})
 		sessID, err = c.newSessionLocked(ctx)
 		if err != nil {
 			c.resetLocked()
@@ -85,6 +109,7 @@ func (c *Client) Prompt(ctx context.Context, systemPrompt, userContent string) (
 		promptText = "[System Instructions]\n" + systemPrompt + "\n\n[User Input]\n" + userContent
 	}
 
+	emit(ProgressEvent{Stage: "thinking", Message: "Sending prompt to model..."})
 	reqID := c.nextID.Add(1)
 	if err := c.sendLocked(rpcRequest{
 		JSONRPC: "2.0",
@@ -102,6 +127,7 @@ func (c *Client) Prompt(ctx context.Context, systemPrompt, userContent string) (
 	}
 
 	var out strings.Builder
+	lastStage := ""
 	for {
 		msg, err := c.readMessageLocked(ctx)
 		if err != nil {
@@ -109,7 +135,7 @@ func (c *Client) Prompt(ctx context.Context, systemPrompt, userContent string) (
 			return "", err
 		}
 
-		// Collect streamed text chunks for this session.
+		// Collect streamed text chunks and progress updates for this session.
 		if msg.Method == "session/update" && len(msg.Params) > 0 {
 			var params struct {
 				SessionID string `json:"sessionId"`
@@ -121,11 +147,24 @@ func (c *Client) Prompt(ctx context.Context, systemPrompt, userContent string) (
 					} `json:"content"`
 				} `json:"update"`
 			}
-			if json.Unmarshal(msg.Params, &params) == nil &&
-				params.SessionID == sessID &&
-				params.Update.SessionUpdate == "agent_message_chunk" &&
-				params.Update.Content.Type == "text" {
-				out.WriteString(params.Update.Content.Text)
+			if json.Unmarshal(msg.Params, &params) == nil && params.SessionID == sessID {
+				switch params.Update.SessionUpdate {
+				case "agent_thought_chunk":
+					if lastStage != "thinking" {
+						lastStage = "thinking"
+						emit(ProgressEvent{Stage: "thinking", Message: "Model is thinking..."})
+					}
+				case "agent_message_chunk":
+					if params.Update.Content.Type == "text" {
+						out.WriteString(params.Update.Content.Text)
+						lastStage = "generating"
+						emit(ProgressEvent{
+							Stage:   "generating",
+							Message: "Generating response...",
+							Chars:   out.Len(),
+						})
+					}
+				}
 			}
 			continue
 		}

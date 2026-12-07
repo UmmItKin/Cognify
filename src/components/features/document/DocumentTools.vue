@@ -67,7 +67,20 @@ const inputText = ref("")
 const targetWords = ref("")
 const showDialog = ref(false)
 
-const { isLoading, outputText, diffResult, shortenResult, process } = useDocumentProcessor()
+const { isLoading, outputText, diffResult, shortenResult, progress, process, cancel } =
+  useDocumentProcessor()
+
+const PROGRESS_STEPS = [
+  { id: "starting", label: "Start ACP" },
+  { id: "session", label: "Create session" },
+  { id: "thinking", label: "Thinking" },
+  { id: "generating", label: "Generating" },
+]
+
+function stepIndex(stage?: string) {
+  const idx = PROGRESS_STEPS.findIndex((s) => s.id === stage)
+  return idx === -1 ? 0 : idx
+}
 
 const inputWordCount = computed(() => countWords(inputText.value))
 const outputWordCount = computed(() => countWords(outputText.value))
@@ -234,6 +247,58 @@ function copyOutput() {
       <DialogFooter>
         <Button variant="outline" @click="showDialog = false">Cancel</Button>
         <Button @click="confirmReplace">Replace</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+
+  <Dialog :open="isLoading" @update:open="(open) => { if (!open) cancel() }">
+    <DialogContent class="sm:max-w-md">
+      <DialogHeader>
+        <DialogTitle class="flex items-center gap-2">
+          <Spinner class="size-4 text-primary" />
+          Processing Document
+        </DialogTitle>
+        <DialogDescription>
+          {{ progress?.message || "Preparing request..." }}
+        </DialogDescription>
+      </DialogHeader>
+
+      <div class="space-y-3 py-2">
+        <div class="grid grid-cols-4 gap-2">
+          <div
+            v-for="(step, idx) in PROGRESS_STEPS"
+            :key="step.id"
+            class="space-y-1.5"
+          >
+            <div
+              class="h-1.5 rounded-full transition-colors"
+              :class="
+                idx <= stepIndex(progress?.stage)
+                  ? 'bg-primary'
+                  : 'bg-muted'
+              "
+            />
+            <p
+              class="text-xs truncate"
+              :class="
+                idx <= stepIndex(progress?.stage)
+                  ? 'text-foreground font-medium'
+                  : 'text-muted-foreground'
+              "
+            >
+              {{ step.label }}
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-muted-foreground pt-1">
+          <span>Elapsed: {{ ((progress?.elapsedMs ?? 0) / 1000).toFixed(1) }}s</span>
+          <span v-if="(progress?.chars ?? 0) > 0">{{ progress?.chars }} chars received</span>
+        </div>
+      </div>
+
+      <DialogFooter>
+        <Button variant="outline" @click="cancel">Cancel</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

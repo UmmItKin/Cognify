@@ -45,7 +45,6 @@ func main() {
 
 	// Initialize repositories
 	userRepo := repository.NewUserRepository(db.Database)
-	adminRepo := repository.NewAdminRepository(db.Database)
 	inviteCodeRepo := repository.NewInviteCodeRepository(db.Database)
 	settingsRepo := repository.NewSystemSettingRepository(db.Database)
 
@@ -61,7 +60,6 @@ func main() {
 
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(userRepo, inviteCodeRepo, jwtConfig)
-	adminHandler := handlers.NewAdminHandler(adminRepo, inviteCodeRepo)
 	settingsHandler := handlers.NewSettingsHandler(settingsRepo, acpClient)
 
 	// Create Fiber app
@@ -151,20 +149,8 @@ func main() {
 	auth.Put("/me", middleware.Protected(jwtConfig), authHandler.UpdateProfile)
 	auth.Put("/password", middleware.Protected(jwtConfig), authHandler.ChangePassword)
 
-	// Admin routes (protected + admin only)
-	admin := v1.Group("/admin", middleware.Protected(jwtConfig), middleware.AdminOnly())
-	admin.Get("/stats", adminHandler.GetStats)
-	admin.Get("/users", adminHandler.GetUsers)
-	admin.Delete("/users/:id", adminHandler.DeleteUser)
-	admin.Put("/users/:id/admin", adminHandler.UpdateUserAdmin)
-
-	// Admin invite code routes
-	admin.Get("/invite-codes", adminHandler.GetInviteCodes)
-	admin.Post("/invite-codes", adminHandler.CreateInviteCode)
-	admin.Put("/invite-codes/:id", adminHandler.UpdateInviteCode)
-	admin.Delete("/invite-codes/:id", adminHandler.DeleteInviteCode)
-
 	// Admin settings routes (LLM config)
+	admin := v1.Group("/admin", middleware.Protected(jwtConfig), middleware.AdminOnly())
 	admin.Get("/settings/llm", settingsHandler.GetAdminLLMConfig)
 	admin.Put("/settings/llm/provider", settingsHandler.SetActiveProvider)
 	admin.Put("/settings/llm/:provider", settingsHandler.UpdateLLMProvider)
@@ -175,8 +161,9 @@ func main() {
 	settings.Get("/llm", settingsHandler.GetLLMConfig)
 	settings.Get("/gemini", settingsHandler.GetGeminiKey)
 
-	// LLM Proxy route (for all authenticated users)
+	// LLM Proxy routes (for all authenticated users)
 	v1.Post("/llm/chat", middleware.Protected(jwtConfig), settingsHandler.ProxyLLM)
+	v1.Post("/llm/chat/stream", middleware.Protected(jwtConfig), settingsHandler.ProxyLLMStream)
 
 	// Graceful shutdown
 	go func() {

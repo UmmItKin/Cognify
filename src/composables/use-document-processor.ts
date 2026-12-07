@@ -1,6 +1,6 @@
 import { ref } from "vue"
 import { toast } from "vue-sonner"
-import { callLLM, getActiveConfig, hasValidApiKey } from "@/lib/api/config"
+import { callLLMStream, getActiveConfig, hasValidApiKey } from "@/lib/api/config"
 
 export interface Transformation {
   original: string
@@ -55,11 +55,24 @@ export function useDocumentProcessor(options?: Options) {
   const diffResult = ref<DocumentResult | null>(null)
   const shortenResult = ref<ShortenResult | null>(null)
   const outputText = ref("")
+  const progress = ref<{
+    stage: string
+    message: string
+    chars: number
+    elapsedMs: number
+  } | null>(null)
+
+  let abortController: AbortController | null = null
+  let timer: ReturnType<typeof setInterval> | null = null
 
   function reset() {
     diffResult.value = null
     shortenResult.value = null
     outputText.value = ""
+  }
+
+  function cancel() {
+    abortController?.abort()
   }
 
   async function process(
@@ -83,21 +96,34 @@ export function useDocumentProcessor(options?: Options) {
     isLoading.value = true
     reset()
 
-    try {
-      const response = await callLLM(systemPrompt, inputText, { temperature: 0.7 })
-
-      if (!response.ok) {
-        // The React version put the raw provider JSON in the toast; keep the
-        // detail in the console and show the user something readable.
-        console.error("Document request failed", response.status, await response.text())
-        toast.error("Could not reach the AI service", {
-          description: "Please try again in a moment.",
-          duration: 10000,
-        })
-        return false
+    const startedAt = Date.now()
+    progress.value = {
+      stage: "starting",
+      message: "Connecting to AI service...",
+      chars: 0,
+      elapsedMs: 0,
+    }
+    abortController = new AbortController()
+    timer = setInterval(() => {
+      if (progress.value) {
+        progress.value = { ...progress.value, elapsedMs: Date.now() - startedAt }
       }
+    }, 200)
 
-      const data = await response.json()
+    try {
+      const data = await callLLMStream(systemPrompt, inputText, {
+        temperature: 0.7,
+        signal: abortController.signal,
+        onProgress: (ev) => {
+          progress.value = {
+            stage: ev.stage,
+            message: ev.message,
+            chars: ev.chars ?? progress.value?.chars ?? 0,
+            elapsedMs: Date.now() - startedAt,
+          }
+        },
+      })
+
       const content: string = data.choices?.[0]?.message?.content || ""
 
       if (!content) {
@@ -165,14 +191,24 @@ export function useDocumentProcessor(options?: Options) {
 
       return true
     } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        toast.info("Processing cancelled")
+        return false
+      }
       toast.error("Connection Error", {
         description: error instanceof Error ? error.message : "Failed to connect",
       })
       return false
     } finally {
+      if (timer) {
+        clearInterval(timer)
+        timer = null
+      }
+      abortController = null
+      progress.value = null
       isLoading.value = false
     }
   }
 
-  return { isLoading, outputText, diffResult, shortenResult, process, reset }
+  return { isLoading, outputText, diffResult, shortenResult, progress, process, reset, cancel }
 }

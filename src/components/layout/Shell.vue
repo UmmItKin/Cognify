@@ -5,7 +5,6 @@ import {
   LogOut,
   PanelLeft,
   Settings,
-  Shield,
   UserRound,
 } from "lucide-vue-next"
 import { Toaster } from "vue-sonner"
@@ -156,16 +155,6 @@ const linkClass = (active: boolean) =>
                 >
                   <Settings class="h-4 w-4" />
                   <span>Settings</span>
-                </a>
-              </li>
-              <li class="list-none">
-                <a
-                  href="/admin"
-                  :class="linkClass(currentPath === '/admin')"
-                  @click="userMenuOpen = false"
-                >
-                  <Shield class="h-4 w-4" />
-                  <span>Admin Dashboard</span>
                 </a>
               </li>
             </template>

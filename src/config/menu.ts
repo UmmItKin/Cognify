@@ -17,7 +17,6 @@ const routeTitles: Record<string, string> = {
   "/settings": "Settings",
   "/login": "Login",
   "/signup": "Sign Up",
-  "/admin": "Admin Dashboard",
 }
 
 export function getPageTitle(pathname: string): string {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
-import { VueMonacoEditor } from "@guolao/vue-monaco-editor"
+import { VueMonacoDiffEditor, VueMonacoEditor } from "@guolao/vue-monaco-editor"
 import { toast } from "vue-sonner"
 import {
   AlertTriangle,
@@ -31,7 +31,6 @@ import SelectContent from "@/components/ui/SelectContent.vue"
 import SelectItem from "@/components/ui/SelectItem.vue"
 import SelectTrigger from "@/components/ui/SelectTrigger.vue"
 import MarkdownRenderer from "@/components/ui/MarkdownRenderer.vue"
-import DiffView from "@/components/features/document/DiffView.vue"
 import { callLLMStream, hasAuthToken, type TokenUsage } from "@/lib/api/config"
 import { getPracticeWorkspace, savePracticeWorkspace } from "@/lib/api/practice"
 import { useTopLoader } from "@/composables/use-top-loader"
@@ -97,6 +96,8 @@ const isChecking = ref(false)
 const isIniting = ref(false)
 const guideCount = ref(0)
 const stageMessage = ref("")
+const checkedOriginalCode = ref("")
+const diffSideBySide = ref(false)
 const syncState = ref<"idle" | "saving" | "saved">("idle")
 const workspaceReady = ref(false)
 let saveTimer: ReturnType<typeof setTimeout> | null = null
@@ -465,6 +466,7 @@ async function handleCheck() {
 
   isChecking.value = true
   stageMessage.value = "Starting Antigravity ACP..."
+  checkedOriginalCode.value = code.value
   review.value = null
   topLoader.start()
 
@@ -842,9 +844,38 @@ async function handleCheck() {
         </div>
       </div>
 
-      <div class="rounded-3xl bg-card p-5 space-y-3 overflow-hidden">
-        <h3 class="text-sm font-semibold">Diff</h3>
-        <DiffView :result="review" />
+      <div class="rounded-3xl bg-card p-5 space-y-3 overflow-hidden flex flex-col">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-semibold">Diff</h3>
+          <Button
+            size="sm"
+            variant="ghost"
+            class="rounded-full h-7 px-3 text-xs"
+            @click="diffSideBySide = !diffSideBySide"
+          >
+            {{ diffSideBySide ? "Inline Diff" : "Side by Side" }}
+          </Button>
+        </div>
+        <div class="h-[420px] w-full rounded-2xl overflow-hidden border">
+          <VueMonacoDiffEditor
+            :original="checkedOriginalCode || code"
+            :modified="review.processedText || ''"
+            :language="currentLang.id"
+            :theme="isDark ? 'tokyo-night' : 'vs'"
+            :options="{
+              readOnly: true,
+              renderSideBySide: diffSideBySide,
+              minimap: { enabled: false },
+              fontSize: 13,
+              tabSize: 2,
+              wordWrap: 'on',
+              automaticLayout: true,
+              scrollBeyondLastLine: false,
+              padding: { top: 10, bottom: 10 },
+            }"
+            @before-mount="onBeforeMount"
+          />
+        </div>
       </div>
     </div>
   </div>

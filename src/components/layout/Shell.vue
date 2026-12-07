@@ -2,7 +2,6 @@
 import { computed, onMounted, onUnmounted, ref } from "vue"
 import {
   ChevronUp,
-  CreditCard,
   LogOut,
   PanelLeft,
   Settings,
@@ -170,12 +169,6 @@ const linkClass = (active: boolean) =>
                 </a>
               </li>
             </template>
-            <li class="list-none">
-              <a href="/pricing" :class="linkClass(false)" @click="userMenuOpen = false">
-                <CreditCard class="h-4 w-4" />
-                <span>Pricing</span>
-              </a>
-            </li>
             <li class="list-none">
               <div class="mx-2 my-2 h-px bg-border" />
             </li>

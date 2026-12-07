@@ -12,6 +12,7 @@ import {
   FileText,
   FileUp,
   Info,
+  Lightbulb,
   MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
@@ -19,6 +20,7 @@ import {
   RotateCcw,
   Sparkles,
   Trash2,
+  Wand2,
   X,
   XCircle,
 } from "lucide-vue-next"
@@ -87,6 +89,8 @@ const currentLang = computed(() => LANGUAGES.find((l) => l.id === selectedLangId
 const code = ref("")
 
 const isChecking = ref(false)
+const isIniting = ref(false)
+const guideCount = ref(0)
 const stageMessage = ref("")
 const review = ref<ReviewResult | null>(null)
 const lastUsage = ref<TokenUsage | null>(null)
@@ -261,6 +265,73 @@ async function sendChat(promptOverride?: string) {
 function clearCode() {
   code.value = ""
   review.value = null
+  guideCount.value = 0
+}
+
+async function handleInitCode() {
+  if (selectedSources.value.length === 0 && messages.value.length === 0) {
+    toast.warning("Select a .md source or ask a question first")
+    return
+  }
+  if (!hasAuthToken()) {
+    toast.error("Please sign in first")
+    return
+  }
+
+  isIniting.value = true
+  topLoader.start()
+  review.value = null
+  guideCount.value = 0
+
+  const lastAssistant = [...messages.value].reverse().find((m) => m.role === "assistant")?.content
+  const contextParts: string[] = []
+  if (selectedSources.value.length > 0) {
+    contextParts.push(`SELECTED SOURCES:\n${buildSelectedContext()}`)
+  }
+  if (lastAssistant) {
+    contextParts.push(`ACTIVE QUESTION / CONTEXT:\n${lastAssistant}`)
+  }
+
+  const initSystem = `You are a programming tutor. Generate ONLY minimal starter skeleton code (imports, function/class signatures, and TODO comments) in ${currentLang.value.label} for the active exercise. Do NOT write the solution implementation. Output ONLY raw code with no markdown fences.`
+
+  try {
+    const data = await callLLMStream(initSystem, contextParts.join("\n\n"), {
+      mode: `${currentLang.value.label} Init`,
+      inputText: lastAssistant || "Init starter code",
+      temperature: 0.3,
+      onProgress: (ev) => {
+        const map: Record<string, number> = { starting: 20, session: 45, thinking: 70, generating: 90 }
+        if (map[ev.stage]) topLoader.set(map[ev.stage])
+      },
+    })
+    lastUsage.value = data.usage ?? null
+    const raw = (data.choices?.[0]?.message?.content ?? "").trim()
+    code.value = raw.replace(/^```[a-z]*\s*/i, "").replace(/```$/i, "").trim()
+    toast.success("Starter skeleton generated")
+  } catch (err) {
+    toast.error("Init failed", {
+      description: err instanceof Error ? err.message : "Failed to generate starter code",
+    })
+  } finally {
+    isIniting.value = false
+    topLoader.done()
+  }
+}
+
+async function handleGuide() {
+  if (selectedSources.value.length === 0 && messages.value.length === 0) {
+    toast.warning("Select a .md source or ask a question first")
+    return
+  }
+  const nextStep = guideCount.value + 1
+  guideCount.value = nextStep
+  const currentSnippet = code.value.trim()
+    ? `\n\n我目前的程式碼：\n\`\`\`\n${code.value}\n\`\`\``
+    : "\n\n（我還沒開始寫程式碼）"
+
+  await sendChat(
+    `[Guide Hint #${nextStep}] 請根據上一段內容、題目與我目前的進度，給我第 ${nextStep} 步的具體提示（只給下一步思路或關鍵語法線索，不要直接給完整答案）。${currentSnippet}`
+  )
 }
 
 function applyFix() {
@@ -562,11 +633,34 @@ async function handleCheck() {
             </Select>
 
             <div class="flex items-center gap-1.5">
-              <Button size="sm" variant="ghost" class="rounded-full h-8 px-3 text-xs" :disabled="isChecking" @click="clearCode">
+              <Button
+                size="sm"
+                variant="outline"
+                class="rounded-full h-8 px-3 text-xs"
+                :disabled="isChecking || isIniting || isChatting"
+                title="Generate starter skeleton code"
+                @click="handleInitCode"
+              >
+                <Spinner v-if="isIniting" class="mr-1 size-3" />
+                <Wand2 v-else class="mr-1 size-3" />
+                Init
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                class="rounded-full h-8 px-3 text-xs"
+                :disabled="isChecking || isIniting || isChatting"
+                title="Get progressive next-step hint"
+                @click="handleGuide"
+              >
+                <Lightbulb class="mr-1 size-3 text-warning" />
+                {{ guideCount > 0 ? `Guide (#${guideCount + 1})` : "Guide" }}
+              </Button>
+              <Button size="sm" variant="ghost" class="rounded-full h-8 px-3 text-xs" :disabled="isChecking || isIniting" @click="clearCode">
                 <RotateCcw class="mr-1 size-3" />
                 Clear
               </Button>
-              <Button size="sm" class="rounded-full h-8 px-4 text-xs" :disabled="isChecking" @click="handleCheck">
+              <Button size="sm" class="rounded-full h-8 px-4 text-xs" :disabled="isChecking || isIniting" @click="handleCheck">
                 <Spinner v-if="isChecking" class="mr-1.5 size-3.5" />
                 <Play v-else class="mr-1.5 size-3" />
                 {{ isChecking ? stageMessage || "Checking..." : "Check Code" }}
